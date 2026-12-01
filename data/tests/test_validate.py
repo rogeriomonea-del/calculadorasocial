@@ -307,6 +307,34 @@ def test_rastreabilidade_com_campo_nulo_falha() -> None:
         assert coluna in falhas[0].detalhe
 
 
+# 8. vocabulario_sexo
+
+
+def test_vocabulario_sexo_aceita_os_quatro_valores_e_nulo() -> None:
+    sexos = ("total", "masculino", "feminino", "nao_declarado", "NA")
+    t = tabela(*(linha(sexo=s, percentil_sup=i) for i, s in enumerate(sexos, 1)))
+    assert validate.vocabulario_sexo(t) == []
+
+
+def test_vocabulario_sexo_fora_do_conjunto_falha_por_valor() -> None:
+    t = tabela(
+        linha(sexo="homem", percentil_sup=1),
+        linha(sexo="homem", percentil_sup=2),
+        linha(sexo="Feminino", percentil_sup=3),
+    )
+    falhas = validate.vocabulario_sexo(t)
+    assert [(f.checagem, f.chave) for f in falhas] == [
+        ("vocabulario_sexo", "DS_TESTE|Feminino"),
+        ("vocabulario_sexo", "DS_TESTE|homem"),
+    ]
+    assert "2 linha(s)" in falhas[1].detalhe
+
+
+def test_vocabulario_sexo_roda_no_validar_tabela() -> None:
+    falhas = validate.validar_tabela(tabela(linha(sexo="M")), casos=())
+    assert _checagens(falhas) == {"vocabulario_sexo"}
+
+
 # validar_diretorio
 
 

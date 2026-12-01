@@ -96,6 +96,15 @@ Tabelas em staging e no release (Parquet):
 6. `testes_ouro`: os 13 casos de `ouro.py`, comparação numérica exata, cada um casando com exatamente uma linha.
 7. `rastreabilidade`: `dataset_id`, `ano_ref`, `orgao`, `url`, `localizacao` nunca nulos.
 
+## Vocabulários
+
+- `sexo` ∈ {`total`, `masculino`, `feminino`, `nao_declarado`} em todo o release (`distribuicoes`
+  e tabelas auxiliares como `benchmarks_irpf`); nulo só onde a fonte não tem o recorte (ex.: PIP,
+  IPCA). Fora disso o `validate` falha (`vocabulario_sexo`).
+- As faixas etárias **não são comparáveis entre fontes**; cada uma usa os cortes da sua publicação:
+  PNADC `18-24`, `25-34`, ...; Grandes Números `19-30`, `31-40`, ...; SCF `<35`, `35-44`, ....
+  Não cruze `faixa_idade` de fontes diferentes como se fosse o mesmo recorte.
+
 ## Tarefas
 
 | # | Tarefa | Entregável testável |

@@ -45,6 +45,7 @@ VARIAVEL_CONTAGEM_RFB = "contribuintes"
 CENTIL_RFB = re.compile(r"^centil_rfb_(\d+)$")
 ANO = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 MAX_EXEMPLOS = 3
+SEXOS = frozenset({"total", "masculino", "feminino", "nao_declarado"})
 
 
 def _txt(v: Any) -> str:
@@ -234,6 +235,21 @@ def rastreabilidade(tabela: pd.DataFrame) -> list[Falha]:
     return falhas
 
 
+def vocabulario_sexo(tabela: pd.DataFrame) -> list[Falha]:
+    """`sexo` está em {total, masculino, feminino, nao_declarado} ou é nulo."""
+    t = tabela[tabela["sexo"].notna() & ~tabela["sexo"].isin(SEXOS)]
+    falhas = []
+    for chave, g in _grupos(t, ("dataset_id", "sexo")):
+        falhas.append(
+            Falha(
+                "vocabulario_sexo",
+                _chave(chave),
+                f"{len(g)} linha(s) com sexo fora de {sorted(SEXOS)}",
+            )
+        )
+    return falhas
+
+
 CHECAGENS: tuple[Callable[[pd.DataFrame], list[Falha]], ...] = (
     chave_unica,
     limiares_nao_decrescentes,
@@ -242,6 +258,7 @@ CHECAGENS: tuple[Callable[[pd.DataFrame], list[Falha]], ...] = (
     moeda_ano_coerentes,
     testes_ouro,
     rastreabilidade,
+    vocabulario_sexo,
 )
 
 
