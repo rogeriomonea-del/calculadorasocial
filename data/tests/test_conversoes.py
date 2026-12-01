@@ -145,10 +145,12 @@ def test_ano_incompleto_marcado_com_numero_de_meses(tmp_path: Path) -> None:
     assert not bool(anual.loc[2025, "completo"])
     assert anual.loc[2025, "meses"] == 9
     assert pd.isna(anual.loc[2025, "variacao_dez_dez_pct"])
-    assert anual.loc[2025, "indice_medio"] == pytest.approx(
-        indice.loc[indice["ano"] == 2025, "numero_indice"].mean(), rel=1e-15
+    assert pd.isna(anual.loc[2025, "indice_medio"])  # média de 9 meses não é média anual
+    assert anual.loc[2024, "indice_medio"] == pytest.approx(
+        indice.loc[indice["ano"] == 2024, "numero_indice"].mean(), rel=1e-15
     )
     assert bool(anual.loc[2024, "completo"])
+    assert conversoes.validar(staging) == []
 
 
 @pytest.mark.parametrize(
@@ -274,6 +276,16 @@ def _regravar(staging: Path, nome: str, df: pd.DataFrame) -> None:
         ("cambio", lambda t: t[t["ano"] != 2023], "cambio_2021_2025"),
         ("cambio", lambda t: t.assign(media_diaria_sgs1=t["media_diaria_sgs1"] + 0.001), "cambio_sgs1"),
         ("cambio", lambda t: t.assign(media_diaria_sgs1=float("nan")), "cambio_sgs1"),
+        (
+            "ipca_anual",
+            lambda t: t.assign(completo=t["completo"].where(t["ano"] != 2025, False)),
+            "ipca_anual_incompleto",
+        ),
+        (
+            "ipca_anual",
+            lambda t: t.assign(indice_medio=t["indice_medio"].where(t["ano"] != 2024)),
+            "ipca_anual_incompleto",
+        ),
     ],
 )
 def test_validar_aponta_falhas(tmp_path: Path, nome: str, mexer: Any, checagem: str) -> None:

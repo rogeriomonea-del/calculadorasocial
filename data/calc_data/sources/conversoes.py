@@ -3,8 +3,8 @@
 Tabelas auxiliares gravadas em staging (todas com `dataset_id, ano_ref, fonte, url, localizacao`):
 
 - `ipca_indice`: por mês, `variacao_pct` da SGS 433 e `numero_indice` encadeado, base dez/1993 = 100.
-- `ipca_anual`: por ano, `indice_medio` (média dos índices mensais do ano), `meses`, `completo`
-  (12 meses) e `variacao_dez_dez_pct` (dez/dez; nula sem os dois dezembros).
+- `ipca_anual`: por ano, `indice_medio` (média dos 12 índices mensais do ano; nula em ano
+  incompleto), `meses`, `completo` (12 meses) e `variacao_dez_dez_pct` (dez/dez; nula sem os dois dezembros).
 - `cambio`: PTAX média anual (R$/US$) da SGS 3694; o ano 2025 é conferido com a média dos
   valores diários da SGS 1 (dólar venda) de 2025 (`media_diaria_sgs1`, `dias_sgs1`).
 - `ppc`: fator PA.NUS.PRVT.PP do WDI (moeda local por US$ internacional), BRA e USA, todos os
@@ -234,7 +234,7 @@ def indice_mensal(variacoes: pd.DataFrame) -> pd.DataFrame:
 
 
 def ipca_anual(indice: pd.DataFrame) -> pd.DataFrame:
-    """Por ano: índice médio, nº de meses, completo e variação dez/dez."""
+    """Por ano: índice médio (nulo se o ano não tem 12 meses), nº de meses, completo e dez/dez."""
     g = indice.groupby("ano", sort=True)
     t = pd.DataFrame(
         {
@@ -243,6 +243,7 @@ def ipca_anual(indice: pd.DataFrame) -> pd.DataFrame:
         }
     )
     t["completo"] = t["meses"] == 12
+    t["indice_medio"] = t["indice_medio"].where(t["completo"])
     dezembro = indice[indice["mes"] == 12].set_index("ano")["numero_indice"]
     anterior = dezembro.reindex(t.index - 1).to_numpy()
     atual = dezembro.reindex(t.index).to_numpy()
@@ -360,6 +361,25 @@ def _falhas_ipca(t: pd.DataFrame) -> list[Falha]:
     return falhas
 
 
+def _falhas_ipca_anual(t: pd.DataFrame) -> list[Falha]:
+    """`completo` <=> 12 meses <=> `indice_medio` preenchido."""
+    completo = t["meses"] == 12
+    ruins = t[(t["completo"] != completo) | (t["indice_medio"].notna() != completo)]
+    if ruins.empty:
+        return []
+    anos = [
+        f"{a} ({m} meses, completo={c}, indice_medio={i})"
+        for a, m, c, i in ruins[["ano", "meses", "completo", "indice_medio"]].itertuples(index=False)
+    ]
+    return [
+        Falha(
+            "ipca_anual_incompleto",
+            "ipca_anual",
+            f"esperado completo = 12 meses e indice_medio nulo só em ano incompleto: {anos[:3]}",
+        )
+    ]
+
+
 def _falhas_cambio(t: pd.DataFrame) -> list[Falha]:
     falhas = []
     ptax = {int(a): float(v) for a, v in zip(t["ano"], t["brl_por_usd"], strict=True)}
@@ -399,6 +419,8 @@ def validar(diretorio: Path) -> list[Falha]:
             tabelas[nome] = pq.read_table(caminho).to_pandas()
     if "ipca_indice" in tabelas:
         falhas += _falhas_ipca(tabelas["ipca_indice"])
+    if "ipca_anual" in tabelas:
+        falhas += _falhas_ipca_anual(tabelas["ipca_anual"])
     if "cambio" in tabelas:
         falhas += _falhas_cambio(tabelas["cambio"])
     if "ppc" in tabelas:

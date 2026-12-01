@@ -18,9 +18,10 @@ Download: 2026-12-01 (17:28 UTC), via `calc-data fetch --fonte conversoes`.
   itens com exatamente as chaves `data`/`valor`, data `01/mm/aaaa`, primeiro mês 01/1980, sem lacuna).
 - Índice encadeado: `numero_indice[t] = numero_indice[t-1] × (1 + variacao_pct[t]/100)`,
   **base dez/1993 = 100** (coluna `base_indice`). Jan/1980 = 8,12e-09; dez/2025 = 7403,217.
-- `ipca_anual.indice_medio` = média dos índices mensais do ano. 2026 tem 10 meses:
-  `completo = false`, `meses = 10`, `indice_medio` = média dos 10 meses disponíveis e
-  `variacao_dez_dez_pct` nula (não há dez/2026).
+- `ipca_anual.indice_medio` = média dos 12 índices mensais do ano. 2026 tem 10 meses:
+  `completo = false`, `meses = 10`, `indice_medio` **nulo** (a média de 10 meses não é média
+  anual e não pode ser usada como deflator do ano) e `variacao_dez_dez_pct` nula (não há dez/2026).
+  O `validar` exige `completo` ⇔ 12 meses ⇔ `indice_medio` preenchido (`ipca_anual_incompleto`).
 
 Teste de aceitação — variação dez/dez recalculada do índice × pacote (`distribuicoes.csv`,
 dataset `BCB_SGS_433_IPCA`):
