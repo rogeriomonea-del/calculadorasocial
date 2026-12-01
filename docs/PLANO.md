@@ -4,7 +4,7 @@
 
 **Especificação:** `PROMPT_CLAUDE_CODE.md` (seções 0 a 11). Este plano não a repete; registra o que o reconhecimento encontrou, as decisões que dependem de você e como cada fase será executada.
 
-**Estado:** Fase 0 concluída em 2026-12-01. Nenhum código de produto foi escrito. Cada fase seguinte começa com um plano de tarefas próprio (teste antes da implementação) em `docs/planos/fase-N.md`, escrito só depois do seu ok no portão anterior.
+**Estado:** Fase 0 aprovada em 2026-12-01 (decisões na seção 6). Fase 1 em andamento: `docs/planos/fase-1.md`. Cada fase seguinte começa com um plano de tarefas próprio (teste antes da implementação) em `docs/planos/fase-N.md`, escrito só depois do seu ok no portão anterior.
 
 ---
 
@@ -17,7 +17,7 @@ Trabalho feito por 9 agentes somente-leitura; os tokens de design e os testes-ou
 | # | O briefing diz | O que existe | Proposta |
 |---|---|---|---|
 | D1 | Celest.ia é Next.js 14 + shadcn, **tema escuro** por padrão | Nenhum front-end do repositório é as duas coisas. O único Next.js 14 (`painel_demo`) é **claro**; o único escuro é um Vite de 2025 com gradientes roxos. Detalhes em `docs/design-tokens-celestia.md` | Usar os tokens do `painel_demo`. Tema: você escolhe entre A (claro, fiel), B (escuro derivado por mim) ou C (me aponta outro repositório/print) |
-| D2 | Pacote em `calculadora-base/`, repositório `calculadora-posicao-social/` | Os 7 arquivos estão na **raiz** do repositório `calculadorasocial` | Na Fase 1, `git mv` dos arquivos para `calculadora-base/`, sem alterar conteúdo |
+| D2 | Pacote em `calculadora-base/`, repositório `calculadora-posicao-social/` | Os 7 arquivos estão na **raiz** do repositório `calculadorasocial` | Decidido: ficam na raiz (ver seção 6) |
 | D3 | SIDRA 7526 = "renda das pessoas" (camada `br_populacao_pessoal`) | A 7526 é a **mesma** renda domiciliar per capita da 7438, só que a preços médios do último ano (2025). Mesma classificação `c1019`, P5–P99. Brasil 2025 é idêntico nas duas (P50 1.490, P90 4.609, P99 15.214) | `br_populacao_pessoal` sai só dos microdados da PNADC. A 7526 entra como validação cruzada da nossa deflação pelo IPCA na série temporal |
 | D4 | `validate` exige limiares **estritamente crescentes** | 58 de 607 séries não são (24 sem contar as linhas-máximo 100/110/120). Causas reais: limiar zero nos primeiros centis (RB9 tem 93 centis em zero, RB5 84, RB10 45), valores redondos repetidos nos bens, e 2013/2017 em dobro no Census | Regra: não decrescente; empates viram um platô. Quem está exatamente no valor do platô recebe o **maior** percentil do platô e o resultado traz `faixa` com os dois extremos. Decréscimo continua bloqueando o release |
 | D5 | Interpolação "em log(valor)", a partir de 0 abaixo do primeiro limiar | log(0) não existe | Abaixo do primeiro limiar positivo, interpolação **linear** de (0, P0) até ele; daí em diante, log |
@@ -107,7 +107,7 @@ A CI (seção 9.4) entra na Fase 1 com lint, typecheck e testes do que existir, 
 
 Ordem de trabalho, do que destrava os testes-ouro para o que é mais pesado:
 
-1. Mover o pacote para `calculadora-base/`; esqueleto do pacote `calc_data` com Typer; CI mínima.
+1. Esqueleto do pacote `calc_data` com Typer; CI mínima.
 2. `fetch` com manifest, retry e falha isolada por fonte.
 3. `extract` portando o `ingest.py` bloco a bloco. O script hoje **não lê nenhum cabeçalho** (colunas E, F, H, W, AR, AS, BH por posição; filtros `isinstance` que descartam linhas em silêncio; dívida vazia vira 0). Antes de portar, levanto os textos reais das linhas 1–7 de cada planilha para servirem de âncora, e o teste de aceitação é: a saída do `extract` reproduz `distribuicoes.csv` linha a linha.
 4. IPCA mensal → índice; PPC; PTAX.
@@ -142,3 +142,16 @@ Ordem de trabalho, do que destrava os testes-ouro para o que é mais pesado:
 3. **D4 e D5:** confirma a regra de platô e a interpolação linear abaixo do primeiro limiar?
 4. **D2:** posso mover o pacote para `calculadora-base/`?
 5. **Renda pessoal na PNADC:** qual conceito é o padrão — `VD4052` (todas as fontes, habitual do trabalho + efetivo das demais) ou `VD4019` (só trabalho, habitual)? Recomendo `VD4052`, que é o conceito mais próximo de "renda pessoal total" que o usuário digita.
+
+---
+
+## 6. Decisões do Portão 0 (2026-12-01)
+
+| # | Decisão |
+|---|---|
+| D1 | **Tema escuro (opção B).** Derivado por mim: neutros slate do front-end legado como base escura, marca indigo e paleta de gráficos do `painel_demo`. Será apresentado como derivação na Fase 4, não como token extraído |
+| D2 | **Não mover os arquivos.** O pacote-base fica na raiz como está; este repositório é a calculadora social. Nada de pasta `calculadora-base/` |
+| D3 | Renda pessoal só por microdados da PNADC. A deflação oficial continua pelo IPCA (regra 5); a SIDRA 7526, que o IBGE deflaciona com índices regionais, entra só como validação cruzada. Se a diferença entre as duas passar de 2% em alguma UF, isso vira aviso na série temporal em vez de ficar escondido |
+| D4, D5 | Aprovadas: platô recebe o maior percentil com a faixa indicada; interpolação linear abaixo do primeiro limiar positivo |
+| Renda pessoal | `VD4052` (todas as fontes) |
+| Branch | O ambiente desta sessão só permite publicar em `claude/modest-wozniak-rlu8o4`; as fases ficam separadas por commits e pelo histórico do PR, não por branch |
