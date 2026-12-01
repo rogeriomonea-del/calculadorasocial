@@ -27,5 +27,5 @@ jobs:
         run: uv run mypy calc_data
       - name: Testes
         run: uv run pytest -q
-      - name: Extract e validate dos dados do pacote
-        run: uv run calc-data extract && uv run calc-data validate
+      - name: Validate do release ativo
+        run: uv run calc-data validate --dir release/$(cat release/ACTIVE)
