@@ -224,6 +224,18 @@ def test_extrai_limiares_rdpc_brasil_deflacionados(tmp_path: Path) -> None:
     assert "VD5008" in linha0["localizacao"]
 
 
+def test_notas_dizem_composicao_e_deflator(tmp_path: Path) -> None:
+    d = _dist(_extrair(tmp_path))
+    rdpc = set(d.loc[d["dataset_id"] == p.DATASET_RDPC, "notas"])
+    pessoal = set(d.loc[d["dataset_id"] == p.DATASET_PESSOAL, "notas"])
+    assert len(rdpc) == len(pessoal) == 1
+    (nota_rdpc,), (nota_pessoal,) = rdpc, pessoal
+    assert "exclusive cartao/tiquete" in nota_rdpc
+    assert "inclui cartao/tiquete" in nota_pessoal and "VD5008" in nota_pessoal
+    for nota in (nota_rdpc, nota_pessoal):
+        assert "CO1" in nota and p.DEFLATOR in nota
+
+
 def test_celulas_com_n_menor_que_100_ficam_sem_limiares(tmp_path: Path) -> None:
     staging = _extrair(tmp_path)
     cel = pq.read_table(staging / "pnadc_celulas.parquet").to_pandas()

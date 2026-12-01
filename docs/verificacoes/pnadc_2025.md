@@ -42,7 +42,7 @@ Documentação do IBGE:
 `deflacionamento_PNADC_anual_visita.txt` e `PNADcIBGE_Deflator_Anual_Visita.pdf`: rendimento habitual × `CO1` = preços médios do próprio ano; efetivo × `CO1e`. Os valores nominais **não** reproduzem a SIDRA (P99 15.000 contra 15.214, −1,41%); com `CO1` por trimestre × UF reproduzem. Feito:
 
 - `rendimento_domiciliar_per_capita` = `VD5008 × CO1` (trimestre, UF);
-- `rendimento_pessoal_todas_as_fontes` = `VD4052 × CO1` (mesma composição: habitual do trabalho + efetivo de outras fontes);
+- `rendimento_pessoal_todas_as_fontes` = `VD4052 × CO1` (também habitual do trabalho + efetivo de outras fontes, mas **não** a mesma composição: pelo dicionário 2025, `VD4052` inclui o recebido em cartão/tíquete transporte ou alimentação em qualquer trabalho, e `VD5008` é exclusive tíquete; isso e o deflator `CO1` ficam em `notas` das linhas das duas variáveis);
 - `base_preco = precos_medios_2025`. No arquivo de 2025, `CO1 = CO2` para todas as 108 linhas de 2025 (diferença máxima 0), então "preços médios do ano" e "preços médios do último ano" coincidem.
 
 ## Passo 2: limiares condicionais

@@ -6,7 +6,9 @@ Duas variáveis, ambas deflacionadas pelo CO1 do IBGE (preços médios de 2025, 
   empregado doméstico e parente do empregado doméstico (V2005 17, 18, 19). É a variável que reproduz
   a SIDRA 7438 (ver docs/verificacoes/pnadc_2025.md).
 - `rendimento_pessoal_todas_as_fontes` = VD4052 x CO1; universo: pessoas de 14 anos ou mais; VD4052
-  em branco ("não aplicável": sem rendimento) entra como zero.
+  em branco ("não aplicável": sem rendimento) entra como zero. Pelo dicionário, VD4052 INCLUI o
+  recebido em cartão/tíquete transporte ou alimentação no trabalho, enquanto VD5008 o exclui: as
+  composições diferem (registrado em `notas`, com o deflator usado).
 
 Percentil ponderado por V1032: o menor valor cujo peso acumulado é >= p% do total. Os pesos são
 convertidos para inteiros em 1e-8 (V1032 tem 8 casas decimais), então a comparação é exata.
@@ -145,6 +147,7 @@ class Variavel:
     origem: str  # variável do microdado
     populacao: str
     faixas: tuple[tuple[str, int, int], ...]
+    notas: str
 
 
 VARIAVEIS: tuple[Variavel, ...] = (
@@ -156,6 +159,9 @@ VARIAVEIS: tuple[Variavel, ...] = (
         "Moradores (exclusive pensionista, empregado domestico e parente do empregado domestico), "
         "inclui sem rendimento",
         (("0-17", 0, 17), *FAIXAS_ADULTAS),
+        f"VD5008 x CO1 ({DEFLATOR}; precos medios de {ANO} por trimestre e UF). VD5008 (dicionario {ANO}): "
+        "habitual de todos os trabalhos e efetivo de outras fontes, exclusive cartao/tiquete transporte "
+        "ou alimentacao",
     ),
     Variavel(
         DATASET_PESSOAL,
@@ -164,6 +170,9 @@ VARIAVEIS: tuple[Variavel, ...] = (
         "VD4052",
         "Pessoas de 14 anos ou mais; sem rendimento (VD4052 em branco) conta como zero",
         (("14-17", 14, 17), *FAIXAS_ADULTAS),
+        f"VD4052 x CO1 ({DEFLATOR}; precos medios de {ANO} por trimestre e UF). VD4052 (dicionario {ANO}) "
+        "inclui cartao/tiquete transporte ou alimentacao recebido em qualquer trabalho; VD5008 (RDPC) "
+        "exclui: composicoes diferentes",
     ),
 )
 
@@ -404,7 +413,7 @@ def _linha(var: Variavel, geo: str, faixa: str, sexo: str, p: int, valor: float)
         "moeda": "BRL",
         "base_preco": f"precos_medios_{ANO}",
         "periodicidade": "mensal",
-        "notas": None,
+        "notas": var.notas,
         "verificacao": f"calculado dos microdados ({ID}); percentil ponderado por V1032, n >= {N_MINIMO}",
     }
 
