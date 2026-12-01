@@ -154,9 +154,43 @@ def _serie_rfb(
     return linhas
 
 
-def test_contagens_rfb_coerentes_passam() -> None:
-    t = tabela(*_serie_rfb("RFB_CENTIS_AC2024_RB4", 7), *_serie_rfb("RFB_CENTIS_AC2024_RTB", 7))
+CONCEITOS_AC2024 = ("RTB", *(f"RB{i}" for i in range(1, 11)))
+
+
+def _nacionais(base: int = 7, conceitos: tuple[str, ...] = CONCEITOS_AC2024) -> list[dict[str, str]]:
+    return [x for c in conceitos for x in _serie_rfb(f"RFB_CENTIS_AC2024_{c}", base)]
+
+
+def test_contagens_rfb_coerentes_com_os_11_conceitos_nacionais_passam() -> None:
+    assert len(CONCEITOS_AC2024) == 11
+    assert validate.contagens_rfb(tabela(*_nacionais())) == []
+
+
+def test_contagens_rfb_com_10_conceitos_nacionais_falha() -> None:
+    falhas = validate.contagens_rfb(tabela(*_nacionais(conceitos=CONCEITOS_AC2024[:-1])))
+    assert _checagens(falhas) == {"contagens_rfb"}
+    assert len(falhas) == 1
+    assert "RB10" in falhas[0].detalhe
+
+
+def test_contagens_rfb_conceito_nacional_a_mais_falha() -> None:
+    falhas = validate.contagens_rfb(tabela(*_nacionais(conceitos=(*CONCEITOS_AC2024, "RB11"))))
+    assert _checagens(falhas) == {"contagens_rfb"}
+    assert any("RB11" in f.detalhe for f in falhas)
+
+
+def test_contagens_rfb_sem_conceito_nacional_nao_exige_os_11() -> None:
+    t = tabela(*_serie_rfb("RFB_BENS_CENTIS_T3", 7), *_serie_rfb("RFB_CENTIS_AC2024_RB4_UF", 3))
     assert validate.contagens_rfb(t) == []
+
+
+def test_contagens_rfb_com_variavel_inesperada_falha() -> None:
+    linhas = _nacionais() + [{**x, "variavel": "declarantes"} for x in _serie_rfb("RFB_BENS_CENTIS_T3", 7)]
+    falhas = validate.contagens_rfb(tabela(*linhas))
+    assert _checagens(falhas) == {"contagens_rfb"}
+    assert len(falhas) == 1
+    assert "RFB_BENS_CENTIS_T3" in falhas[0].chave
+    assert "declarantes" in falhas[0].detalhe
 
 
 def test_contagens_rfb_101_110_diferente_do_100_falha() -> None:
@@ -172,14 +206,14 @@ def test_contagens_rfb_111_120_diferente_do_110_falha() -> None:
 
 
 def test_contagens_rfb_conceitos_nacionais_com_totais_diferentes_falham() -> None:
-    t = tabela(*_serie_rfb("RFB_CENTIS_AC2024_RB4", 7), *_serie_rfb("RFB_CENTIS_AC2024_RTB", 8))
+    t = tabela(*_nacionais(conceitos=CONCEITOS_AC2024[1:]), *_serie_rfb("RFB_CENTIS_AC2024_RTB", 8))
     falhas = validate.contagens_rfb(t)
     assert _checagens(falhas) == {"contagens_rfb"}
     assert any("RFB_CENTIS_AC2024_RTB" in f.detalhe for f in falhas)
 
 
 def test_contagens_rfb_uf_fica_fora_da_comparacao_nacional() -> None:
-    t = tabela(*_serie_rfb("RFB_CENTIS_AC2024_RB4", 7), *_serie_rfb("RFB_CENTIS_AC2024_RB4_UF", 3))
+    t = tabela(*_nacionais(), *_serie_rfb("RFB_CENTIS_AC2024_RB4_UF", 3))
     assert validate.contagens_rfb(t) == []
 
 

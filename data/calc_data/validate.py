@@ -37,6 +37,8 @@ ESTATISTICAS_COM_VALOR = ("limite_superior", "contagem", "soma", "media")
 BASES_CONSTANTES = frozenset({"constante_2025_C-CPI-U", "PPP_2021"})
 RASTREABILIDADE = ("dataset_id", "ano_ref", "orgao", "url", "localizacao")
 CONCEITO_NACIONAL_AC2024 = re.compile(r"^RFB_CENTIS_AC2024_(RTB|RB\d+)$")
+CONCEITOS_AC2024 = frozenset({"RTB", *(f"RB{i}" for i in range(1, 11))})
+VARIAVEL_CONTAGEM_RFB = "contribuintes"
 CENTIL_RFB = re.compile(r"^centil_rfb_(\d+)$")
 ANO = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 MAX_EXEMPLOS = 3
@@ -98,14 +100,30 @@ def valor_preenchido(tabela: pd.DataFrame) -> list[Falha]:
 
 
 def contagens_rfb(tabela: pd.DataFrame) -> list[Falha]:
-    t = tabela[
-        tabela["dataset_id"].fillna("").str.startswith("RFB_")
-        & (tabela["estatistica"] == "contagem")
-        & (tabela["variavel"] == "contribuintes")
+    """Coerência das contagens de contribuintes das tabelas de centis da RFB.
+
+    - toda série `contagem` de dataset RFB_* tem `variavel` = contribuintes;
+    - centil 100 = soma de 101-110 e centil 110 = soma de 111-120;
+    - na chave nacional do AC2024, os 11 conceitos (RTB, RB1..RB10) estão presentes e têm a
+      mesma soma dos centis 1-100.
+    """
+    contagens = tabela[
+        tabela["dataset_id"].fillna("").str.startswith("RFB_") & (tabela["estatistica"] == "contagem")
     ]
+    falhas = []
+    outras = contagens[contagens["variavel"] != VARIAVEL_CONTAGEM_RFB]
+    for chave, g in _grupos(outras, (*SERIE_RFB, "variavel")):
+        falhas.append(
+            Falha(
+                "contagens_rfb",
+                _chave(chave),
+                f"contagem com variavel '{_txt(chave[-1])}' ({len(g)} linhas); "
+                f"esperada '{VARIAVEL_CONTAGEM_RFB}'",
+            )
+        )
+    t = contagens[contagens["variavel"] == VARIAVEL_CONTAGEM_RFB]
     centil = t["outro_recorte"].fillna("").str.extract(CENTIL_RFB, expand=False)
     t = t.assign(_centil=pd.to_numeric(centil)).dropna(subset=["_centil"])
-    falhas = []
     nacionais: dict[tuple[Any, ...], dict[str, float]] = {}
     for chave, g in _grupos(t, SERIE_RFB):
         por_centil = g.groupby("_centil")["valor"].sum()
@@ -129,6 +147,18 @@ def contagens_rfb(tabela: pd.DataFrame) -> list[Falha]:
             soma_1_100 = float(por_centil[(por_centil.index >= 1) & (por_centil.index <= 100)].sum())
             nacionais.setdefault(resto, {})[str(ds)] = soma_1_100
     for resto, por_conceito in nacionais.items():
+        conceitos = {ds.removeprefix("RFB_CENTIS_AC2024_") for ds in por_conceito}
+        if conceitos != CONCEITOS_AC2024:
+            ausentes = ", ".join(sorted(CONCEITOS_AC2024 - conceitos)) or "nenhum"
+            extras = ", ".join(sorted(conceitos - CONCEITOS_AC2024)) or "nenhum"
+            falhas.append(
+                Falha(
+                    "contagens_rfb",
+                    _chave(("RFB_CENTIS_AC2024_*", *resto)),
+                    f"conceitos nacionais diferentes dos 11 (RTB, RB1..RB10): "
+                    f"ausentes {ausentes}; inesperados {extras}",
+                )
+            )
         if len(set(por_conceito.values())) > 1:
             detalhe = ", ".join(f"{ds}={_txt(v)}" for ds, v in sorted(por_conceito.items()))
             falhas.append(
