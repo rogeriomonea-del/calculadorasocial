@@ -228,3 +228,27 @@ def test_cli_fetch_fonte_desconhecida_sai_2(dados: Path, monkeypatch: pytest.Mon
     r = runner.invoke(cli.app, ["fetch", "--fonte", "nao_existe"])
     assert r.exit_code == 2
     assert "nao_existe" in r.output
+
+
+def test_erro_de_decodificacao_de_uma_fonte_vai_para_falhas_json_e_a_outra_segue(tmp_path: Path) -> None:
+    a, b = _arq("a.xlsx"), _arq("b.csv")
+    chamadas = Counter[str]()
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        chamadas[str(req.url)] += 1
+        if str(req.url) == a.url:
+            return httpx.Response(200, headers={"Content-Encoding": "gzip"}, content=b"nao e gzip")
+        return httpx.Response(200, content=b"ok")
+
+    fontes = [_fonte("fa", a), _fonte("fb", b)]
+    cliente = fetch.novo_cliente(httpx.MockTransport(handler))
+    r = fetch.buscar(fontes, tmp_path, cliente=cliente, dormir=_sem_espera())
+
+    assert set(r.falhas) == {"fa"}
+    assert r.fontes_ok == ["fb"]
+    assert chamadas[a.url] == 1  # erro de decodificação não tem retry
+    assert (tmp_path / "b.csv").read_bytes() == b"ok"
+    assert not (tmp_path / "a.xlsx").exists()
+    falhas = json.loads((tmp_path / "falhas.json").read_text(encoding="utf-8"))
+    assert set(falhas) == {"fa"}
+    assert "DecodingError" in falhas["fa"]["erro"]

@@ -117,8 +117,9 @@ def baixar_arquivo(
 ) -> dict[str, Any]:
     """Baixa `arquivo` para `raw_dir/<nome>` e devolve a entrada do manifest.
 
-    Erros de rede, 5xx e 429 são tentados de novo com backoff exponencial (1 s, 2 s, 4 s...);
-    outros erros HTTP desistem na hora. Esgotadas as tentativas, levanta `FonteIndisponivel`.
+    Erros de transporte, 5xx e 429 são tentados de novo com backoff exponencial (1 s, 2 s, 4 s...);
+    os demais erros HTTP (4xx, decodificação, redirecionamentos) e de disco (`OSError`) desistem
+    na hora. Em qualquer caso a falha vira `FonteIndisponivel`.
     """
     dormir = dormir or time.sleep
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -126,7 +127,7 @@ def baixar_arquivo(
     for n in range(1, tentativas + 1):
         try:
             sha, total = _tentar(arquivo, destino, cliente)
-        except (httpx.HTTPStatusError, httpx.TransportError) as e:
+        except (httpx.HTTPError, OSError) as e:
             detalhe = f"{type(e).__name__}: {e}"
             evento("download_tentativa_falhou", arquivo=arquivo.nome, tentativa=n, erro=detalhe)
             if not _tem_retry(e) or n == tentativas:
