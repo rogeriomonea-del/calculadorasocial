@@ -71,3 +71,26 @@ def test_le_release_com_tabela_concatenada(tmp_path: Path) -> None:
 def test_diretorio_sem_distribuicoes_levanta(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         ler_distribuicoes(tmp_path)
+
+
+@pytest.mark.parametrize("ano", ["2024.7", "2024.5", "-0.1"])
+def test_ano_ref_nao_inteiro_levanta(ano: str) -> None:
+    with pytest.raises(LayoutInesperado, match="ano_ref"):
+        tabela(linha(ano_ref=ano))
+
+
+def test_ano_ref_inteiro_escrito_com_ponto_zero_e_aceito() -> None:
+    assert tabela(linha(ano_ref="2024.0"))["ano_ref"].tolist() == [2024]
+
+
+@pytest.mark.parametrize("coluna", ["valor", "percentil_inf", "percentil_sup"])
+@pytest.mark.parametrize("vazio", ["", "  "])
+def test_string_vazia_em_coluna_numerica_levanta(coluna: str, vazio: str) -> None:
+    with pytest.raises(LayoutInesperado, match=coluna):
+        tabela(linha(**{coluna: vazio}))
+
+
+def test_na_em_coluna_numerica_continua_nulo() -> None:
+    t = tabela(linha(valor="NA", percentil_inf="NA"))
+    assert pd.isna(t.loc[0, "valor"])
+    assert pd.isna(t.loc[0, "percentil_inf"])

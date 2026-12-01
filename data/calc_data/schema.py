@@ -64,20 +64,39 @@ def ler_csv_distribuicao(caminho: Path, *, com_verificacao: bool) -> pd.DataFram
 
 
 def normalizar_distribuicao(df: pd.DataFrame) -> pd.DataFrame:
-    """Converte uma tabela em texto (como no CSV) para os tipos de staging; "NA" vira nulo."""
+    """Converte uma tabela em texto (como no CSV) para os tipos de staging; "NA" vira nulo.
+
+    Nas colunas numéricas, só "NA" (ou nulo) é nulo: string vazia levanta `LayoutInesperado`,
+    assim como `ano_ref` nulo ou não inteiro.
+    """
     faltando = [c for c in COLUNAS_STAGING if c not in df.columns]
     if faltando:
         raise LayoutInesperado(f"colunas ausentes na tabela de distribuições: {faltando}")
     out = df.loc[:, list(COLUNAS_STAGING)].copy()
     for c in COLUNAS_STAGING:
         texto = out[c].astype(object)
-        nulos = texto.isna() | (texto == MARCA_NULO) | (texto == "")
+        vazios = texto.map(lambda v: isinstance(v, str) and v.strip() == "")
+        if c in COLUNAS_FLOAT or c in COLUNAS_INT:
+            if vazios.any():
+                raise LayoutInesperado(
+                    f"coluna {c} tem {int(vazios.sum())} string(s) vazia(s); use '{MARCA_NULO}' para nulo"
+                )
+            nulos = texto.isna() | (texto == MARCA_NULO)
+        else:
+            nulos = texto.isna() | (texto == MARCA_NULO) | vazios
         if c in COLUNAS_FLOAT:
             out[c] = pd.to_numeric(texto.where(~nulos, None), errors="raise").astype("float64")
         elif c in COLUNAS_INT:
             if nulos.any():
                 raise LayoutInesperado(f"coluna {c} tem {int(nulos.sum())} valores nulos")
-            out[c] = pd.to_numeric(texto, errors="raise").astype("int64")
+            numeros = pd.to_numeric(texto, errors="raise")
+            fracionarios = texto[numeros % 1 != 0]
+            if len(fracionarios):
+                raise LayoutInesperado(
+                    f"coluna {c} tem {len(fracionarios)} valor(es) não inteiro(s): "
+                    f"{sorted(set(map(str, fracionarios)))[:3]}"
+                )
+            out[c] = numeros.astype("int64")
         else:
             out[c] = texto.where(~nulos, None).astype(object)
     return out.reset_index(drop=True)
