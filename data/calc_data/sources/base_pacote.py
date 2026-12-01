@@ -30,6 +30,9 @@ VERIFICACAO_PRINCIPAL = "verificado: ingerido da fonte primaria (ingest.py)"
 PREFIXO_VERIFICADO = "verificado"
 DATASET_CENSUS = "CENSUS_P60_289_T6"
 ROTULO_LINHA = re.compile(r"\(linha '([^']*)'\)")
+CSV_PRINCIPAL = "distribuicoes.csv"
+CSV_PDF = "distribuicoes_extraidas_pdf.csv"
+ARQUIVOS_LOCAIS: tuple[str, ...] = (CSV_PRINCIPAL, CSV_PDF)  # relativos à raiz do repositório
 
 
 @dataclass(frozen=True)
@@ -129,7 +132,7 @@ def extrair_de(csv_principal: Path, csv_pdf: Path, staging_dir: Path) -> list[st
 
 def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:
     raiz = raiz_repositorio()
-    return extrair_de(raiz / "distribuicoes.csv", raiz / "distribuicoes_extraidas_pdf.csv", staging_dir)
+    return extrair_de(raiz / CSV_PRINCIPAL, raiz / CSV_PDF, staging_dir)
 
 
 FONTE = Fonte(id=ID, arquivos=(), extrair=extrair)

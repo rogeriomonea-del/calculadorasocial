@@ -10,7 +10,9 @@ from typer.testing import CliRunner
 from calc_data import build, cli, ouro
 from calc_data.fonte import Arquivo, Falha, Fonte
 from calc_data.ouro import CasoOuro
+from calc_data.paths import raiz_repositorio
 from calc_data.schema import gravar_distribuicao
+from calc_data.sources import base_pacote
 
 from .conftest import linha, tabela
 
@@ -81,6 +83,27 @@ def test_construir_grava_release_manifest_e_active(tmp_path: Path) -> None:
     assert m["linhas_por_dataset_id"] == {"DS_TESTE": 2, "DS_OUTRO": 1, "UFS": 3}
     assert m["fontes"] == {
         "x.xlsx": {"url": ARQ.url, "sha256": "abc", "baixado_em": "2026-01-01T00:00:00+00:00"}
+    }
+
+
+def test_manifest_registra_os_csvs_locais_do_base_pacote(tmp_path: Path) -> None:
+    _staging_valido(tmp_path)
+    fontes = {**FONTES, base_pacote.ID: base_pacote.FONTE}
+    destino = build.construir(
+        tmp_path / "staging", tmp_path / "release", tmp_path / "raw", "2026-03-01", fontes, (CASO,)
+    )
+    m = json.loads((destino / "manifest.json").read_text(encoding="utf-8"))
+    raiz = raiz_repositorio()
+    assert m["fontes"] == {
+        "x.xlsx": {"url": ARQ.url, "sha256": "abc", "baixado_em": "2026-01-01T00:00:00+00:00"},
+        "distribuicoes.csv": {
+            "caminho": "distribuicoes.csv",
+            "sha256": _sha(raiz / "distribuicoes.csv"),
+        },
+        "distribuicoes_extraidas_pdf.csv": {
+            "caminho": "distribuicoes_extraidas_pdf.csv",
+            "sha256": _sha(raiz / "distribuicoes_extraidas_pdf.csv"),
+        },
     }
 
 

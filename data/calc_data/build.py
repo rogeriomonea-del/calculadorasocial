@@ -19,7 +19,9 @@ from calc_data.fetch import gravar_json, ler_manifest, sha256_arquivo
 from calc_data.fonte import Falha, Fonte
 from calc_data.log import evento
 from calc_data.ouro import CasoOuro
+from calc_data.paths import raiz_repositorio
 from calc_data.schema import SCHEMA_DISTRIBUICAO
+from calc_data.sources import base_pacote
 from calc_data.validate import validar_diretorio
 
 DISTRIBUICOES = "distribuicoes.parquet"
@@ -61,12 +63,16 @@ def _manifest(destino: Path, versao: str, raw_dir: Path, fontes: Mapping[str, Fo
         feicoes = json.loads(p.read_text(encoding="utf-8")).get("features", [])
         tabelas[f"{MALHAS}/{p.name}"] = {"sha256": sha256_arquivo(p), "linhas": len(feicoes)}
     baixados = ler_manifest(raw_dir)
-    origem = {
+    origem: dict[str, dict[str, Any]] = {
         a.nome: {k: baixados[a.nome][k] for k in ("url", "sha256", "baixado_em")}
         for f in fontes.values()
         for a in f.arquivos
         if a.nome in baixados
     }
+    if base_pacote.ID in fontes:
+        raiz = raiz_repositorio()
+        for caminho in base_pacote.ARQUIVOS_LOCAIS:
+            origem[caminho] = {"caminho": caminho, "sha256": sha256_arquivo(raiz / caminho)}
     return {
         "versao": versao,
         "gerado_em": datetime.now(UTC).isoformat(timespec="seconds"),
