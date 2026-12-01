@@ -122,6 +122,7 @@ def test_csvs_reais_da_raiz_passam_no_validate(tmp_path: Path) -> None:
     raiz = raiz_repositorio()
     base_pacote.extrair_de(raiz / "distribuicoes.csv", raiz / "distribuicoes_extraidas_pdf.csv", tmp_path)
     t = ler_distribuicoes(tmp_path)
+    assert len(t) == 43289
     assert validate.validar_tabela(t) == []
     census = t[t["dataset_id"] == "CENSUS_P60_289_T6"]
     for ano, rotulo in ((2013, "2013 4"), (2017, "2017 3")):

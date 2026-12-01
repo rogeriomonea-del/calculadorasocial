@@ -26,8 +26,8 @@ def dados(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_help_lista_comandos() -> None:
     r = runner.invoke(cli.app, ["--help"])
     assert r.exit_code == 0
-    assert "extract" in r.output
-    assert "validate" in r.output
+    for comando in ("fetch", "extract", "validate", "build"):
+        assert comando in r.output
 
 
 def test_validate_limpo_sai_0_com_resumo(dados: Path) -> None:
