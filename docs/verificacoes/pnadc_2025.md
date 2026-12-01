@@ -55,3 +55,9 @@ Documentação do IBGE:
 - **Células disponíveis: 1.344 de 1.344** (672 + 672); nenhuma com n < 100. Menor n: 148 (PESSOAL, Amapá, 14-17, feminino); menor n do RDPC: 158 (Amapá, 65+, feminino). 133.056 linhas em `distribuicoes/pnadc_2025.parquet`.
 - `pnadc_celulas.parquet`: uma linha por célula com `n_amostra`, `populacao_estimada`, `disponivel`, `motivo` e as 5 colunas de rastreabilidade (`fonte = IBGE_PNADC_MICRO`).
 - Valores arredondados a centavos depois do cálculo do percentil.
+
+## Validação (`validar`)
+
+- `tabela_ausente` se faltarem as linhas de `pnadc_2025` nas distribuições ou `pnadc_celulas.parquet`, e se a SIDRA 7438 de 2025 não estiver no diretório (a conferência não é pulada).
+- Células: 99 limiares (P1..P99) em toda célula disponível; nenhum limiar em célula com n < 100.
+- RDPC total/total contra **todos** os pontos publicados da 7438 em 2025 (12 percentis × 28 recortes = 336): tolerância de 1% no P50 do Brasil e de 5% nos demais; ponto publicado sem limiar nos microdados é falha. Resultado em 2026-12-01 nos dados reais: 0 falhas; maior desvio 3,15% (Rondônia P99: 10.621,07 contra 10.297), depois Piauí P99 (2,05%) e Sergipe P99 (1,04%); P50 Brasil −0,06%.

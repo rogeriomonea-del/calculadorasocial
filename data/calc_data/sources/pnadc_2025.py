@@ -82,7 +82,8 @@ SEXOS = {"1": "masculino", "2": "feminino"}  # vocabulário do pacote
 N_MINIMO = 100
 IDADE_MINIMA_PESSOAL = 14
 PERCENTIS: tuple[int, ...] = tuple(range(1, 100))
-TOLERANCIA_SIDRA = 0.01
+TOLERANCIA_SIDRA_P50_BRASIL = 0.01  # RDPC total/total vs SIDRA 7438: P50 do Brasil
+TOLERANCIA_SIDRA = 0.05  # demais pontos publicados (máximo observado: 3,15%, Rondônia P99)
 COLUNAS_DEFLATOR = ["ano", "trim", "uf", "CO1", "CO1e", "CO2", "CO2e", "CO3"]
 ABA_DEFLATOR = "deflator"
 PESO = re.compile(r"^\d{6}\.\d{8}$")
@@ -450,17 +451,28 @@ def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:
 
 
 def validar(diretorio: Path) -> list[Falha]:
-    """P50 Brasil do RDPC vs SIDRA 7438 (se presente); 99 limiares por célula disponível; nenhum
-    limiar em célula com n < 100."""
+    """Tabelas da fonte presentes; 99 limiares por célula disponível e nenhum em célula com n < 100;
+    RDPC total/total contra todos os pontos publicados da SIDRA 7438 de 2025 (que tem de estar no
+    diretório): tolerância de 1% no P50 do Brasil e de 5% nos demais."""
     caminho_celulas = diretorio / f"{TABELA_CELULAS}.parquet"
-    dist = ler_distribuicoes(diretorio)
+    try:
+        dist = ler_distribuicoes(diretorio)
+    except FileNotFoundError:
+        dist = pd.DataFrame(columns=["dataset_id"])
     nossas = dist[dist["dataset_id"].isin([DATASET_RDPC, DATASET_PESSOAL])]
+    ausentes: list[Falha] = []
+    if nossas.empty:
+        ausentes.append(
+            Falha(
+                "tabela_ausente", f"distribuicoes/{ID}", f"sem linhas de {ID} em {diretorio} (rode extract)"
+            )
+        )
     if not caminho_celulas.exists():
-        if nossas.empty:
-            return []
-        return [
-            Falha("celulas_presentes", TABELA_CELULAS, f"{len(nossas)} limiar(es) sem {caminho_celulas.name}")
-        ]
+        ausentes.append(
+            Falha("tabela_ausente", TABELA_CELULAS, f"{caminho_celulas} não existe (rode extract)")
+        )
+    if ausentes:
+        return ausentes
     celulas = pq.read_table(caminho_celulas).to_pandas()
     falhas: list[Falha] = []
     chave = ["dataset_id", "recorte_geo", "faixa_idade", "sexo"]
@@ -484,40 +496,55 @@ def validar(diretorio: Path) -> list[Falha]:
             falhas.append(
                 Falha("celula_n_menor_100_sem_limiares", rotulo, f"n={c.n_amostra} e {len(pcts)} limiar(es)")
             )
-    falhas.extend(_p50_sidra(dist, nossas))
+    falhas.extend(_contra_sidra(dist, nossas))
     return falhas
 
 
-def _p50_sidra(dist: pd.DataFrame, nossas: pd.DataFrame) -> list[Falha]:
-    def p50(t: pd.DataFrame) -> pd.Series:
-        return t.loc[
-            (t["recorte_geo"] == "Brasil")
-            & (t["ano_ref"] == ANO)
-            & (t["variavel"] == VARIAVEL_RDPC)
-            & (t["estatistica"] == "limite_superior")
-            & (t["percentil_sup"] == 50.0)
-            & (t["faixa_idade"].fillna("total") == "total")
-            & (t["sexo"].fillna("total") == "total"),
-            "valor",
-        ]
+def _pontos_rdpc_total(t: pd.DataFrame) -> dict[tuple[str, float], float]:
+    """{(recorte_geo, percentil): valor} do RDPC de ANO, faixa e sexo total."""
+    sel = t[
+        (t["ano_ref"] == ANO)
+        & (t["variavel"] == VARIAVEL_RDPC)
+        & (t["estatistica"] == "limite_superior")
+        & (t["faixa_idade"].fillna("total") == "total")
+        & (t["sexo"].fillna("total") == "total")
+    ]
+    return {
+        (str(g), float(p)): float(v)
+        for g, p, v in zip(sel["recorte_geo"], sel["percentil_sup"], sel["valor"], strict=True)
+    }
 
-    sidra = p50(dist[dist["dataset_id"] == DATASET_SIDRA])
-    if sidra.empty:
-        return []
-    nosso = p50(nossas[nossas["dataset_id"] == DATASET_RDPC])
-    rotulo = f"{DATASET_RDPC}|Brasil|total|total|P50"
-    if len(nosso) != 1:
-        return [Falha("p50_sidra_7438", rotulo, f"{len(nosso)} linha(s) do P50 Brasil; esperada 1")]
-    a, b = float(nosso.iloc[0]), float(sidra.iloc[0])
-    if abs(a / b - 1) > TOLERANCIA_SIDRA:
+
+def _contra_sidra(dist: pd.DataFrame, nossas: pd.DataFrame) -> list[Falha]:
+    publicados = _pontos_rdpc_total(dist[dist["dataset_id"] == DATASET_SIDRA])
+    if not publicados:
         return [
             Falha(
-                "p50_sidra_7438",
-                rotulo,
-                f"P50 microdados {a:g} vs SIDRA 7438 {b:g} ({100 * (a / b - 1):+.2f}%; tolerância 1%)",
+                "tabela_ausente",
+                DATASET_SIDRA,
+                f"sem pontos de {ANO} da {DATASET_SIDRA} no diretório; o RDPC não pode ser conferido",
             )
         ]
-    return []
+    nossos = _pontos_rdpc_total(nossas[nossas["dataset_id"] == DATASET_RDPC])
+    falhas: list[Falha] = []
+    for (geo, pct), b in sorted(publicados.items()):
+        rotulo = f"{DATASET_RDPC}|{geo}|total|total|P{pct:g}"
+        a = nossos.get((geo, pct))
+        if a is None:
+            falhas.append(
+                Falha("rdpc_vs_sidra_7438", rotulo, f"limiar ausente nos microdados; SIDRA 7438 {b:g}")
+            )
+            continue
+        tol = TOLERANCIA_SIDRA_P50_BRASIL if (geo, pct) == ("Brasil", 50.0) else TOLERANCIA_SIDRA
+        if abs(a / b - 1) > tol:
+            falhas.append(
+                Falha(
+                    "rdpc_vs_sidra_7438",
+                    rotulo,
+                    f"microdados {a:g} vs SIDRA 7438 {b:g} ({100 * (a / b - 1):+.2f}%; tolerância {tol:.0%})",
+                )
+            )
+    return falhas
 
 
 FONTE = Fonte(

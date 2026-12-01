@@ -292,27 +292,64 @@ def test_universos_rdpc_exclui_pensionista_e_pessoal_inclui_zero(tmp_path: Path)
 # --- validar ------------------------------------------------------------------------------
 
 
-def _com_sidra(staging: Path, p50: float) -> None:
-    sidra = linha(
-        dataset_id="IBGE_SIDRA_7438",
-        ano_ref="2025",
-        variavel="rendimento_domiciliar_per_capita",
-        percentil_sup="50",
-        valor=str(p50),
-        base_preco="precos_medios_2025",
-    )
-    gravar_distribuicao(tabela(sidra), staging, "base_pacote")
+def _com_sidra(staging: Path, *pontos: tuple[str, int, float]) -> None:
+    """Grava pontos (recorte_geo, percentil, valor) da SIDRA 7438 de 2025 no staging."""
+    sidra = [
+        linha(
+            dataset_id="IBGE_SIDRA_7438",
+            ano_ref="2025",
+            recorte_geo=geo,
+            variavel="rendimento_domiciliar_per_capita",
+            percentil_sup=str(pct),
+            valor=str(valor),
+            base_preco="precos_medios_2025",
+        )
+        for geo, pct, valor in pontos
+    ]
+    gravar_distribuicao(tabela(*sidra), staging, "base_pacote")
 
 
-def test_validar_passa_na_extracao_e_confere_p50_com_sidra(tmp_path: Path) -> None:
+def _checagens(staging: Path) -> list[tuple[str, str]]:
+    return [(f.checagem, f.chave) for f in p.validar(staging)]
+
+
+RDPC_BR = f"{p.DATASET_RDPC}|Brasil|total|total"
+
+
+def test_validar_sem_a_sidra_7438_falha(tmp_path: Path) -> None:
     staging = _extrair(tmp_path)
+    assert _checagens(staging) == [("tabela_ausente", "IBGE_SIDRA_7438")]
+
+
+def test_validar_compara_o_p50_brasil_com_tolerancia_de_1_por_cento(tmp_path: Path) -> None:
+    staging = _extrair(tmp_path)  # P50 Brasil = 650
+    _com_sidra(staging, ("Brasil", 50, 655))
     assert p.validar(staging) == []
-    _com_sidra(staging, 655)
-    assert p.validar(staging) == []
-    _com_sidra(staging, 700)
+    _com_sidra(staging, ("Brasil", 50, 670))  # -2,99%
     falhas = p.validar(staging)
-    assert [f.checagem for f in falhas] == ["p50_sidra_7438"]
-    assert "650" in falhas[0].detalhe and "700" in falhas[0].detalhe
+    assert [(f.checagem, f.chave) for f in falhas] == [("rdpc_vs_sidra_7438", f"{RDPC_BR}|P50")]
+    assert "650" in falhas[0].detalhe and "670" in falhas[0].detalhe
+
+
+def test_validar_compara_todos_os_pontos_publicados_com_tolerancia_de_5_por_cento(tmp_path: Path) -> None:
+    staging = _extrair(tmp_path)  # P90 Brasil = 4000, P50 Rondônia = 550
+    _com_sidra(staging, ("Brasil", 50, 650), ("Brasil", 90, 4150), ("Rondônia", 50, 570))  # -3,6%, -3,5%
+    assert p.validar(staging) == []
+    _com_sidra(staging, ("Brasil", 50, 650), ("Brasil", 90, 4300), ("Rondônia", 50, 590))  # -7%, -6,8%
+    assert _checagens(staging) == [
+        ("rdpc_vs_sidra_7438", f"{RDPC_BR}|P90"),
+        ("rdpc_vs_sidra_7438", f"{p.DATASET_RDPC}|Rondônia|total|total|P50"),
+    ]
+
+
+def test_validar_acusa_ponto_publicado_sem_limiar_nos_microdados(tmp_path: Path) -> None:
+    staging = _extrair(tmp_path)  # Acre tem n < 100: sem limiares
+    _com_sidra(staging, ("Brasil", 50, 650), ("Acre", 50, 4000))
+    falhas = p.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [
+        ("rdpc_vs_sidra_7438", f"{p.DATASET_RDPC}|Acre|total|total|P50")
+    ]
+    assert "ausente" in falhas[0].detalhe
 
 
 def _regravar(staging: Path, d: pd.DataFrame) -> None:
@@ -327,15 +364,30 @@ def test_validar_acusa_celula_incompleta_e_celula_com_n_menor_que_100(tmp_path: 
     sem_p7 = d.drop(alvo[alvo["percentil_sup"] == 7.0].index)
     intrusa = alvo.iloc[[0]].assign(sexo="masculino")
     _regravar(staging, pd.concat([sem_p7, intrusa], ignore_index=True))
+    _com_sidra(staging, ("Brasil", 50, 650))
     falhas = {(f.checagem, f.chave) for f in p.validar(staging)}
     assert ("celula_com_99_limiares", f"{p.DATASET_RDPC}|Brasil|total|total") in falhas
     assert ("celula_n_menor_100_sem_limiares", f"{p.DATASET_RDPC}|Brasil|total|masculino") in falhas
 
 
-def test_validar_sem_extracao_nao_acusa_nada(tmp_path: Path) -> None:
+def test_validar_sem_extracao_falha_com_tabela_ausente(tmp_path: Path) -> None:
     staging = tmp_path / "staging"
-    _com_sidra(staging, 1490)
-    assert p.validar(staging) == []
+    _com_sidra(staging, ("Brasil", 50, 1490))
+    assert _checagens(staging) == [
+        ("tabela_ausente", "distribuicoes/pnadc_2025"),
+        ("tabela_ausente", "pnadc_celulas"),
+    ]
+    assert _checagens(tmp_path / "vazio") == [
+        ("tabela_ausente", "distribuicoes/pnadc_2025"),
+        ("tabela_ausente", "pnadc_celulas"),
+    ]
+
+
+def test_validar_com_limiares_e_sem_celulas_falha(tmp_path: Path) -> None:
+    staging = _extrair(tmp_path)
+    _com_sidra(staging, ("Brasil", 50, 650))
+    (staging / "pnadc_celulas.parquet").unlink()
+    assert _checagens(staging) == [("tabela_ausente", "pnadc_celulas")]
 
 
 def test_fonte_registrada_declara_os_dois_datasets() -> None:
