@@ -2,9 +2,13 @@
 
 Lê o CSV (809 MB) direto com DuckDB, sem pandas, e grava duas tabelas auxiliares:
 
-- `mundo_cdf`: por ano, a CDF global ponderada por população; para p = 0,1 ... 99,9 o limiar é o
-  menor `welf` cuja população acumulada (ordenada por `welf`) atinge p% da população mundial.
-- `mundo_paises`: por país-ano, população, média ponderada e os limiares nacionais p10...p99.
+- `mundo_cdf`: por ano, a CDF global ponderada por população; para p = 0,1 ... 99,9 o valor é o
+  `welf` do bin cuja população acumulada (ordenada por `welf`) atinge p% da população mundial.
+  `welf` é a MÉDIA do bin de 0,1% de um país (não o limite superior): `estatistica = media_do_bin`.
+- `mundo_paises`: por país-ano, população, média ponderada e `media_bin_p10`...`media_bin_p99`, a
+  média do bin nacional que cruza o percentil (fica até ~2% abaixo do limite superior no topo).
+
+As duas tabelas declaram `moeda`, `base_preco`, `unidade` (do valor) e `unidade_pop` (de `pop`).
 
 A coluna `pop` vem em milhões de pessoas (conferido contra `reporting_pop` do PIP). Os anos que o
 PIP trata como projeção/nowcast vêm do `estimate_type` do agregado mundial (`pip-grp`, WLD) na mesma
@@ -75,6 +79,20 @@ PAISES_OBRIGATORIOS: tuple[str, ...] = ("BRA", "USA")
 
 TABELA_CDF = "mundo_cdf"
 TABELA_PAISES = "mundo_paises"
+
+# Colunas constantes que declaram o que é cada número; `validar` exige todas com estes valores.
+UNIDADES: dict[str, str] = {
+    "moeda": "USD_PPP2021",
+    "base_preco": "PPP_2021",
+    "unidade": "por_pessoa_por_dia",
+    "unidade_pop": "milhoes",
+}
+ESTATISTICA_CDF = "media_do_bin"
+CONSTANTES: dict[str, dict[str, str]] = {
+    TABELA_CDF: {**UNIDADES, "estatistica": ESTATISTICA_CDF},
+    TABELA_PAISES: UNIDADES,
+}
+COLUNAS_BIN: tuple[str, ...] = tuple(f"media_bin_p{p}" for p in PERCENTIS_NACIONAIS)
 
 
 def _literal(texto: str) -> str:
@@ -194,6 +212,10 @@ def _tipos_por_ano(con: duckdb.DuckDBPyConnection, json_: Path) -> None:
     )
 
 
+def _constantes(tabela: str) -> str:
+    return ", ".join(f"{_literal(v)} as {c}" for c, v in CONSTANTES[tabela].items())
+
+
 def _rastreio(localizacao: str) -> str:
     return (
         f"{_literal(DATASET_ID)} as dataset_id, cast(ano as bigint) as ano_ref,"
@@ -217,7 +239,7 @@ def _cdf(con: duckdb.DuckDBPyConnection) -> str:
                   from bins group by year) t, range(1, {N_BINS}) r(k)"""
     )
     local = "'year=' || ano || ' (todos os ' || n_paises || ' paises, quantile=1..1000)'"
-    return f"""select *, {_rastreio(local)}
+    return f"""select *, {_constantes(TABELA_CDF)}, {_rastreio(local)}
                from (select cast(a.year as bigint) as ano, a.percentil, c.welf as valor, a.pop_total,
                             cast(a.n_paises as bigint) as n_paises, t.projecao, t.tipo_estimativa
                      from alvos a asof join acum c on a.year = c.year and a.alvo <= c.cum
@@ -246,9 +268,11 @@ def _paises(con: duckdb.DuckDBPyConnection) -> str:
                   from tot_p t, (values {ps}) p(p)) a
             asof join acum_p c on a.year = c.year and a.code = c.code and a.alvo <= c.cum"""
     )
-    colunas = ", ".join(f"max(l.welf) filter (where l.p = {p}) as p{p}" for p in PERCENTIS_NACIONAIS)
-    return f"""select ano, code, region_code, pop, media, {", ".join(f"p{p}" for p in PERCENTIS_NACIONAIS)},
-                      {_rastreio("'code=' || code || ' year=' || ano || ' quantile=1..1000'")}
+    pares = zip(PERCENTIS_NACIONAIS, COLUNAS_BIN, strict=True)
+    colunas = ", ".join(f"max(l.welf) filter (where l.p = {p}) as {c}" for p, c in pares)
+    local = "'code=' || code || ' year=' || ano || ' quantile=1..1000'"
+    return f"""select ano, code, region_code, pop, media, {", ".join(COLUNAS_BIN)},
+                      {_constantes(TABELA_PAISES)}, {_rastreio(local)}
                from (select cast(t.year as bigint) as ano, t.code, t.region_code, t.pop, t.media, {colunas}
                      from tot_p t join lim_p l on l.year = t.year and l.code = t.code
                      group by all)
@@ -329,10 +353,29 @@ def _falhas_paises(cdf: pd.DataFrame, paises: pd.DataFrame) -> list[Falha]:
                 falhas.append(
                     Falha("mundo_paises_presentes", f"{code} {ano}", "país ausente de mundo_paises")
                 )
-    limiares = paises[[f"p{p}" for p in PERCENTIS_NACIONAIS]].to_numpy()
+    limiares = paises[list(COLUNAS_BIN)].to_numpy()
     for i in (limiares[:, 1:] < limiares[:, :-1]).any(axis=1).nonzero()[0]:
         r = paises.iloc[i]
-        falhas.append(Falha("mundo_paises_limiares", f"{r['code']} {r['ano']}", "p10..p99 decrescem"))
+        falhas.append(
+            Falha("mundo_paises_limiares", f"{r['code']} {r['ano']}", "media_bin_p10..p99 decrescem")
+        )
+    return falhas
+
+
+def _falhas_colunas(tabelas: dict[str, pd.DataFrame]) -> list[Falha]:
+    """Colunas de unidade com o valor constante esperado e, em `mundo_paises`, as `media_bin_p*`."""
+    falhas = []
+    exigidas = {nome: [*CONSTANTES[nome]] for nome in tabelas}
+    exigidas[TABELA_PAISES] += COLUNAS_BIN
+    for nome, colunas in exigidas.items():
+        t = tabelas[nome]
+        for c in colunas:
+            esperado = CONSTANTES[nome].get(c)
+            if c not in t.columns:
+                falhas.append(Falha("mundo_colunas", f"{nome}.{c}", "coluna ausente"))
+            elif esperado is not None and set(t[c]) != {esperado}:
+                veio = sorted(map(str, set(t[c])))[:3]
+                falhas.append(Falha("mundo_colunas", f"{nome}.{c}", f"esperado só '{esperado}', veio {veio}"))
     return falhas
 
 
@@ -341,8 +384,11 @@ def validar(diretorio: Path) -> list[Falha]:
     ausentes = [n for n, c in caminhos.items() if not c.exists()]
     if ausentes:
         return [Falha("mundo_tabela_ausente", n, f"{caminhos[n]} não existe") for n in ausentes]
-    cdf = pq.read_table(caminhos[TABELA_CDF]).to_pandas()
-    paises = pq.read_table(caminhos[TABELA_PAISES]).to_pandas()
+    tabelas = {n: pq.read_table(c).to_pandas() for n, c in caminhos.items()}
+    falhas = _falhas_colunas(tabelas)
+    if falhas:
+        return falhas
+    cdf, paises = tabelas[TABELA_CDF], tabelas[TABELA_PAISES]
     return _falhas_cdf(cdf) + _falhas_pop(cdf) + _falhas_paises(cdf, paises)
 
 

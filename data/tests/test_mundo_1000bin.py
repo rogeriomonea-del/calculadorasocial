@@ -221,6 +221,25 @@ def test_tabelas_tem_rastreabilidade(staging: Path, nome: str) -> None:
     assert (t["ano_ref"] == t["ano"]).all()
 
 
+@pytest.mark.parametrize("nome", ["mundo_cdf", "mundo_paises"])
+def test_tabelas_declaram_moeda_base_e_unidades(staging: Path, nome: str) -> None:
+    t = _ler(staging, nome)
+    assert set(t["moeda"]) == {"USD_PPP2021"}
+    assert set(t["base_preco"]) == {"PPP_2021"}
+    assert set(t["unidade"]) == {"por_pessoa_por_dia"}
+    assert set(t["unidade_pop"]) == {"milhoes"}
+
+
+def test_cdf_declara_que_o_valor_e_a_media_do_bin(staging: Path) -> None:
+    assert set(_ler(staging, "mundo_cdf")["estatistica"]) == {"media_do_bin"}
+
+
+def test_paises_nomeia_as_colunas_como_media_do_bin(staging: Path) -> None:
+    colunas = set(_ler(staging, "mundo_paises").columns)
+    assert {f"media_bin_p{p}" for p in m.PERCENTIS_NACIONAIS} <= colunas
+    assert not {f"p{p}" for p in m.PERCENTIS_NACIONAIS} & colunas
+
+
 # --- mundo_paises ---
 
 
@@ -234,7 +253,7 @@ def test_paises_limiares_nacionais_caem_no_bin_exato(staging: Path) -> None:
             assert r["region_code"] == reg
             assert r["pop"] == pytest.approx(pops[ano])
             for p in m.PERCENTIS_NACIONAIS:
-                assert r[f"p{p}"] == _welf(escala, ano, p * 10), (code, ano, p)
+                assert r[f"media_bin_p{p}"] == _welf(escala, ano, p * 10), (code, ano, p)
             assert r["media"] == pytest.approx(_welf(escala, ano, 1) * 500.5)
 
 
@@ -270,6 +289,33 @@ def test_validar_pop_mundial_implausivel_e_nao_crescente(staging: Path) -> None:
     _regravar(staging, "mundo_cdf", cdf)
     falhas = {(f.checagem, f.chave) for f in m.validar(staging)}
     assert falhas == {("mundo_pop_plausivel", "2024"), ("mundo_pop_crescente", "2024")}
+
+
+@pytest.mark.parametrize(
+    ("nome", "coluna"),
+    [
+        ("mundo_cdf", "moeda"),
+        ("mundo_cdf", "base_preco"),
+        ("mundo_cdf", "unidade"),
+        ("mundo_cdf", "unidade_pop"),
+        ("mundo_cdf", "estatistica"),
+        ("mundo_paises", "moeda"),
+        ("mundo_paises", "unidade_pop"),
+        ("mundo_paises", "media_bin_p50"),
+    ],
+)
+def test_validar_exige_colunas_de_unidade(staging: Path, nome: str, coluna: str) -> None:
+    _regravar(staging, nome, _ler(staging, nome).drop(columns=[coluna]))
+    falhas = m.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("mundo_colunas", f"{nome}.{coluna}")]
+
+
+def test_validar_recusa_valor_de_unidade_trocado(staging: Path) -> None:
+    cdf = _ler(staging, "mundo_cdf")
+    cdf["estatistica"] = "limite_superior"
+    _regravar(staging, "mundo_cdf", cdf)
+    falhas = m.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("mundo_colunas", "mundo_cdf.estatistica")]
 
 
 def test_validar_brasil_ausente_em_um_ano(staging: Path) -> None:
