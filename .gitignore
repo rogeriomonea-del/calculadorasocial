@@ -13,3 +13,4 @@ __pycache__/
 .hypothesis/
 .coverage
 htmlcov/
+.claude/
