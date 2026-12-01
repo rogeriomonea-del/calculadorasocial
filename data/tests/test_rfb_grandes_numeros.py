@@ -204,8 +204,9 @@ def test_validar_aceita_extracao(tmp_path: Path) -> None:
     assert gn.validar(_staging(tmp_path)) == []
 
 
-def test_validar_sem_tabela_nao_checa(tmp_path: Path) -> None:
-    assert gn.validar(tmp_path) == []
+def test_validar_sem_tabela_falha_tabela_ausente(tmp_path: Path) -> None:
+    falhas = gn.validar(tmp_path)
+    assert [(f.checagem, f.chave) for f in falhas] == [("tabela_ausente", "benchmarks_irpf")]
 
 
 def test_validar_aponta_tab3_que_nao_fecha_com_tab11(tmp_path: Path) -> None:

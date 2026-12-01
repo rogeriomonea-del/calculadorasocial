@@ -135,10 +135,11 @@ def test_validar_aponta_dataset_de_referencia_ausente(tmp_path: Path) -> None:
     assert [(f.checagem, f.chave) for f in falhas] == [("ufs_nomes_sidra", "IBGE_SIDRA_7438")]
 
 
-def test_validar_sem_tabela_ufs_nao_checa(tmp_path: Path) -> None:
+def test_validar_sem_tabela_ufs_falha_tabela_ausente(tmp_path: Path) -> None:
     staging = tmp_path / "staging"
     gravar_distribuicao(tabela(linha()), staging, "teste")
-    assert ufs.validar(staging) == []
+    falhas = ufs.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("tabela_ausente", "ufs")]
 
 
 def test_validar_aponta_tabela_ufs_com_linhas_faltando(tmp_path: Path) -> None:

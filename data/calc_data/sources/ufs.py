@@ -144,7 +144,8 @@ def _presentes(
 def validar(diretorio: Path) -> list[Falha]:
     t = ler_tabela(diretorio)
     if t is None:
-        return []
+        caminho = diretorio / f"{TABELA}.parquet"
+        return [Falha("tabela_ausente", TABELA, f"{caminho} não existe (rode fetch/extract de {ID})")]
     falhas = []
     distintas = t["sigla"].nunique()
     if len(t) != N_UFS or distintas != N_UFS:

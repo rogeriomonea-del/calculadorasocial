@@ -317,12 +317,12 @@ def _validar_mundo(caminho: Path) -> list[Falha]:
 
 def validar(diretorio: Path) -> list[Falha]:
     pasta = diretorio / DIR
-    if not pasta.exists():
-        return []
     falhas = []
     for saida in (SAIDA_BR, SAIDA_MUNDO):
         if not (pasta / saida).exists():
-            falhas.append(Falha("malhas_arquivo", saida, f"ausente de {pasta}"))
+            falhas.append(
+                Falha("tabela_ausente", f"{DIR}/{saida}", f"ausente de {pasta} (rode fetch/extract de {ID})")
+            )
     if (pasta / SAIDA_BR).exists():
         falhas += _validar_br(pasta / SAIDA_BR, ufs.ler_tabela(diretorio))
     if (pasta / SAIDA_MUNDO).exists():

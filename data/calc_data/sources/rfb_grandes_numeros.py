@@ -461,7 +461,7 @@ def _nomes(t: pd.DataFrame, diretorio: Path) -> list[Falha]:
 def validar(diretorio: Path) -> list[Falha]:
     caminho = diretorio / f"{TABELA}.parquet"
     if not caminho.exists():
-        return []
+        return [Falha("tabela_ausente", TABELA, f"{caminho} não existe (rode fetch/extract de {ID})")]
     t = pq.read_table(caminho).to_pandas()
     falhas = _so_medias(t) + _medias(t)
     t3 = t[t["dataset_id"] == DATASET_TAB3]

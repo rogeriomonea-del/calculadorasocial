@@ -228,5 +228,17 @@ def test_validar_aponta_mundo_acima_do_limite(tmp_path: Path, monkeypatch: pytes
     assert [(f.checagem, f.chave) for f in falhas] == [("malhas_tamanho", "mundo.geojson")]
 
 
-def test_validar_sem_malhas_nao_checa(tmp_path: Path) -> None:
-    assert malhas.validar(tmp_path) == []
+def test_validar_sem_malhas_falha_tabela_ausente(tmp_path: Path) -> None:
+    falhas = malhas.validar(tmp_path)
+    assert [(f.checagem, f.chave) for f in falhas] == [
+        ("tabela_ausente", "malhas/br_ufs.geojson"),
+        ("tabela_ausente", "malhas/mundo.geojson"),
+    ]
+
+
+@pytest.mark.parametrize("saida", ["br_ufs.geojson", "mundo.geojson"])
+def test_validar_com_uma_malha_faltando_falha_tabela_ausente(tmp_path: Path, saida: str) -> None:
+    staging = _staging_completo(tmp_path)
+    (staging / "malhas" / saida).unlink()
+    falhas = malhas.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("tabela_ausente", f"malhas/{saida}")]
