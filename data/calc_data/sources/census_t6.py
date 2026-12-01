@@ -164,9 +164,9 @@ def tabela_distribuicao(linhas: list[tuple[int, tuple[Any, ...]]]) -> pd.DataFra
     tabela = pd.DataFrame(saida, columns=list(COLUNAS_DISTRIBUICAO))
     tabela[COLUNA_VERIFICACAO] = VERIFICACAO
     resolvida = resolver_quebras_census(normalizar_distribuicao(tabela))
-    dup = resolvida.duplicated(["ano_ref", "percentil_sup"], keep=False)
-    if dup.any():
-        locais = sorted(resolvida.loc[dup, "localizacao"].unique())
+    repetidas = resolvida.duplicated(["ano_ref", "percentil_sup"], keep=False)
+    if repetidas.any():
+        locais = sorted(resolvida.loc[repetidas, "localizacao"].unique())
         raise LayoutInesperado(
             f"Census: mais de uma linha por (ano, percentil) depois das quebras de 2013/2017: {locais}"
         )
