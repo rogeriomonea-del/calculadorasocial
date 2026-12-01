@@ -27,6 +27,7 @@ from calc_data.validate import validar_diretorio
 DISTRIBUICOES = "distribuicoes.parquet"
 MALHAS = "malhas"
 ACTIVE = "ACTIVE"
+RASTREABILIDADE_AUXILIAR: tuple[str, ...] = ("dataset_id", "ano_ref", "fonte", "url", "localizacao")
 
 
 class BuildRecusado(Exception):
@@ -35,6 +36,19 @@ class BuildRecusado(Exception):
     def __init__(self, falhas: list[Falha]) -> None:
         super().__init__(f"validate de staging falhou com {len(falhas)} falha(s)")
         self.falhas = falhas
+
+
+def auxiliares_rastreaveis(staging_dir: Path) -> list[Falha]:
+    """Toda tabela auxiliar (`*.parquet` fora de `distribuicoes/`) tem as 5 colunas de rastreabilidade."""
+    falhas = []
+    for aux in sorted(staging_dir.glob("*.parquet")):
+        colunas = set(pq.read_schema(aux).names)
+        ausentes = [c for c in RASTREABILIDADE_AUXILIAR if c not in colunas]
+        if ausentes:
+            falhas.append(
+                Falha("rastreabilidade_auxiliar", aux.name, f"colunas ausentes: {', '.join(ausentes)}")
+            )
+    return falhas
 
 
 def _gravar_conteudo(staging_dir: Path, destino: Path) -> None:
@@ -119,12 +133,13 @@ def construir(
 ) -> Path:
     """Valida staging; se limpo, grava `release_dir/<versao>/` e então reescreve `release_dir/ACTIVE`.
 
-    Levanta `BuildRecusado` (validate falhou) ou `FileNotFoundError` (staging sem distribuições)
-    sem publicar nada. O release é montado num diretório temporário, validado de novo já no
-    layout de release e só então movido para o lugar, substituindo um release anterior da mesma
-    data; se essa troca falhar, o release anterior é restaurado.
+    Levanta `BuildRecusado` (validate falhou ou tabela auxiliar sem rastreabilidade) ou
+    `FileNotFoundError` (staging sem distribuições) sem publicar nada. O release é montado num
+    diretório temporário, validado de novo já no layout de release e só então movido para o
+    lugar, substituindo um release anterior da mesma data; se essa troca falhar, o release
+    anterior é restaurado.
     """
-    falhas = validar_diretorio(staging_dir, fontes, casos)
+    falhas = validar_diretorio(staging_dir, fontes, casos) + auxiliares_rastreaveis(staging_dir)
     if falhas:
         raise BuildRecusado(falhas)
     release_dir.mkdir(parents=True, exist_ok=True)

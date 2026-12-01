@@ -27,12 +27,23 @@ def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def _ufs(sem: str | None = None) -> pa.Table:
+    colunas = {
+        "dataset_id": ["UFS"] * 3,
+        "ano_ref": [2022] * 3,
+        "fonte": ["ibge_ufs"] * 3,
+        "url": ["https://exemplo.invalid/ufs.csv"] * 3,
+        "localizacao": ["ufs.csv!A2", "ufs.csv!A3", "ufs.csv!A4"],
+        "sigla": ["AC", "AL", "AP"],
+    }
+    return pa.table({k: v for k, v in colunas.items() if k != sem})
+
+
 def _staging_valido(raiz: Path) -> None:
     staging = raiz / "staging"
     gravar_distribuicao(tabela(linha(), linha(percentil_sup="90", valor="200")), staging, "a")
     gravar_distribuicao(tabela(linha(dataset_id="DS_OUTRO")), staging, "b")
-    ufs = pa.table({"dataset_id": ["UFS"] * 3, "sigla": ["AC", "AL", "AP"]})
-    pq.write_table(ufs, staging / "ufs.parquet")
+    pq.write_table(_ufs(), staging / "ufs.parquet")
     (staging / "malhas").mkdir()
     (staging / "malhas" / "br.geojson").write_text(json.dumps(GEOJSON), encoding="utf-8")
     raw = raiz / "raw"
@@ -160,6 +171,18 @@ def test_rename_final_que_falha_restaura_o_release_antigo(
         build.construir(*args)
     assert sorted(p.name for p in release.iterdir()) == ["2026-03-01", "ACTIVE"]
     assert _arvore(release) == antes
+
+
+@pytest.mark.parametrize("coluna", ["dataset_id", "ano_ref", "fonte", "url", "localizacao"])
+def test_construir_recusa_tabela_auxiliar_sem_rastreabilidade(tmp_path: Path, coluna: str) -> None:
+    _staging_valido(tmp_path)
+    pq.write_table(_ufs(sem=coluna), tmp_path / "staging" / "ufs.parquet")
+    release = tmp_path / "release"
+    with pytest.raises(build.BuildRecusado) as e:
+        build.construir(tmp_path / "staging", release, tmp_path / "raw", "2026-03-01", FONTES, (CASO,))
+    assert [(f.checagem, f.chave) for f in e.value.falhas] == [("rastreabilidade_auxiliar", "ufs.parquet")]
+    assert coluna in e.value.falhas[0].detalhe
+    assert not release.exists() or list(release.iterdir()) == []
 
 
 @pytest.fixture
