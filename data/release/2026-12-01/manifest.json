@@ -124,7 +124,7 @@
       "url": "https://api.worldbank.org/v2/country/BRA;USA/indicator/PA.NUS.PRVT.PP?format=json&per_page=500"
     }
   },
-  "gerado_em": "2026-12-01T17:56:15+00:00",
+  "gerado_em": "2026-12-01T18:32:09+00:00",
   "linhas_por_dataset_id": {
     "BCB_SGS_3694": 83,
     "BCB_SGS_433": 609,
@@ -133,8 +133,8 @@
     "CONV_IPCA_BR": 7,
     "FED_SCF_2025_INC_AGE": 12,
     "FED_SCF_2025_INC_CUT": 6,
-    "FED_SCF_2025_MICRO_INC": 742,
-    "FED_SCF_2025_MICRO_NW": 742,
+    "FED_SCF_2025_MICRO_INC": 743,
+    "FED_SCF_2025_MICRO_NW": 722,
     "FED_SCF_2025_NW_AGE": 12,
     "FED_SCF_2025_NW_ALL": 1,
     "FED_SCF_2025_NW_CUT": 4,
@@ -169,19 +169,19 @@
   "tabelas": {
     "benchmarks_irpf.parquet": {
       "linhas": 4104,
-      "sha256": "e0f783fb29c2646e66cebb17135c6511353e0c906e605b1ebc2d421706f083c1"
+      "sha256": "4c26cc57520f47c23722d2e25f3b0cb426d4417da9fa5b8e040a726e4d02d981"
     },
     "cambio.parquet": {
       "linhas": 83,
       "sha256": "cffde0cb170fa40fb7caf3a9c9af1276db76e6fc7612b466644d194f71ca9338"
     },
     "distribuicoes.parquet": {
-      "linhas": 177813,
-      "sha256": "89d574cc049160d1ca31c77a37f67f54fb01291c94982d70dc1f6389b640c26c"
+      "linhas": 177780,
+      "sha256": "33dfade4cde067da8dc3964546a58f399a3347579dcc7ffe383be0c690b92fe4"
     },
     "ipca_anual.parquet": {
       "linhas": 47,
-      "sha256": "de6a2869c4b1504be533627e08a10172e3ff881ed4404875d7d61c5cf6e0bdde"
+      "sha256": "0fd1ad155560bf4dba653003c5ad23be58cc179904c57e6a174266be1a455627"
     },
     "ipca_indice.parquet": {
       "linhas": 562,
@@ -193,35 +193,35 @@
     },
     "malhas/mundo.geojson": {
       "linhas": 177,
-      "sha256": "bd0d5d0cada9a5c0b3b6068c7a62550eac3593d15568d7e28a927861496cd709"
+      "sha256": "c6c2451657f5709fef23a7e8e3a01c52f75db4b37fe035350ddd7c03f22b849e"
     },
     "mundo_cdf.parquet": {
       "linhas": 36963,
-      "sha256": "6308662fc5e93e5597b3033cc2bf4356d2d6fc0ab0201a375971fd16f91a0208"
+      "sha256": "2248054aedd15928b4e54436e374f91aed7da428af5aadf974f6b0fde909bb10"
     },
     "mundo_paises.parquet": {
       "linhas": 8066,
-      "sha256": "ff8e9cb92369d83055df61582872dc4d8882a0d97d00f5ac4ffd3ad470b4104e"
+      "sha256": "3df1659055276e9c0c2ca07dc3391c6c9055b205eaf49041dae651e646c9ae28"
     },
     "pnadc_celulas.parquet": {
       "linhas": 1344,
-      "sha256": "b6b932972bc9f223956e7c8f6bd6c0fab07395192f4264987e4cf33d7a131370"
+      "sha256": "bf7086e021ae328acf1bd3bfafd7b8435fe6fbc08dd7833a72306f5c9455b80f"
     },
     "ppc.parquet": {
       "linhas": 132,
       "sha256": "976a07208fbc2819452a3ea278bc1aa0d79a969518b376d187d4d9db3f8faf52"
     },
     "scf_celulas.parquet": {
-      "linhas": 70,
-      "sha256": "bcf3e72c216c7f22a977e711315a80be6d99201a967dbdf3f75393f27013beee"
+      "linhas": 84,
+      "sha256": "eec576b408f1ed9052daa4356c19f408759f17e4f5bf9befaba673075f265260"
     },
     "sidra_7526.parquet": {
       "linhas": 4704,
-      "sha256": "eef58f7a3e3288fc4eeb6c471b2df614dbbc5cac156891b43547f2df40061625"
+      "sha256": "4e1084cffa9e1ab93af58995924033f5381cc0e6dfae7e929c6c599ab534bbd9"
     },
     "ufs.parquet": {
       "linhas": 27,
-      "sha256": "ddd914036d1fc7f70c9cee75ff0ab057f70ba8bb28f536a12966fe0512e8b071"
+      "sha256": "bbf322eace7061600c6749c2c8aab8865a1ff6d0e9d12823d758470facf417ff"
     }
   },
   "versao": "2026-12-01"
