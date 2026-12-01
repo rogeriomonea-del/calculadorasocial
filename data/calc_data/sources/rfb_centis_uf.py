@@ -6,7 +6,9 @@ nacional; dados a partir da linha 8, C contagem, E limite superior, H média.
 Antes de ler, confere as abas (as 28 esperadas, na ordem do arquivo) e, em cada aba, as âncoras do
 layout de renda de `rfb_centis_br` com o título da linha 3 nomeando a UF da aba. Cada aba tem
 exatamente 120 linhas com centis 1..120; centil ou valor não numérico levanta `LayoutInesperado`
-(o script descartava a linha ou gravava "NA").
+(o script descartava a linha ou gravava "NA"). Como em `rfb_centis_br`, o limite superior dos centis
+100, 110 e 120 leva em `notas` o aviso de que é o máximo absoluto do grupo, não um corte (o pacote
+não trazia esse aviso nessas linhas).
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from calc_data.fonte import Arquivo, Fonte
 from calc_data.log import evento
 from calc_data.schema import COLUNAS_STAGING, gravar_distribuicao, normalizar_distribuicao
 from calc_data.sources.rfb_centis_br import (
+    NOTA_MAXIMO,
     RFB_BASE,
     TITULO_AC2024,
     ancoras_renda,
@@ -111,7 +114,7 @@ def _linhas_da_aba(aba: str, linhas: Sequence[tuple[Any, ...]]) -> list[dict[str
         }
         for col, variavel, estatistica, extra in (
             ("C", "contribuintes", "contagem", {"moeda": "PESSOAS", "base_preco": None}),
-            ("E", CONCEITO, "limite_superior", {}),
+            ("E", CONCEITO, "limite_superior", {"notas": NOTA_MAXIMO} if c in (100, 110, 120) else {}),
             ("H", CONCEITO, "media", {}),
         ):
             saida.append(

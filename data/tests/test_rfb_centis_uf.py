@@ -5,12 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import openpyxl
+import pandas as pd
 import pytest
 
 from calc_data import registry
 from calc_data.erros import LayoutInesperado
 from calc_data.schema import ler_distribuicoes
 from calc_data.sources import rfb_centis_uf
+from calc_data.sources.rfb_centis_br import NOTA_MAXIMO
 
 from .test_rfb_centis_br import _aba, arquivo_real, copia_alterada, diferencas, linhas_do_pacote
 
@@ -21,6 +23,25 @@ URL_INGEST = (
     "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/estudos/distribuicao-da-renda/"
     "distribuicao-de-renda-por-centis-estudo-ampliado-2017-a-2023/2024/centis-rb4-ufv-ac2024.xlsx/@@download/file"
 )
+
+
+def _maximo(t: pd.DataFrame) -> pd.Series:
+    """Linhas limite_superior dos centis 100, 110 e 120: máximo absoluto do grupo, não corte."""
+    centis = {f"centil_rfb_{c}" for c in (100, 110, 120)}
+    return (t["estatistica"] == "limite_superior") & t["outro_recorte"].isin(centis)
+
+
+def com_nota_maximo(esperado: pd.DataFrame, n_linhas: int) -> pd.DataFrame:
+    """O pacote com a única diferença aceita: `notas` = NOTA_MAXIMO nas linhas de `_maximo`.
+
+    Confere que o pacote tem essas `n_linhas` linhas sem nota, para que a diferença seja exatamente essa.
+    """
+    m = _maximo(esperado)
+    assert int(m.sum()) == n_linhas
+    assert esperado.loc[m, "notas"].isna().all()
+    t = esperado.copy()
+    t.loc[m, "notas"] = NOTA_MAXIMO
+    return t
 
 
 def test_registry_descobre_a_fonte_e_seu_dataset() -> None:
@@ -47,8 +68,16 @@ def test_fixture_reproduz_as_linhas_do_pacote() -> None:
         lambda p: (p["dataset_id"] == DATASET) & p["localizacao"].str.match(r"^(ACV|EXV)!")
     )
     assert len(saida) == len(esperado) == 2 * 120 * 3
-    assert diferencas(saida, esperado) == []
+    assert diferencas(saida, com_nota_maximo(esperado, 2 * 3)) == []
     assert set(saida["recorte_geo"]) == {"AC", "Exterior (residentes no exterior)"}
+
+
+def test_limite_superior_dos_centis_100_110_120_avisa_que_e_maximo() -> None:
+    saida = rfb_centis_uf.ler(FIXTURE, ABAS_FIXTURE)
+    m = _maximo(saida)
+    assert int(m.sum()) == 6
+    assert (saida.loc[m, "notas"] == NOTA_MAXIMO).all()
+    assert saida.loc[~m, "notas"].isna().all()
 
 
 def test_extrair_de_grava_distribuicao_da_fonte(tmp_path: Path) -> None:
@@ -111,4 +140,4 @@ def test_arquivo_real_reproduz_o_pacote() -> None:
     saida = rfb_centis_uf.ler(REAL)
     esperado = linhas_do_pacote(lambda p: p["dataset_id"] == DATASET)
     assert len(saida) == len(esperado) == 28 * 120 * 3
-    assert diferencas(saida, esperado) == []
+    assert diferencas(saida, com_nota_maximo(esperado, 28 * 3)) == []
