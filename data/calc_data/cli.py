@@ -1,4 +1,4 @@
-"""CLI `calc-data`: extract e validate."""
+"""CLI `calc-data`: fetch, extract, validate e build."""
 
 from __future__ import annotations
 
@@ -8,7 +8,9 @@ from typing import Annotated
 
 import typer
 
+from calc_data import fetch as fetch_mod
 from calc_data import ouro, paths, registry
+from calc_data.fonte import Fonte
 from calc_data.log import evento
 from calc_data.schema import ler_distribuicoes
 from calc_data.validate import contar_series, validar_diretorio
@@ -23,6 +25,38 @@ def _arquivos_baixados(raw_dir: Path) -> set[str]:
     return set(json.loads(manifest.read_text(encoding="utf-8")))
 
 
+def _fontes_pedidas(fonte: list[str] | None) -> list[Fonte]:
+    fontes = registry.descobrir()
+    ids = fonte or sorted(fontes)
+    desconhecidas = [i for i in ids if i not in fontes]
+    if desconhecidas:
+        typer.echo(f"fonte(s) desconhecida(s): {', '.join(desconhecidas)}", err=True)
+        raise typer.Exit(2)
+    return [fontes[i] for i in ids]
+
+
+@app.command()
+def fetch(
+    fonte: Annotated[
+        list[str] | None, typer.Option("--fonte", help="Id da fonte (repetível); padrão: todas.")
+    ] = None,
+    forcar: Annotated[
+        bool, typer.Option("--forcar", help="Baixa de novo mesmo com o sha256 igual ao do manifest.")
+    ] = False,
+) -> None:
+    """Baixa os arquivos das fontes para raw/ e grava raw/manifest.json; falhas vão para raw/falhas.json."""
+    pedidas = _fontes_pedidas(fonte)
+    r = fetch_mod.buscar(pedidas, paths.raw_dir(), forcar=forcar)
+    for id_, erro in r.falhas.items():
+        typer.echo(f"falha {id_}: {erro}")
+    typer.echo(
+        f"{len(r.baixados)} baixado(s), {len(r.atualizados)} já em dia, "
+        f"{len(r.fontes_ok)} fonte(s) ok, {len(r.falhas)} fonte(s) com falha"
+    )
+    if r.falhas and not r.fontes_ok:
+        raise typer.Exit(1)
+
+
 @app.command()
 def extract(
     fonte: Annotated[
@@ -30,16 +64,11 @@ def extract(
     ] = None,
 ) -> None:
     """Roda `extrair` de cada fonte cujos arquivos estão no manifest de raw/."""
-    fontes = registry.descobrir()
-    ids = fonte or sorted(fontes)
-    desconhecidas = [i for i in ids if i not in fontes]
-    if desconhecidas:
-        typer.echo(f"fonte(s) desconhecida(s): {', '.join(desconhecidas)}", err=True)
-        raise typer.Exit(2)
+    pedidas = _fontes_pedidas(fonte)
     raw, staging = paths.raw_dir(), paths.staging_dir()
     baixados = _arquivos_baixados(raw)
-    for id_ in ids:
-        f = fontes[id_]
+    for f in pedidas:
+        id_ = f.id
         faltando = [a.nome for a in f.arquivos if a.nome not in baixados]
         if faltando:
             evento("fonte_pulada", fonte=id_, arquivos_ausentes=faltando)
