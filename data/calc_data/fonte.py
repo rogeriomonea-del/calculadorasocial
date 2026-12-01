@@ -28,3 +28,4 @@ class Fonte:
     arquivos: tuple[Arquivo, ...]
     extrair: Callable[[Path, Path], list[str]]  # (raw_dir, staging_dir) -> nomes das tabelas gravadas
     validar: Callable[[Path], list[Falha]] | None = None  # (dir com as tabelas) -> falhas da fonte
+    datasets: tuple[str, ...] = ()  # dataset_ids de distribuicoes que a fonte produz

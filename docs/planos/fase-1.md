@@ -61,7 +61,13 @@ class Fonte:
     arquivos: tuple[Arquivo, ...]
     extrair: Callable[[Path, Path], list[str]]           # (raw_dir, staging_dir) -> nomes das tabelas gravadas
     validar: Callable[[Path], list[Falha]] | None = None # (dir com as tabelas) -> falhas específicas da fonte
+    datasets: tuple[str, ...] = ()                       # dataset_ids de distribuicoes que a fonte produz
 ```
+
+`datasets` declara os `dataset_id` que a fonte grava em `distribuicoes/<id>.parquet`. Dois efeitos:
+
+- `base_pacote` exclui da sua saída todo `dataset_id` declarado em `datasets` por qualquer outra fonte registrada; a fonte real substitui o andaime sem editar `base_pacote`.
+- o `validate` roda a checagem `datasets_declarados`: cada `staging/distribuicoes/<fonte>.parquet` só contém `dataset_id` declarados por aquela fonte (`base_pacote` é isenta).
 
 Tabelas em staging e no release (Parquet):
 

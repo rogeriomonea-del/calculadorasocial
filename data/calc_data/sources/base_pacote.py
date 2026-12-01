@@ -3,7 +3,8 @@
 - `distribuicoes.csv`: todas as linhas (ingeridas da fonte primária por `ingest.py`).
 - `distribuicoes_extraidas_pdf.csv`: só as linhas cuja `verificacao` começa com "verificado".
 
-Deixa de fornecer um `dataset_id` assim que a fonte real o reproduz (Fase 1, tarefa 2).
+Deixa de fornecer todo `dataset_id` declarado em `Fonte.datasets` por outra fonte registrada:
+a fonte real substitui o andaime sem editar este módulo.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from calc_data import registry
 from calc_data.erros import LayoutInesperado
 from calc_data.fonte import Fonte
 from calc_data.log import evento
@@ -123,8 +125,19 @@ def carregar(csv_principal: Path, csv_pdf: Path) -> pd.DataFrame:
     return resolver_quebras_census(tabela)
 
 
-def extrair_de(csv_principal: Path, csv_pdf: Path, staging_dir: Path) -> list[str]:
+def datasets_de_outras_fontes() -> frozenset[str]:
+    """dataset_ids declarados em `datasets` pelas demais fontes registradas."""
+    return frozenset(d for f in registry.descobrir().values() if f.id != ID for d in f.datasets)
+
+
+def extrair_de(
+    csv_principal: Path, csv_pdf: Path, staging_dir: Path, excluir: frozenset[str] = frozenset()
+) -> list[str]:
     tabela = carregar(csv_principal, csv_pdf)
+    if excluir:
+        fora = tabela["dataset_id"].isin(excluir)
+        evento("base_pacote_excluidos", datasets=sorted(excluir), linhas=int(fora.sum()))
+        tabela = tabela[~fora].reset_index(drop=True)
     nome = gravar_distribuicao(tabela, staging_dir, ID)
     evento("tabela_gravada", fonte=ID, tabela=nome, linhas=len(tabela))
     return [nome]
@@ -132,7 +145,7 @@ def extrair_de(csv_principal: Path, csv_pdf: Path, staging_dir: Path) -> list[st
 
 def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:
     raiz = raiz_repositorio()
-    return extrair_de(raiz / CSV_PRINCIPAL, raiz / CSV_PDF, staging_dir)
+    return extrair_de(raiz / CSV_PRINCIPAL, raiz / CSV_PDF, staging_dir, datasets_de_outras_fontes())
 
 
 FONTE = Fonte(id=ID, arquivos=(), extrair=extrair)

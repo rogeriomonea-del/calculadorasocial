@@ -6,15 +6,18 @@ Cada checagem é uma função pura `(tabela) -> list[Falha]`.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from calc_data.fonte import Falha, Fonte
 from calc_data.ouro import CASOS, CasoOuro
 from calc_data.schema import ler_distribuicoes
+from calc_data.sources import base_pacote
 
 CHAVE: tuple[str, ...] = (
     "dataset_id",
@@ -249,11 +252,36 @@ def validar_tabela(tabela: pd.DataFrame, casos: Sequence[CasoOuro] = CASOS) -> l
     return falhas
 
 
+def datasets_declarados(diretorio: Path, fontes: Mapping[str, Fonte]) -> list[Falha]:
+    """Cada `distribuicoes/<fonte>.parquet` só tem dataset_ids declarados em `datasets` pela fonte.
+
+    A fonte-andaime `base_pacote` é isenta; arquivos de fontes não registradas e o layout de
+    release (`distribuicoes.parquet` único) não são checados.
+    """
+    falhas = []
+    for fonte in fontes.values():
+        caminho = diretorio / "distribuicoes" / f"{fonte.id}.parquet"
+        if fonte.id == base_pacote.ID or not caminho.exists():
+            continue
+        ids = pq.read_table(caminho, columns=["dataset_id"]).column("dataset_id").to_pylist()
+        contagem = Counter(_txt(i) for i in ids)
+        for ds in sorted(set(contagem) - set(fonte.datasets)):
+            falhas.append(
+                Falha(
+                    "datasets_declarados",
+                    _chave((fonte.id, ds)),
+                    f"{contagem[ds]} linha(s) de dataset_id não declarado em {fonte.id}.datasets",
+                )
+            )
+    return falhas
+
+
 def validar_diretorio(
     diretorio: Path, fontes: Mapping[str, Fonte], casos: Sequence[CasoOuro] = CASOS
 ) -> list[Falha]:
-    """Checagens genéricas sobre `distribuicoes` do diretório e depois `validar` de cada fonte."""
+    """Checagens genéricas sobre `distribuicoes`, `datasets_declarados` e `validar` de cada fonte."""
     falhas = validar_tabela(ler_distribuicoes(diretorio), casos)
+    falhas.extend(datasets_declarados(diretorio, fontes))
     for fonte in fontes.values():
         if fonte.validar is not None:
             falhas.extend(fonte.validar(diretorio))

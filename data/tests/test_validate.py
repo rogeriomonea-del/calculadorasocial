@@ -319,7 +319,7 @@ def test_validar_diretorio_roda_checagens_e_validar_da_fonte(tmp_path: Path) -> 
         return [Falha("propria", "x", "falha da fonte")]
 
     fontes = {
-        "x": Fonte(id="x", arquivos=(), extrair=lambda r, s: [], validar=validar),
+        "x": Fonte(id="x", arquivos=(), extrair=lambda r, s: [], validar=validar, datasets=("DS_TESTE",)),
         "y": Fonte(id="y", arquivos=(), extrair=lambda r, s: []),
     }
     falhas = validate.validar_diretorio(tmp_path, fontes, casos=())
@@ -344,3 +344,32 @@ def test_tabela_vazia_nao_quebra() -> None:
         if checagem is not validate.testes_ouro:
             assert checagem(t) == []
     assert len(validate.testes_ouro(t, (CASO,))) == 1
+
+
+# datasets_declarados
+
+
+def test_datasets_declarados_falha_com_dataset_nao_declarado(tmp_path: Path) -> None:
+    staging = tmp_path / "staging"
+    gravar_distribuicao(tabela(linha(dataset_id="DS_A"), linha(dataset_id="DS_B")), staging, "fa")
+    gravar_distribuicao(tabela(linha(dataset_id="DS_X")), staging, "base_pacote")
+    fontes = {
+        "fa": Fonte(id="fa", arquivos=(), extrair=lambda r, s: [], datasets=("DS_A",)),
+        "base_pacote": Fonte(id="base_pacote", arquivos=(), extrair=lambda r, s: []),
+    }
+    falhas = validate.datasets_declarados(staging, fontes)
+    assert [(f.checagem, f.chave) for f in falhas] == [("datasets_declarados", "fa|DS_B")]
+    assert _checagens(validate.validar_diretorio(staging, fontes, casos=())) == {"datasets_declarados"}
+
+
+def test_datasets_declarados_passa_com_tudo_declarado(tmp_path: Path) -> None:
+    gravar_distribuicao(tabela(linha(dataset_id="DS_A"), linha(dataset_id="DS_B")), tmp_path, "fa")
+    fa = Fonte(id="fa", arquivos=(), extrair=lambda r, s: [], datasets=("DS_A", "DS_B", "DS_C"))
+    assert validate.datasets_declarados(tmp_path, {"fa": fa}) == []
+
+
+def test_datasets_declarados_fonte_sem_datasets_falha(tmp_path: Path) -> None:
+    gravar_distribuicao(tabela(linha(dataset_id="DS_A")), tmp_path, "fa")
+    fa = Fonte(id="fa", arquivos=(), extrair=lambda r, s: [])
+    assert fa.datasets == ()
+    assert len(validate.datasets_declarados(tmp_path, {"fa": fa})) == 1

@@ -6,6 +6,7 @@ import pytest
 
 from calc_data import registry, validate
 from calc_data.erros import LayoutInesperado
+from calc_data.fonte import Fonte
 from calc_data.paths import raiz_repositorio
 from calc_data.schema import COLUNAS_DISTRIBUICAO, COLUNAS_STAGING, ler_distribuicoes
 from calc_data.sources import base_pacote
@@ -127,3 +128,37 @@ def test_csvs_reais_da_raiz_passam_no_validate(tmp_path: Path) -> None:
         do_ano = census[census["ano_ref"] == ano]
         assert len(do_ano) == 10
         assert do_ano["localizacao"].str.contains(f"linha '{rotulo}'").all()
+
+
+def test_extrair_exclui_datasets_declarados_por_outras_fontes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raiz = tmp_path / "repo"
+    raiz.mkdir()
+    _csv(
+        raiz / "distribuicoes.csv",
+        [linha(dataset_id="DS_A"), linha(dataset_id="DS_B"), linha(dataset_id="DS_C")],
+        com_verificacao=False,
+    )
+    _csv(raiz / "distribuicoes_extraidas_pdf.csv", [linha(dataset_id="PDF_D")], com_verificacao=True)
+    monkeypatch.setattr(base_pacote, "raiz_repositorio", lambda: raiz)
+    fontes = {
+        "base_pacote": base_pacote.FONTE,
+        "real_b": Fonte(id="real_b", arquivos=(), extrair=lambda r, s: [], datasets=("DS_B",)),
+        "real_cd": Fonte(id="real_cd", arquivos=(), extrair=lambda r, s: [], datasets=("DS_C", "PDF_D")),
+    }
+    monkeypatch.setattr(registry, "descobrir", lambda: fontes)
+    staging = tmp_path / "staging"
+    assert base_pacote.extrair(tmp_path / "raw", staging) == ["distribuicoes/base_pacote"]
+    assert sorted(ler_distribuicoes(staging)["dataset_id"]) == ["DS_A"]
+
+
+def test_extrair_sem_outras_fontes_mantem_tudo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    raiz = tmp_path / "repo"
+    raiz.mkdir()
+    _csv(raiz / "distribuicoes.csv", [linha(dataset_id="DS_A")], com_verificacao=False)
+    _csv(raiz / "distribuicoes_extraidas_pdf.csv", [linha(dataset_id="PDF_D")], com_verificacao=True)
+    monkeypatch.setattr(base_pacote, "raiz_repositorio", lambda: raiz)
+    monkeypatch.setattr(registry, "descobrir", lambda: {"base_pacote": base_pacote.FONTE})
+    base_pacote.extrair(tmp_path / "raw", tmp_path / "staging")
+    assert sorted(ler_distribuicoes(tmp_path / "staging")["dataset_id"]) == ["DS_A", "PDF_D"]
