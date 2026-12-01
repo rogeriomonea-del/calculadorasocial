@@ -182,6 +182,14 @@ def test_deflator_recorte_real_2025_tem_108_celulas_co1() -> None:
     assert all(0.9 < v < 1.1 for v in d.values())
 
 
+def test_deflator_usa_a_coluna_co1_e_nao_co1e() -> None:
+    # Valores da fixture (2025, 1º tri, Rondônia): CO1 = 1.0149213142734186, CO1e = 1.0216512417065322.
+    # Ler outra coluna (CO1e, CO2e...) tem de fazer este teste falhar.
+    d = p.ler_deflator(FIXTURES / "deflator_PNADC_2025_recorte2025.xls")
+    assert d[(1, 11)] == 1.0149213142734186
+    assert d[(4, 11)] == 0.991223366727878
+
+
 def test_deflator_com_cabecalho_alterado_levanta() -> None:
     with pytest.raises(LayoutInesperado, match="CO1"):
         p.ler_deflator(FIXTURES / "deflator_cabecalho_alterado.xls")
