@@ -27,6 +27,15 @@ def _arquivos_baixados(raw_dir: Path) -> set[str]:
     return set(json.loads(manifest.read_text(encoding="utf-8")))
 
 
+def _fontes_com_falha(raw_dir: Path) -> dict[str, str]:
+    """{fonte: erro} das fontes cujo último fetch falhou (raw/falhas.json)."""
+    falhas = raw_dir / fetch_mod.FALHAS
+    if not falhas.exists():
+        return {}
+    dados = json.loads(falhas.read_text(encoding="utf-8"))
+    return {id_: str(e.get("erro", "")) for id_, e in dados.items()}
+
+
 def _fontes_pedidas(fonte: list[str] | None) -> list[Fonte]:
     fontes = registry.descobrir()
     ids = fonte or sorted(fontes)
@@ -65,12 +74,17 @@ def extract(
         list[str] | None, typer.Option("--fonte", help="Id da fonte (repetível); padrão: todas.")
     ] = None,
 ) -> None:
-    """Roda `extrair` de cada fonte cujos arquivos estão no manifest de raw/."""
+    """Roda `extrair` de cada fonte cujos arquivos estão no manifest de raw/ e fora de raw/falhas.json."""
     pedidas = _fontes_pedidas(fonte)
     raw, staging = paths.raw_dir(), paths.staging_dir()
     baixados = _arquivos_baixados(raw)
+    com_falha = _fontes_com_falha(raw)
     for f in pedidas:
         id_ = f.id
+        if id_ in com_falha:
+            evento("fonte_pulada", fonte=id_, falha_fetch=com_falha[id_])
+            typer.echo(f"pulada {id_}: último fetch falhou (raw/falhas.json): {com_falha[id_]}")
+            continue
         faltando = [a.nome for a in f.arquivos if a.nome not in baixados]
         if faltando:
             evento("fonte_pulada", fonte=id_, arquivos_ausentes=faltando)

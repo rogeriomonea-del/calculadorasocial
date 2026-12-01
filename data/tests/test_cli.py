@@ -103,6 +103,25 @@ def test_extract_roda_fontes_e_pula_as_sem_download(dados: Path, monkeypatch: py
     assert "pulada" in r.output
 
 
+def test_extract_pula_e_lista_fontes_em_falhas_json(dados: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    chamadas: list[str] = []
+    arq_a = Arquivo("a.xlsx", "https://exemplo.invalid/a.xlsx", "A")
+    arq_c = Arquivo("c.xlsx", "https://exemplo.invalid/c.xlsx", "C")
+    (dados / "raw").mkdir()
+    manifest = {"a.xlsx": {"sha256": "x"}, "c.xlsx": {"sha256": "y"}}
+    (dados / "raw" / "manifest.json").write_text(json.dumps(manifest))
+    falhas = {"a": {"arquivo": "a.xlsx", "erro": "HTTP 503 após 4 tentativa(s)", "em": "t"}}
+    (dados / "raw" / "falhas.json").write_text(json.dumps(falhas))
+    fontes = {"a": _fonte("a", chamadas, (arq_a,)), "c": _fonte("c", chamadas, (arq_c,))}
+    monkeypatch.setattr(cli.registry, "descobrir", lambda: fontes)
+    r = runner.invoke(cli.app, ["extract"])
+    assert r.exit_code == 0, r.output
+    assert chamadas == ["c"]
+    assert "pulada a" in r.output
+    assert "falhas.json" in r.output
+    assert "HTTP 503" in r.output
+
+
 def test_extract_filtra_por_fonte(dados: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     chamadas: list[str] = []
     fontes = {"a": _fonte("a", chamadas), "b": _fonte("b", chamadas)}
