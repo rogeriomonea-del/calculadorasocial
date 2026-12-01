@@ -4,7 +4,8 @@
   `sigla` e `nome` da API de localidades (a mesma lida pela fonte `ufs`). Geometria intocada.
 - Mundo: `ne_110m_admin_0_countries`, só com as properties `ISO_A3`, `NAME` e `CONTINENT`.
   `ISO_A3 = "-99"` (França, Noruega, ...) é trocado por `ISO_A3_EH` e, se este também for "-99",
-  por `ADM0_A3`; cada troca é registrada no log. Coordenadas arredondadas a 2 casas, sem pontos
+  por `ADM0_A3`; códigos que o PIP escreve diferente são trocados pelo do PIP (Kosovo: `KOS` ->
+  `XKX`); cada troca é registrada no log. Coordenadas arredondadas a 2 casas, sem pontos
   consecutivos repetidos; um polígono que some no arredondamento (anel com < 4 posições) sai da
   feature e é registrado no log; um país inteiro que some levanta `LayoutInesperado`.
 """
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from calc_data.erros import LayoutInesperado
 from calc_data.fonte import Arquivo, Falha, Fonte
@@ -49,6 +51,13 @@ PROPS_MUNDO_SAIDA = ("ISO_A3", "NAME", "CONTINENT")
 SEM_ISO = "-99"
 TIPOS = ("Polygon", "MultiPolygon")
 PAISES_OBRIGATORIOS = ("BRA", "USA")
+# Código resolvido do Natural Earth -> código do PIP (mundo_paises), quando o par é inequívoco.
+CODIGOS_PIP: dict[str, str] = {"KOS": "XKX"}
+# Cobertura: país de mundo_paises com pop >= 1 milhão no ano mais recente precisa de geometria.
+TABELA_PAISES_PIP = "mundo_paises.parquet"
+POP_MIN_MILHOES = 1.0
+# Exceções declaradas: países do PIP com >= 1 milhão que o Natural Earth 1:110m não desenha.
+SEM_GEOMETRIA_110M = frozenset({"BHR", "HKG", "MUS", "SGP"})
 
 Anel = list[list[float]]
 Poligono = list[Anel]
@@ -142,11 +151,11 @@ def malha_ufs(caminho: Path, tabela_ufs: pd.DataFrame, esperadas: int = N_UFS) -
 
 
 def iso_a3(props: dict[str, Any]) -> str:
-    """ISO_A3; se "-99", ISO_A3_EH; se este também for "-99", ADM0_A3."""
+    """ISO_A3; se "-99", ISO_A3_EH; se este também for "-99", ADM0_A3; depois o código do PIP."""
     for chave in ("ISO_A3", "ISO_A3_EH", "ADM0_A3"):
         valor = str(props[chave])
         if valor != SEM_ISO:
-            return valor
+            return CODIGOS_PIP.get(valor, valor)
     raise LayoutInesperado(f"{props['NAME']}: ISO_A3, ISO_A3_EH e ADM0_A3 todos '{SEM_ISO}'")
 
 
@@ -298,7 +307,27 @@ def _validar_br(caminho: Path, tabela_ufs: pd.DataFrame | None) -> list[Falha]:
     return falhas + _geometrias(feats, SAIDA_BR, "codarea")
 
 
-def _validar_mundo(caminho: Path) -> list[Falha]:
+def _cobertura(codigos: set[Any], caminho_pip: Path) -> list[Falha]:
+    """Países do PIP com pop >= 1 milhão no ano mais recente sem geometria (fora as exceções)."""
+    t = pq.read_table(caminho_pip, columns=["ano", "code", "pop"]).to_pandas()
+    ultimo = t[t["ano"] == t["ano"].max()]
+    grandes = ultimo[ultimo["pop"] >= POP_MIN_MILHOES].sort_values("code")
+    sem = grandes[~grandes["code"].isin(codigos | SEM_GEOMETRIA_110M)]
+    if sem.empty:
+        return []
+    lista = ", ".join(f"{c} ({p:.2f} mi)" for c, p in zip(sem["code"], sem["pop"], strict=True))
+    ano = int(t["ano"].max())
+    return [
+        Falha(
+            "malhas_mundo_cobertura",
+            SAIDA_MUNDO,
+            f"{len(sem)} país(es) de {TABELA_PAISES_PIP} com pop >= {POP_MIN_MILHOES:g} milhão em {ano} "
+            f"sem geometria: {lista}",
+        )
+    ]
+
+
+def _validar_mundo(caminho: Path, caminho_pip: Path) -> list[Falha]:
     feats = _features(caminho)
     falhas = []
     codigos = {f["properties"].get("ISO_A3") for f in feats}
@@ -312,6 +341,8 @@ def _validar_mundo(caminho: Path) -> list[Falha]:
         falhas.append(
             Falha("malhas_tamanho", SAIDA_MUNDO, f"{tamanho} bytes; limite {LIMITE_BYTES_MUNDO} bytes")
         )
+    if caminho_pip.exists():
+        falhas += _cobertura(codigos, caminho_pip)
     return falhas + _geometrias(feats, SAIDA_MUNDO, "ISO_A3")
 
 
@@ -326,7 +357,7 @@ def validar(diretorio: Path) -> list[Falha]:
     if (pasta / SAIDA_BR).exists():
         falhas += _validar_br(pasta / SAIDA_BR, ufs.ler_tabela(diretorio))
     if (pasta / SAIDA_MUNDO).exists():
-        falhas += _validar_mundo(pasta / SAIDA_MUNDO)
+        falhas += _validar_mundo(pasta / SAIDA_MUNDO, diretorio / TABELA_PAISES_PIP)
     return falhas
 
 

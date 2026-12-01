@@ -96,7 +96,7 @@ def test_malha_mundo_resolve_iso_a3_e_mantem_so_tres_properties() -> None:
     props = {f["properties"]["NAME"]: f["properties"] for f in geo["features"]}
     assert props["France"] == {"ISO_A3": "FRA", "NAME": "France", "CONTINENT": "Europe"}
     assert props["Norway"]["ISO_A3"] == "NOR"
-    assert props["Kosovo"]["ISO_A3"] == "KOS"
+    assert props["Kosovo"]["ISO_A3"] == "XKX"  # ADM0_A3 = KOS; o PIP usa XKX
     assert props["Brazil"] == {"ISO_A3": "BRA", "NAME": "Brazil", "CONTINENT": "South America"}
     assert props["Fiji"]["ISO_A3"] == "FJI"
     assert set(geo) == {"type", "features"}
@@ -226,6 +226,51 @@ def test_validar_aponta_mundo_acima_do_limite(tmp_path: Path, monkeypatch: pytes
     monkeypatch.setattr(malhas, "LIMITE_BYTES_MUNDO", 1000)
     falhas = malhas.validar(staging)
     assert [(f.checagem, f.chave) for f in falhas] == [("malhas_tamanho", "mundo.geojson")]
+
+
+def _mundo_paises(staging: Path, linhas: list[tuple[int, str, float]]) -> None:
+    t = pa.table(
+        {
+            "ano": [a for a, _, _ in linhas],
+            "code": [c for _, c, _ in linhas],
+            "pop": [p for _, _, p in linhas],
+        }
+    )
+    pq.write_table(t, staging / "mundo_paises.parquet")
+
+
+def test_validar_aceita_paises_do_pip_com_geometria(tmp_path: Path) -> None:
+    staging = _staging_completo(tmp_path)
+    # códigos do mapa: FJI, NOR, BRA, FRA, XKX, USA; SGP e HKG são exceções declaradas (sem 1:110m)
+    _mundo_paises(
+        staging,
+        [
+            (2026, "BRA", 213.0),
+            (2026, "XKX", 1.58),
+            (2026, "SGP", 6.1),
+            (2026, "HKG", 7.5),
+            (2026, "TUV", 0.01),
+        ],
+    )
+    assert malhas.validar(staging) == []
+
+
+def test_validar_lista_paises_do_pip_com_1_milhao_sem_geometria(tmp_path: Path) -> None:
+    staging = _staging_completo(tmp_path)
+    _mundo_paises(
+        staging,
+        [
+            (2025, "ZZA", 50.0),  # só conta o ano mais recente
+            (2026, "BRA", 213.0),
+            (2026, "ZZB", 1.0),
+            (2026, "ZZC", 2.5),
+            (2026, "ZZD", 0.99),
+        ],
+    )
+    falhas = malhas.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("malhas_mundo_cobertura", "mundo.geojson")]
+    assert "ZZB" in falhas[0].detalhe and "ZZC" in falhas[0].detalhe
+    assert "ZZA" not in falhas[0].detalhe and "ZZD" not in falhas[0].detalhe
 
 
 def test_validar_sem_malhas_falha_tabela_ausente(tmp_path: Path) -> None:
