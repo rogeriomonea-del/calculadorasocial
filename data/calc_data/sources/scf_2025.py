@@ -9,6 +9,11 @@ corrigida para dólares de 2025 pelo CPI-U-RS (`CPILAG` do macro).
 Método: percentil ponderado por `WGT` sobre as 5 imputações empilhadas (menor valor cujo peso
 acumulado alcança p% do total). Patrimônio negativo é preservado.
 
+Cauda: um percentil só é gravado se pelo menos 30 famílias distintas (`YY1`) da célula têm valor
+ACIMA do limiar; no patrimônio, também pelo menos 30 com valor ABAIXO OU IGUAL ao limiar. Os demais
+não são gravados; `scf_celulas` registra, por dataset x faixa (linha com `implicate` nulo), os
+percentis disponíveis, os omitidos e o motivo.
+
 Variáveis: `NETWORTH` → `net_worth`; `NORMINC` (renda "usual") → `usual_family_income`, o
 conceito da Tabela A.2 do relatório (os cortes de `INCOME`, renda do ano anterior, não batem).
 """
@@ -17,6 +22,7 @@ from __future__ import annotations
 
 import zipfile
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -59,6 +65,9 @@ A2_INC: dict[float, float] = {
     90.0: 248500.0,
 }
 TOLERANCIA_A2 = 0.005
+MIN_FAMILIAS_CAUDA = 30
+MOTIVO_ACIMA = f"menos de {MIN_FAMILIAS_CAUDA} famílias acima do corte"
+MOTIVO_ABAIXO = f"menos de {MIN_FAMILIAS_CAUDA} famílias abaixo ou iguais ao corte"
 
 
 def _serie(dataset_id: str) -> dict[str, str]:
@@ -70,6 +79,7 @@ def _serie(dataset_id: str) -> dict[str, str]:
             "outro_recorte": "NA",
             "periodicidade": "estoque",
             "rotulo": "patrimonio liquido (NETWORTH)",
+            "moeda_nota": "US$ de 2025",
         }
     return {
         "coluna": "NORMINC",
@@ -77,6 +87,7 @@ def _serie(dataset_id: str) -> dict[str, str]:
         "outro_recorte": "pre_tax",
         "periodicidade": "anual",
         "rotulo": "renda familiar usual antes de impostos (NORMINC)",
+        "moeda_nota": "renda usual de 2024 em US$ de 2025",
     }
 
 
@@ -172,22 +183,52 @@ def _celulas_por_faixa(df: pd.DataFrame) -> list[tuple[str, int | None, pd.DataF
     return [("total", None, df)] + [(faixa, k, df[df["AGECL"] == k]) for k, faixa in FAIXAS_AGECL.items()]
 
 
+@dataclass(frozen=True)
+class Cobertura:
+    """Limiares de uma célula e quais deles têm famílias suficientes além do corte."""
+
+    valores: np.ndarray  # limiar de cada p de PERCENTIS
+    acima_ok: np.ndarray  # bool: >= min_familias famílias distintas com valor > limiar
+    abaixo_ok: np.ndarray  # bool: >= min_familias com valor <= limiar (sempre True fora do patrimônio)
+
+    @property
+    def disponivel(self) -> np.ndarray:
+        resultado: np.ndarray = self.acima_ok & self.abaixo_ok
+        return resultado
+
+
+def cobertura(g: pd.DataFrame, ds: str, min_familias: int = MIN_FAMILIAS_CAUDA) -> Cobertura:
+    """Limiares P1..P99.9 da célula `g` e a regra das `min_familias` famílias distintas (YY1)."""
+    coluna = _serie(ds)["coluna"]
+    valores = percentil_ponderado(g[coluna].to_numpy(float), g["WGT"].to_numpy(float), PERCENTIS)
+    por_familia = g.groupby("YY1")[coluna]
+    maximos = np.sort(por_familia.max().to_numpy(float))  # família acima do corte: algum implicate > v
+    minimos = np.sort(por_familia.min().to_numpy(float))  # abaixo ou igual: algum implicate <= v
+    acima = len(maximos) - np.searchsorted(maximos, valores, side="right")
+    abaixo = np.searchsorted(minimos, valores, side="right")
+    abaixo_ok = abaixo >= min_familias if ds == DS_NW else np.ones(len(valores), dtype=bool)
+    return Cobertura(valores, acima >= min_familias, abaixo_ok)
+
+
 def _localizacao(coluna: str, agecl: int | None) -> str:
     filtro = "todas as familias" if agecl is None else f"AGECL={agecl}"
     return f"{NOME_ZIP}:{MEMBRO_CSV} coluna {coluna}, peso WGT, 5 implicates empilhados (Y1), {filtro}"
 
 
-def distribuicoes(df: pd.DataFrame) -> pd.DataFrame:
-    """Linhas `limite_superior` P1..P99, P99.5, P99.9 por dataset x faixa de idade (tipos de staging)."""
+def distribuicoes(df: pd.DataFrame, min_familias: int = MIN_FAMILIAS_CAUDA) -> pd.DataFrame:
+    """Linhas `limite_superior` P1..P99, P99.5, P99.9 por dataset x faixa de idade (tipos de staging),
+    só dos percentis que passam a regra das `min_familias` famílias além do corte."""
     linhas: list[dict[str, object]] = []
     for ds in (DS_NW, DS_INC):
         s = _serie(ds)
         for faixa, agecl, g in _celulas_por_faixa(df):
-            valores = percentil_ponderado(g[s["coluna"]].to_numpy(float), g["WGT"].to_numpy(float), PERCENTIS)
+            cob = cobertura(g, ds, min_familias)
             populacao = (
                 "Familias residentes EUA" if agecl is None else f"Familias com pessoa de referencia {faixa}"
             )
-            for p, v in zip(PERCENTIS, valores, strict=True):
+            for p, v, ok in zip(PERCENTIS, cob.valores, cob.disponivel, strict=True):
+                if not ok:
+                    continue
                 linhas.append(
                     {
                         "dataset_id": ds,
@@ -215,7 +256,8 @@ def distribuicoes(df: pd.DataFrame) -> pd.DataFrame:
                         "periodicidade": s["periodicidade"],
                         "notas": (
                             f"Limiar P{p:g} de {s['rotulo']}: percentil ponderado por WGT sobre as 5 "
-                            "imputacoes empilhadas (menor valor com peso acumulado >= p); US$ de 2025"
+                            "imputacoes empilhadas (menor valor com peso acumulado >= p); "
+                            f"{s['moeda_nota']}"
                         ),
                         "verificacao": (
                             "verificado: calculado do Summary Extract SCF 2025; cortes gerais conferidos "
@@ -230,20 +272,44 @@ def distribuicoes(df: pd.DataFrame) -> pd.DataFrame:
     return t
 
 
-def celulas(df: pd.DataFrame) -> pd.DataFrame:
-    """n de famílias (não ponderado) e soma de WGT por dataset x faixa de idade x implicate."""
+def celulas(df: pd.DataFrame, min_familias: int = MIN_FAMILIAS_CAUDA) -> pd.DataFrame:
+    """n de famílias (não ponderado) e soma de WGT por dataset x faixa de idade x implicate, mais uma
+    linha por dataset x faixa (implicate nulo) com as imputações empilhadas e a cobertura dos percentis."""
     implicate = df["Y1"] % 10
     linhas: list[dict[str, object]] = []
     for ds in (DS_NW, DS_INC):
         coluna = _serie(ds)["coluna"]
         for faixa, agecl, g in _celulas_por_faixa(df):
+            cob = cobertura(g, ds, min_familias)
+            disp = [p for p, ok in zip(PERCENTIS, cob.disponivel, strict=True) if ok]
+            omitidos = [p for p, ok in zip(PERCENTIS, cob.disponivel, strict=True) if not ok]
+            regras = ((MOTIVO_ABAIXO, cob.abaixo_ok), (MOTIVO_ACIMA, cob.acima_ok))
+            motivos = [m for m, ok in regras if not ok.all()]
+            linhas.append(
+                {
+                    "dataset_id": ds,
+                    "ano_ref": ANO,
+                    "fonte": FONTE_ID,
+                    "url": URL,
+                    "localizacao": _localizacao(coluna, agecl),
+                    "faixa_idade": faixa,
+                    "implicate": None,
+                    "n_familias": int(g["YY1"].nunique()),
+                    "peso": float(g["WGT"].sum()),
+                    "n_percentis_disponiveis": len(disp),
+                    "percentil_min_disponivel": min(disp) if disp else None,
+                    "percentil_max_disponivel": max(disp) if disp else None,
+                    "percentis_omitidos": ",".join(f"P{p:g}" for p in omitidos) or None,
+                    "motivo": "; ".join(motivos) or None,
+                }
+            )
             for imp in range(1, N_IMPLICATES + 1):
                 h = g[implicate.loc[g.index] == imp]
                 linhas.append(
                     {
                         "dataset_id": ds,
                         "ano_ref": ANO,
-                        "fonte": ID,
+                        "fonte": FONTE_ID,
                         "url": URL,
                         "localizacao": _localizacao(coluna, agecl).replace(
                             "5 implicates empilhados (Y1)", f"implicate {imp} (Y1 % 10)"
@@ -254,15 +320,30 @@ def celulas(df: pd.DataFrame) -> pd.DataFrame:
                         "peso": float(h["WGT"].sum()),
                     }
                 )
-    return pd.DataFrame(linhas)
+    t = pd.DataFrame(linhas)
+    t["implicate"] = t["implicate"].astype("Int64")
+    t["n_percentis_disponiveis"] = t["n_percentis_disponiveis"].astype("Int64")
+    for c in ("percentil_min_disponivel", "percentil_max_disponivel"):
+        t[c] = t[c].astype("float64")
+    return t
 
 
-def extrair_de(caminho_zip: Path, staging_dir: Path) -> list[str]:
+def extrair_de(caminho_zip: Path, staging_dir: Path, *, min_familias: int = MIN_FAMILIAS_CAUDA) -> list[str]:
     df = ler_extract(caminho_zip)
-    tabela = distribuicoes(df)
+    tabela = distribuicoes(df, min_familias)
     nome = gravar_distribuicao(tabela, staging_dir, ID)
     evento("tabela_gravada", fonte=ID, tabela=nome, linhas=len(tabela))
-    cel = celulas(df)
+    cel = celulas(df, min_familias)
+    agregadas = cel[cel["implicate"].isna()]
+    evento(
+        "scf_percentis_omitidos",
+        regra=f">= {min_familias} familias alem do corte",
+        celulas={
+            f"{r.dataset_id}|{r.faixa_idade}": {"omitidos": r.percentis_omitidos, "motivo": r.motivo}
+            for r in agregadas.itertuples(index=False)
+            if r.motivo is not None
+        },
+    )
     staging_dir.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pandas(cel, preserve_index=False), staging_dir / f"{TABELA_CELULAS}.parquet")
     evento("tabela_gravada", fonte=ID, tabela=TABELA_CELULAS, linhas=len(cel))
@@ -274,11 +355,21 @@ def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:
 
 
 def validar(diretorio: Path) -> list[Falha]:
-    """Cortes gerais de patrimônio e renda usual dentro de 0,5% da Tabela A.2."""
-    t = ler_distribuicoes(diretorio)
-    t = t[(t["faixa_idade"] == "total") & (t["estatistica"] == "limite_superior")]
+    """Os dois datasets presentes; cortes gerais de patrimônio e renda usual dentro de 0,5% da Tabela A.2."""
+    try:
+        t = ler_distribuicoes(diretorio)
+    except FileNotFoundError:
+        t = pd.DataFrame(columns=["dataset_id", "faixa_idade", "estatistica", "percentil_sup", "valor"])
     falhas = []
+    ausentes = [ds for ds in (DS_NW, DS_INC) if not (t["dataset_id"] == ds).any()]
+    for ds in ausentes:
+        falhas.append(
+            Falha("tabela_ausente", ds, f"sem linhas de {ds} em {diretorio} (rode extract de {ID})")
+        )
+    t = t[(t["faixa_idade"] == "total") & (t["estatistica"] == "limite_superior")]
     for ds, ref in ((DS_NW, A2_NW), (DS_INC, A2_INC)):
+        if ds in ausentes:
+            continue
         serie = t[t["dataset_id"] == ds].set_index("percentil_sup")["valor"]
         for p, esperado in ref.items():
             chave = f"{ds}|total|P{p:g}"
