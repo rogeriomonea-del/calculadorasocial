@@ -88,13 +88,26 @@ Tabelas em staging e no release (Parquet):
 
 ## Checagens genéricas do `validate` (sobre `distribuicoes`)
 
-1. `chave_unica`: `(dataset_id, pais, recorte_geo, ano_ref, variavel, estatistica, faixa_idade, sexo, outro_recorte, percentil_inf, percentil_sup)` sem duplicata.
+`validate.validar_tabela` roda, nesta ordem, sobre a tabela de distribuições (staging ou release):
+
+1. `chave_unica`: `(dataset_id, pais, recorte_geo, ano_ref, variavel, estatistica, faixa_idade, sexo, outro_recorte, percentil_inf, percentil_sup)` sem duplicata (nulos na chave contam como valor).
 2. `limiares_nao_decrescentes`: por série `(dataset_id, pais, recorte_geo, ano_ref, variavel, faixa_idade, sexo)` de `limite_superior`, excluídas as linhas `centil_rfb_100/110/120`, o valor não decresce com `percentil_sup`. Empate é permitido (decisão D4).
 3. `valor_preenchido`: nenhum `valor` nulo em `limite_superior`, `contagem`, `soma`, `media`.
-4. `contagens_rfb`: em cada série RFB, soma dos centis 101–110 = centil 100 e soma dos 111–120 = centil 110; nos rankings nacionais AC2024 a soma dos centis 1–100 é igual entre os 11 conceitos.
+4. `contagens_rfb`, sobre as linhas `contagem` de dataset `RFB_*`:
+   - a variável de contagem é sempre `contribuintes`; outra variável falha;
+   - em cada série, a soma dos centis 101–110 = centil 100 e a dos 111–120 = centil 110 (centil ausente falha);
+   - nos rankings nacionais AC2024 (`RFB_CENTIS_AC2024_<conceito>`) estão presentes exatamente os 11 conceitos (RTB, RB1..RB10), e a soma dos centis 1–100 é igual entre eles.
 5. `moeda_ano_coerentes`: dentro de um `dataset_id`, `limite_superior` tem uma única moeda; `base_preco` que cita ano cita o `ano_ref` (exceto bases constantes declaradas: Census `constante_2025_C-CPI-U`, PIP `PPP_2021`).
 6. `testes_ouro`: os 13 casos de `ouro.py`, comparação numérica exata, cada um casando com exatamente uma linha.
 7. `rastreabilidade`: `dataset_id`, `ano_ref`, `orgao`, `url`, `localizacao` nunca nulos.
+8. `vocabulario_sexo`: `sexo` ∈ {`total`, `masculino`, `feminino`, `nao_declarado`} ou nulo (ver "Vocabulários").
+
+`validate.validar_diretorio` acrescenta:
+
+- `datasets_declarados`: cada `distribuicoes/<fonte>.parquet` de staging só tem `dataset_id` declarados em `Fonte.datasets` da fonte (o andaime `base_pacote`, arquivos de fontes não registradas e o `distribuicoes.parquet` único do release ficam de fora);
+- o `validar` de cada fonte registrada. Artefato da fonte ausente do diretório é falha (`tabela_ausente`), não silêncio.
+
+No `build`, antes de montar o release, `rastreabilidade_auxiliar` exige em toda tabela auxiliar (`*.parquet` fora de `distribuicoes/`) as colunas `dataset_id`, `ano_ref`, `fonte`, `url`, `localizacao`. Depois de montado, o release passa de novo por `validar_diretorio` antes de ser publicado.
 
 ## Vocabulários
 
