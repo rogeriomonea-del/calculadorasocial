@@ -7,7 +7,7 @@
 
 Variável 10838: "Limites superiores das classes de percentual das pessoas em ordem crescente de rendimento domiciliar per capita, a preços médios do último ano". O último ano da série é 2025, portanto os valores estão em R$ a preços médios de 2025.
 
-Tabela `sidra_7526.parquet`: `dataset_id, ano_ref, fonte, url, localizacao, recorte_geo, ano, percentil, valor` (`ano_ref` = `ano`; `fonte` = `sidra_7526`). 4 704 linhas.
+Tabela `sidra_7526.parquet`: `dataset_id, ano_ref, fonte, url, localizacao, recorte_geo, ano, percentil, valor, moeda, base_preco` (`ano_ref` = `ano`; `fonte` = `IBGE_SIDRA_7526`, o id em `fontes.csv`; `moeda` = `BRL`; `base_preco` = `precos_medios_2025`, com o ano tirado do maior período da tabela e ancorado em 2025: outro ano levanta `LayoutInesperado`). 4 704 linhas.
 
 ## Âncoras
 
@@ -15,7 +15,7 @@ As mesmas da 7438 (`sidra_7438.ler_sidra`), com a variável `10838`: cabeçalho,
 
 ## Validação cruzada (`validar`)
 
-Em 2025, `sidra_7526` == IBGE_SIDRA_7438 em todos os 28 recortes × 12 percentis (336 pares), quando as duas tabelas existem. Resultado em 2026-12-01: 0 falhas.
+Em 2025, `sidra_7526` == IBGE_SIDRA_7438 em todos os 28 recortes × 12 percentis (336 pares). Sem `sidra_7526.parquet` a validação devolve a falha `tabela_ausente`; sem a 7438 nas distribuições, também falha (`tabela_ausente`), em vez de pular. Resultado em 2026-12-01: 0 falhas.
 
 ## Divergência com `fontes.csv`
 

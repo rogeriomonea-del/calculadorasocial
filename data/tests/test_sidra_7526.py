@@ -16,7 +16,19 @@ FIXTURE = FIXTURES / "sidra_7526" / "sidra7526.json"
 # Recorte da fixture: Brasil e São Paulo, 2024 e 2025 (o mesmo da fixture da 7438).
 LAYOUT_FIXTURE = dataclasses.replace(sidra_7526.LAYOUT, n_recortes=2, anos=(2024, 2025))
 LAYOUT_FIXTURE_7438 = dataclasses.replace(sidra_7438.LAYOUT, n_recortes=2, anos=(2024, 2025))
-COLUNAS = ["dataset_id", "ano_ref", "fonte", "url", "localizacao", "recorte_geo", "ano", "percentil", "valor"]
+COLUNAS = [
+    "dataset_id",
+    "ano_ref",
+    "fonte",
+    "url",
+    "localizacao",
+    "recorte_geo",
+    "ano",
+    "percentil",
+    "valor",
+    "moeda",
+    "base_preco",
+]
 
 
 @pytest.fixture
@@ -59,7 +71,9 @@ def test_tabela_auxiliar(staging: Path) -> None:
     assert auxiliares_rastreaveis(staging) == []
     assert len(t) == 4 * 12
     assert set(t["dataset_id"]) == {"IBGE_SIDRA_7526"}
-    assert set(t["fonte"]) == {"sidra_7526"}
+    assert set(t["fonte"]) == {"IBGE_SIDRA_7526"}  # id em fontes.csv
+    assert set(t["moeda"]) == {"BRL"}
+    assert set(t["base_preco"]) == {"precos_medios_2025"}
     assert (t["ano_ref"] == t["ano"]).all()
     bruto = json.loads(FIXTURE.read_text(encoding="utf-8"))
     esperado = next(r for r in bruto[1:] if (r["D1N"], r["D3N"], r["D4N"]) == ("Brasil", "2024", "P50"))
@@ -98,8 +112,20 @@ def test_validar_aponta_chave_ausente(staging: Path) -> None:
     assert "ausente" in falhas[0].detalhe
 
 
-def test_validar_sem_uma_das_tabelas_nao_falha(staging: Path) -> None:
-    (staging / "distribuicoes" / "sidra_7438.parquet").unlink()
-    assert sidra_7526.validar(staging) == []
+def test_base_preco_ancorada_no_maior_periodo() -> None:
+    bruto = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    so_2024 = [r for r in bruto[1:] if r["D3N"] == "2024"]
+    with pytest.raises(LayoutInesperado, match="2025"):
+        sidra_7526.tabela_auxiliar(so_2024)
+
+
+def test_validar_sem_a_tabela_auxiliar_falha(staging: Path) -> None:
     (staging / "sidra_7526.parquet").unlink()
-    assert sidra_7526.validar(staging) == []
+    falhas = sidra_7526.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("tabela_ausente", "sidra_7526")]
+
+
+def test_validar_sem_a_7438_falha(staging: Path) -> None:
+    (staging / "distribuicoes" / "sidra_7438.parquet").unlink()
+    falhas = sidra_7526.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("tabela_ausente", "IBGE_SIDRA_7438")]

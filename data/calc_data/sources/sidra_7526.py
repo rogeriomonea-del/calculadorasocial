@@ -1,8 +1,10 @@
 """IBGE SIDRA 7526: limites superiores P5..P99 da renda domiciliar per capita a preços médios de 2025.
 
 É a mesma variável da 7438 deflacionada pelo IBGE ("a preços médios do último ano"; o último ano é
-2025). Grava a tabela auxiliar `sidra_7526.parquet` (recorte_geo, ano, percentil, valor + as 5
-colunas de rastreabilidade) e serve de validação cruzada: em 2025, 7526 == 7438.
+2025). Grava a tabela auxiliar `sidra_7526.parquet` (recorte_geo, ano, percentil, valor, moeda,
+base_preco + as 5 colunas de rastreabilidade; `fonte` é o id em fontes.csv) e serve de validação
+cruzada: em 2025, 7526 == 7438. O ano de `base_preco` vem do maior período da tabela, ancorado em
+ANO_BASE.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from calc_data.erros import LayoutInesperado
 from calc_data.fonte import Arquivo, Falha, Fonte
 from calc_data.log import evento
 from calc_data.schema import ler_distribuicoes
@@ -35,23 +38,35 @@ COLUNAS: tuple[str, ...] = (
     "ano",
     "percentil",
     "valor",
+    "moeda",
+    "base_preco",
 )
+MOEDA = "BRL"
 
 
 def tabela_auxiliar(linhas: list[dict[str, str]]) -> pd.DataFrame:
+    percentis = linhas_percentil(linhas, LAYOUT.tabela)
+    ultimo = max((int(r["D3N"]) for r in percentis), default=None)
+    if ultimo != ANO_BASE:
+        raise LayoutInesperado(
+            f"SIDRA 7526: valores a preços médios do último ano; esperado {ANO_BASE}, veio {ultimo}"
+        )
+    base_preco = f"precos_medios_{ultimo}"
     saida = [
         {
             "dataset_id": DATASET,
             "ano_ref": int(r["D3N"]),
-            "fonte": ID,
+            "fonte": DATASET,
             "url": URL,
             "localizacao": f"t7526 v10838 c1019={r['D4N']} {r['D1N']} {r['D3N']}",
             "recorte_geo": r["D1N"],
             "ano": int(r["D3N"]),
             "percentil": float(r["D4N"][1:]),
             "valor": float(r["V"]),
+            "moeda": MOEDA,
+            "base_preco": base_preco,
         }
-        for r in linhas_percentil(linhas, LAYOUT.tabela)
+        for r in percentis
     ]
     return pd.DataFrame(saida, columns=list(COLUNAS))
 
@@ -65,21 +80,27 @@ def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:
 
 
 def validar(diretorio: Path) -> list[Falha]:
-    """Em ANO_BASE, 7526 == 7438 em todos os recortes e percentis (se as duas tabelas existirem)."""
+    """Em ANO_BASE, 7526 == 7438 em todos os recortes e percentis; falha se faltar uma das tabelas."""
     aux = diretorio / f"{TABELA}.parquet"
     if not aux.exists():
-        return []
+        return [Falha("tabela_ausente", TABELA, f"{aux} não existe (rode fetch/extract de {ID})")]
     try:
         dist = ler_distribuicoes(diretorio)
     except FileNotFoundError:
-        return []
+        dist = None
+    if dist is None or not (dist["dataset_id"] == DATASET_7438).any():
+        return [
+            Falha(
+                "tabela_ausente",
+                DATASET_7438,
+                f"{DATASET_7438} não está nas distribuições de {diretorio}; sem ela a 7526 não é conferida",
+            )
+        ]
     d = dist[
         (dist["dataset_id"] == DATASET_7438)
         & (dist["ano_ref"] == ANO_BASE)
         & (dist["estatistica"] == "limite_superior")
     ]
-    if d.empty:
-        return []
     t = pd.read_parquet(aux)
     t = t[t["ano"] == ANO_BASE]
     v7438 = {
