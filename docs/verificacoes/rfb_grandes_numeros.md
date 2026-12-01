@@ -68,6 +68,19 @@ Médias por declarante (`soma / qtde_contribuintes`), `estatistica = "media"`,
 | bens_e_direitos | bens_e_direitos | BC | BB |
 | dividas_e_onus | dividas_e_onus | BA | AZ |
 
+Fluxos e estoques não se misturam:
+
+- rendimentos (as quatro primeiras): fluxo do ano, `periodicidade = "fluxo_anual"`,
+  `base_preco = "corrente_2024"`;
+- `bens_e_direitos` e `dividas_e_onus`: **estoques em 31/12/2024 a valor declarado** (custo de
+  aquisição, não valor de mercado), `periodicidade = "estoque_31dez"`,
+  `base_preco = "valor_declarado_31dez2024"` e nota dizendo isso;
+- `rendimento_total` leva a nota "inclui heranças e doações (isentos); não comparável ao RB4, que
+  exclui transferências patrimoniais" (entre as parcelas de
+  `rend_isentos_e_nao_tributaveis` está `rend_isentos_transf_heranca`, Tab11!Z).
+
+`fonte = "RFB_GN_AC2024"` (id em fontes.csv) em todas as linhas.
+
 | dataset_id | recortes | linhas |
 |---|---|---|
 | RFB_GN_AC2024_TAB3 | 629 células gênero x faixa x UF/Exterior, como publicadas | 3 774 |

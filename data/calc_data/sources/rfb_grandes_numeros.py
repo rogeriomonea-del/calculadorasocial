@@ -13,6 +13,9 @@ ninguém. Cada linha traz a contagem de declarantes da célula (`n_declarantes`)
 
 Variáveis: rendimentos tributáveis, sujeitos à tributação exclusiva, isentos e não tributáveis,
 o total deles (o "rendimento total" das faixas da Tab8), bens e direitos, dívidas e ônus.
+Rendimentos são fluxos do ano (`periodicidade = fluxo_anual`, `base_preco = corrente_2024`). Bens e
+dívidas são estoques em 31/12/2024 a valor declarado, isto é, custo de aquisição
+(`periodicidade = estoque_31dez`, `base_preco = valor_declarado_31dez2024`).
 Inventário completo da planilha em `docs/verificacoes/rfb_grandes_numeros.md`.
 """
 
@@ -37,12 +40,13 @@ from calc_data.sources import ufs
 
 ID = "rfb_grandes_numeros"
 TABELA = "benchmarks_irpf"
+FONTE_ID = "RFB_GN_AC2024"
 ARQUIVO = Arquivo(
     "rfb_grandes_numeros_ac2024.xlsx",
     "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/estudos/imposto-de-renda/"
     "estudos-por-ano/grandes-numeros-do-IRPF-2008-a-2025/"
     "grandes-numeros-do-irpf-2025-ano-calendario-2024-tabelas/@@download/file",
-    "RFB_GN_AC2024",
+    FONTE_ID,
     grande=True,
 )
 ANO_REF = 2024
@@ -74,6 +78,7 @@ COLUNAS: tuple[str, ...] = (
     "soma",
     "moeda",
     "base_preco",
+    "periodicidade",
     "rotulo",
     "notas",
 )
@@ -111,7 +116,21 @@ CONCEITOS: dict[str, str] = {
 }
 RENDIMENTO_TOTAL = "rendimento_total"
 PARTES_TOTAL = ("rendimento_tributavel", "rendimento_tributacao_exclusiva", "rendimento_isento")
-VARIAVEIS: tuple[str, ...] = (*PARTES_TOTAL, RENDIMENTO_TOTAL, "bens_e_direitos", "dividas_e_onus")
+ESTOQUES = ("bens_e_direitos", "dividas_e_onus")
+VARIAVEIS: tuple[str, ...] = (*PARTES_TOTAL, RENDIMENTO_TOTAL, *ESTOQUES)
+BASE_FLUXO = f"corrente_{ANO_REF}"
+BASE_ESTOQUE = f"valor_declarado_31dez{ANO_REF}"
+FLUXO = "fluxo_anual"
+ESTOQUE = "estoque_31dez"
+NOTA_ESTOQUE = f"estoque em 31/12/{ANO_REF} a valor declarado (custo de aquisição), não a valor de mercado"
+NOTA_RENDIMENTO_TOTAL = (
+    "inclui heranças e doações (isentos); não comparável ao RB4, que exclui transferências patrimoniais"
+)
+NOTAS_VARIAVEL: dict[str, str] = {
+    RENDIMENTO_TOTAL: NOTA_RENDIMENTO_TOTAL,
+    **dict.fromkeys(ESTOQUES, NOTA_ESTOQUE),
+}
+SEM_NOTA = "NA"
 
 
 @dataclass(frozen=True)
@@ -248,6 +267,13 @@ def ler_aba(livro: Any, aba: Aba, linhas: int) -> list[Registro]:
     return registros
 
 
+def _notas(nota: str, variavel: str) -> str:
+    extra = NOTAS_VARIAVEL.get(variavel)
+    if extra is None:
+        return nota
+    return extra if nota == SEM_NOTA else f"{nota}; {extra}"
+
+
 def _linhas_saida(
     dataset: str,
     recorte: str,
@@ -264,7 +290,7 @@ def _linhas_saida(
         {
             "dataset_id": dataset,
             "ano_ref": ANO_REF,
-            "fonte": ID,
+            "fonte": FONTE_ID,
             "url": ARQUIVO.url,
             "localizacao": loc[v],
             "pais": "BRA",
@@ -277,9 +303,10 @@ def _linhas_saida(
             "n_declarantes": n,
             "soma": somas[v],
             "moeda": "BRL",
-            "base_preco": f"corrente_{ANO_REF}",
+            "base_preco": BASE_ESTOQUE if v in ESTOQUES else BASE_FLUXO,
+            "periodicidade": ESTOQUE if v in ESTOQUES else FLUXO,
             "rotulo": ROTULO,
-            "notas": nota,
+            "notas": _notas(nota, v),
         }
         for v in VARIAVEIS
     ]
@@ -321,7 +348,7 @@ def benchmarks(tab3: Sequence[Registro], tab11: Sequence[Registro]) -> pd.DataFr
     nota_sup = f"contagem de declarantes suprimida na fonte ('{SIGILO}'): média não calculável"
     for r in tab3:
         c = r.categorias
-        nota = nota_sup if r.n is None else "NA"
+        nota = nota_sup if r.n is None else SEM_NOTA
         linhas += _linhas_saida(
             DATASET_TAB3, c["uf"], FAIXAS[c["faixa_etaria"]], GENEROS[c["genero"]], r.n, r.somas,
             _loc_celula(TAB3.nome, r), nota,

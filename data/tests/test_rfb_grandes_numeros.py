@@ -59,9 +59,35 @@ def test_colunas_e_rotulos(tabela: pd.DataFrame) -> None:
     assert set(tabela["estatistica"]) == {"media"}
     assert set(tabela["rotulo"]) == {"referência"}
     assert set(tabela["ano_ref"]) == {2024}
-    assert set(tabela["fonte"]) == {"rfb_grandes_numeros"}
+    assert set(tabela["fonte"]) == {"RFB_GN_AC2024"}
     assert set(tabela["variavel"]) == VARIAVEIS
     assert not tabela.duplicated(["dataset_id", "recorte_geo", "faixa_idade", "sexo", "variavel"]).any()
+
+
+ESTOQUES = {"bens_e_direitos", "dividas_e_onus"}
+
+
+def test_bens_e_dividas_sao_estoques_a_valor_declarado(tabela: pd.DataFrame) -> None:
+    estoques = tabela[tabela["variavel"].isin(ESTOQUES)]
+    fluxos = tabela[~tabela["variavel"].isin(ESTOQUES)]
+    assert set(estoques["base_preco"]) == {"valor_declarado_31dez2024"}
+    assert set(estoques["periodicidade"]) == {"estoque_31dez"}
+    assert estoques["notas"].str.contains("custo de aquisição").all()
+    assert set(fluxos["base_preco"]) == {"corrente_2024"}
+    assert set(fluxos["periodicidade"]) == {"fluxo_anual"}
+
+
+def test_rendimento_total_avisa_que_inclui_herancas(tabela: pd.DataFrame) -> None:
+    nota = (
+        "inclui heranças e doações (isentos); não comparável ao RB4, que exclui transferências patrimoniais"
+    )
+    total = tabela[tabela["variavel"] == "rendimento_total"]
+    assert total["notas"].str.contains(nota, regex=False).all()
+    outras = tabela[tabela["variavel"] != "rendimento_total"]
+    assert not outras["notas"].str.contains("heranças", regex=False).any()
+    # a nota da célula suprimida continua lá
+    sup = total[total["n_declarantes"].isna() & (total["recorte_geo"] != "Brasil")]
+    assert len(sup) and sup["notas"].str.contains("suprimida").all()
 
 
 def test_celula_da_tab3_vira_media_por_declarante(tabela: pd.DataFrame) -> None:

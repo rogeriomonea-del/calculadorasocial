@@ -82,7 +82,7 @@ def ler_estados(caminho: Path, ano_ref: int) -> pd.DataFrame:
         {
             "dataset_id": DATASET_ID,
             "ano_ref": ano_ref,
-            "fonte": ID,
+            "fonte": DATASET_ID,
             "url": ARQUIVO.url,
             "localizacao": [f"{ARQUIVO.nome}[{i}]" for i in range(len(dados))],
             "codigo": [str(e["id"]) for e in dados],

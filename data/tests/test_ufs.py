@@ -46,7 +46,7 @@ def test_ler_estados_devolve_27_ufs_ordenadas_por_codigo() -> None:
     df = t[t["sigla"] == "DF"].iloc[0]
     assert (df["codigo"], df["nome"], df["regiao"]) == ("53", "Distrito Federal", "Centro-Oeste")
     assert set(t["dataset_id"]) == {"IBGE_LOCALIDADES_UF"}
-    assert set(t["fonte"]) == {"ufs"}
+    assert set(t["fonte"]) == {"IBGE_LOCALIDADES_UF"}
     assert set(t["ano_ref"]) == {2026}
 
 
