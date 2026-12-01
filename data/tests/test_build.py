@@ -8,7 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from calc_data import build, cli, ouro
-from calc_data.fonte import Arquivo, Fonte
+from calc_data.fonte import Arquivo, Falha, Fonte
 from calc_data.ouro import CasoOuro
 from calc_data.schema import gravar_distribuicao
 
@@ -93,6 +93,50 @@ def test_construir_de_novo_na_mesma_data_substitui_o_release(tmp_path: Path) -> 
     build.construir(*args)
     assert sorted(p.name for p in release.iterdir()) == ["2026-03-01", "ACTIVE"]
     assert not (release / "2026-03-01" / "ufs.parquet").exists()
+
+
+def test_construir_valida_o_release_montado_antes_de_publicar(tmp_path: Path) -> None:
+    _staging_valido(tmp_path)
+    release = tmp_path / "release"
+    vistos: list[Path] = []
+
+    def validar(d: Path) -> list[Falha]:
+        vistos.append(d)
+        if (d / "distribuicoes.parquet").exists():
+            return [Falha("propria", "fx", "só falha no layout de release")]
+        return []
+
+    fontes = {"fx": Fonte(id="fx", arquivos=(ARQ,), extrair=lambda r, s: [], validar=validar)}
+    with pytest.raises(build.BuildRecusado) as e:
+        build.construir(tmp_path / "staging", release, tmp_path / "raw", "2026-03-01", fontes, (CASO,))
+    assert [f.checagem for f in e.value.falhas] == ["propria"]
+    assert len(vistos) == 2
+    assert vistos[0] == tmp_path / "staging"
+    assert list(release.iterdir()) == []
+
+
+def test_rename_final_que_falha_restaura_o_release_antigo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _staging_valido(tmp_path)
+    release = tmp_path / "release"
+    args = (tmp_path / "staging", release, tmp_path / "raw", "2026-03-01", FONTES, (CASO,))
+    build.construir(*args)
+    antes = _arvore(release)
+    destino = release / "2026-03-01"
+    rename_original = Path.rename
+
+    def rename(self: Path, alvo: str | Path) -> Path:
+        if Path(alvo) == destino and self.name.startswith(".2026-03-01."):
+            raise OSError("rename falhou")
+        return rename_original(self, alvo)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    (tmp_path / "staging" / "ufs.parquet").unlink()
+    with pytest.raises(OSError, match="rename falhou"):
+        build.construir(*args)
+    assert sorted(p.name for p in release.iterdir()) == ["2026-03-01", "ACTIVE"]
+    assert _arvore(release) == antes
 
 
 @pytest.fixture

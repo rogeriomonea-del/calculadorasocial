@@ -87,6 +87,22 @@ def _gravar_active(release_dir: Path, versao: str) -> None:
         raise
 
 
+def _publicar(tmp: Path, destino: Path) -> None:
+    """Move `tmp` para `destino`; um `destino` anterior é posto de lado e restaurado se o rename falhar."""
+    if not destino.exists():
+        tmp.rename(destino)
+        return
+    antigo = Path(tempfile.mkdtemp(dir=destino.parent, prefix=f".{destino.name}.antigo."))
+    destino.rename(antigo / destino.name)
+    try:
+        tmp.rename(destino)
+    except BaseException:
+        (antigo / destino.name).rename(destino)
+        antigo.rmdir()
+        raise
+    shutil.rmtree(antigo)
+
+
 def construir(
     staging_dir: Path,
     release_dir: Path,
@@ -98,8 +114,9 @@ def construir(
     """Valida staging; se limpo, grava `release_dir/<versao>/` e então reescreve `release_dir/ACTIVE`.
 
     Levanta `BuildRecusado` (validate falhou) ou `FileNotFoundError` (staging sem distribuições)
-    antes de tocar em `release_dir`. O release é montado num diretório temporário e só depois
-    movido para o lugar, substituindo um release anterior da mesma data.
+    sem publicar nada. O release é montado num diretório temporário, validado de novo já no
+    layout de release e só então movido para o lugar, substituindo um release anterior da mesma
+    data; se essa troca falhar, o release anterior é restaurado.
     """
     falhas = validar_diretorio(staging_dir, fontes, casos)
     if falhas:
@@ -111,13 +128,10 @@ def construir(
     try:
         _gravar_conteudo(staging_dir, tmp)
         gravar_json(tmp / "manifest.json", _manifest(tmp, versao, raw_dir, fontes))
-        if destino.exists():
-            antigo = Path(tempfile.mkdtemp(dir=release_dir, prefix=f".{versao}.antigo."))
-            destino.rename(antigo / versao)
-            tmp.rename(destino)
-            shutil.rmtree(antigo)
-        else:
-            tmp.rename(destino)
+        falhas = validar_diretorio(tmp, fontes, casos)
+        if falhas:
+            raise BuildRecusado(falhas)
+        _publicar(tmp, destino)
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
