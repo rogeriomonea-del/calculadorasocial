@@ -51,7 +51,7 @@ Documentação do IBGE:
 - `IBGE_PNADC_2025_PESSOAL`: universo 334.511 pessoas de 14 anos ou mais, de qualquer condição no domicílio (população estimada 174.125.532,0); faixas `total, 14-17, 18-24, ..., 65+`.
   - Ausência em `VD4052`: campo em branco ("Não aplicável" no dicionário). Não há zero explícito (0 registros). Em branco entre os de 14+: 65.811 registros = **19,67% da amostra, 19,08% ponderado** — entram como zero. P1..P19 do Brasil/total/total são 0; P20 = 200,15.
   - 3.901 menores de 14 anos têm `VD4052` preenchido; ficam fora do universo pedido (14+).
-- Recortes: Brasil + 27 UFs com o nome da SIDRA 7438 × 8 faixas × sexo (`total, homem, mulher`) = 672 células por variável.
-- **Células disponíveis: 1.344 de 1.344** (672 + 672); nenhuma com n < 100. Menor n: 148 (PESSOAL, Amapá, 14-17, mulher); menor n do RDPC: 158 (Amapá, 65+, mulher). 133.056 linhas em `distribuicoes/pnadc_2025.parquet`.
+- Recortes: Brasil + 27 UFs com o nome da SIDRA 7438 × 8 faixas × sexo (`total, masculino, feminino`) = 672 células por variável.
+- **Células disponíveis: 1.344 de 1.344** (672 + 672); nenhuma com n < 100. Menor n: 148 (PESSOAL, Amapá, 14-17, feminino); menor n do RDPC: 158 (Amapá, 65+, feminino). 133.056 linhas em `distribuicoes/pnadc_2025.parquet`.
 - `pnadc_celulas.parquet`: uma linha por célula com `n_amostra`, `populacao_estimada`, `disponivel`, `motivo` e as 5 colunas de rastreabilidade (`fonte = IBGE_PNADC_MICRO`).
 - Valores arredondados a centavos depois do cálculo do percentil.

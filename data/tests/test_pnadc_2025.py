@@ -240,16 +240,24 @@ def test_celulas_com_n_menor_que_100_ficam_sem_limiares(tmp_path: Path) -> None:
     }
     assert (cel.loc[~cel["disponivel"], "motivo"] == "n < 100").all()
     assert cel.loc[cel["disponivel"], "motivo"].isna().all()
-    ro_homem = cel[
+    ro_masc = cel[
         (cel["dataset_id"] == p.DATASET_RDPC)
         & (cel["recorte_geo"] == "Rondônia")
         & (cel["faixa_idade"] == "total")
-        & (cel["sexo"] == "homem")
+        & (cel["sexo"] == "masculino")
     ].iloc[0]
-    assert (ro_homem["n_amostra"], ro_homem["disponivel"]) == (55, False)
+    assert (ro_masc["n_amostra"], ro_masc["disponivel"]) == (55, False)
     d = _dist(staging)
     assert len(d) == 99 * 8
-    assert not ((d["recorte_geo"] == "Rondônia") & (d["sexo"] == "homem")).any()
+    assert not ((d["recorte_geo"] == "Rondônia") & (d["sexo"] == "masculino")).any()
+
+
+def test_sexo_usa_o_vocabulario_do_pacote(tmp_path: Path) -> None:
+    staging = _extrair(tmp_path, [*_registros_padrao(), *(_registro(11, 2, 40, 50, 60) for _ in range(100))])
+    cel = pq.read_table(staging / "pnadc_celulas.parquet").to_pandas()
+    assert set(cel["sexo"]) == {"total", "masculino", "feminino"}
+    d = _dist(staging)
+    assert set(d["sexo"]) == {"total", "feminino"}  # só a célula feminina tem n >= 100
 
 
 def test_universos_rdpc_exclui_pensionista_e_pessoal_inclui_zero(tmp_path: Path) -> None:
@@ -305,11 +313,11 @@ def test_validar_acusa_celula_incompleta_e_celula_com_n_menor_que_100(tmp_path: 
     alvo = d[(d["dataset_id"] == p.DATASET_RDPC) & (d["recorte_geo"] == "Brasil")]
     alvo = alvo[(alvo["faixa_idade"] == "total") & (alvo["sexo"] == "total")]
     sem_p7 = d.drop(alvo[alvo["percentil_sup"] == 7.0].index)
-    intrusa = alvo.iloc[[0]].assign(sexo="homem")
+    intrusa = alvo.iloc[[0]].assign(sexo="masculino")
     _regravar(staging, pd.concat([sem_p7, intrusa], ignore_index=True))
     falhas = {(f.checagem, f.chave) for f in p.validar(staging)}
     assert ("celula_com_99_limiares", f"{p.DATASET_RDPC}|Brasil|total|total") in falhas
-    assert ("celula_n_menor_100_sem_limiares", f"{p.DATASET_RDPC}|Brasil|total|homem") in falhas
+    assert ("celula_n_menor_100_sem_limiares", f"{p.DATASET_RDPC}|Brasil|total|masculino") in falhas
 
 
 def test_validar_sem_extracao_nao_acusa_nada(tmp_path: Path) -> None:

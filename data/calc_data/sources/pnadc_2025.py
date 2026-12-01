@@ -76,7 +76,7 @@ LARGURAS: dict[str, int] = {
     "VD5008": 8,
 }
 CONDICOES_EXCLUIDAS = frozenset({"17", "18", "19"})  # pensionista, empregado doméstico, parente dele
-SEXOS = {"1": "homem", "2": "mulher"}
+SEXOS = {"1": "masculino", "2": "feminino"}  # vocabulário do pacote
 N_MINIMO = 100
 IDADE_MINIMA_PESSOAL = 14
 PERCENTIS: tuple[int, ...] = tuple(range(1, 100))
@@ -346,7 +346,7 @@ def calcular(pessoas: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
         no_universo = pessoas[var.coluna].notna()
         faixas: list[tuple[str, pd.Series]] = [("total", no_universo)]
         faixas += [(rot, no_universo & pessoas["idade"].between(ini, fim)) for rot, ini, fim in var.faixas]
-        sexos = [("total", no_universo), *((s, pessoas["sexo"] == s) for s in ("homem", "mulher"))]
+        sexos = [("total", no_universo), *((s, pessoas["sexo"] == s) for s in SEXOS.values())]
         for geo, m_geo in geos:
             for faixa, m_faixa in faixas:
                 for sexo, m_sexo in sexos:
