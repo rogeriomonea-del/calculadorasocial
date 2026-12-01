@@ -49,6 +49,11 @@ PARECE_ANO = re.compile(r"^\d{4}\b")
 LINHAS_IGNORADAS: dict[str, str] = {
     "1974 20, 21": "rotulo com duas notas nao casa com o padrao de ingest.py; ano ausente do pacote",
 }
+# Anos que o arquivo traz mas que não são emitidos (exclusão explícita, decisão pendente com o dono do
+# produto). A completude conta as linhas emitidas: estes anos não podem ser emitidos e têm de estar no
+# arquivo como linha ignorada.
+ANOS_EXCLUIDOS_CONHECIDOS: frozenset[int] = frozenset(int(r[:4]) for r in LINHAS_IGNORADAS)
+ANOS_EMITIDOS: frozenset[int] = ANOS - ANOS_EXCLUIDOS_CONHECIDOS
 
 
 def _texto(v: Any) -> str:
@@ -82,24 +87,27 @@ def ler_table6(caminho: Path) -> list[tuple[int, tuple[Any, ...]]]:
             f"{caminho}: cabeçalhos B{LINHA_CABECALHO}:K{LINHA_CABECALHO} esperados "
             f"{list(CABECALHOS_PERCENTIL)}, vieram {list(cab)}"
         )
-    anos: set[int] = set()
+    emitidos: set[int] = set()  # anos das linhas que tabela_distribuicao emite
+    excluidos: set[int] = set()  # anos das linhas ignoradas de propósito
     for n, r in linhas:
         y = str(r[0]).strip() if r[0] is not None else ""
         m = ROTULO_ANO.match(y)
         numerico = len(r) > 1 and isinstance(r[1], (int, float))
         if m and numerico:
-            anos.add(int(m.group(1)))
+            emitidos.add(int(m.group(1)))
         elif PARECE_ANO.match(y) and numerico:
             if y not in LINHAS_IGNORADAS:
                 raise LayoutInesperado(
                     f"{caminho}: linha {n} com rótulo de ano {y!r} fora do padrão; "
                     f"esperados {ROTULO_ANO.pattern} ou um de {sorted(LINHAS_IGNORADAS)}"
                 )
-            anos.add(int(y[:4]))
-    if anos != ANOS:
+            excluidos.add(int(y[:4]))
+    if emitidos != ANOS_EMITIDOS or excluidos != ANOS_EXCLUIDOS_CONHECIDOS:
         raise LayoutInesperado(
-            f"{caminho}: anos esperados {min(ANOS)}-{max(ANOS)}; faltam {sorted(ANOS - anos)}, "
-            f"sobram {sorted(anos - ANOS)}"
+            f"{caminho}: anos emitidos esperados {min(ANOS)}-{max(ANOS)} menos os excluídos "
+            f"conhecidos {sorted(ANOS_EXCLUIDOS_CONHECIDOS)}; faltam {sorted(ANOS_EMITIDOS - emitidos)}, "
+            f"sobram {sorted(emitidos - ANOS_EMITIDOS)}; excluídos conhecidos no arquivo "
+            f"{sorted(excluidos)}"
         )
     return linhas
 
@@ -155,7 +163,14 @@ def tabela_distribuicao(linhas: list[tuple[int, tuple[Any, ...]]]) -> pd.DataFra
             )
     tabela = pd.DataFrame(saida, columns=list(COLUNAS_DISTRIBUICAO))
     tabela[COLUNA_VERIFICACAO] = VERIFICACAO
-    return resolver_quebras_census(normalizar_distribuicao(tabela))
+    resolvida = resolver_quebras_census(normalizar_distribuicao(tabela))
+    dup = resolvida.duplicated(["ano_ref", "percentil_sup"], keep=False)
+    if dup.any():
+        locais = sorted(resolvida.loc[dup, "localizacao"].unique())
+        raise LayoutInesperado(
+            f"Census: mais de uma linha por (ano, percentil) depois das quebras de 2013/2017: {locais}"
+        )
+    return resolvida
 
 
 def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:

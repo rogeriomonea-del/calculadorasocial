@@ -98,3 +98,29 @@ def test_aba_diferente_levanta_layout(tmp_path: Path) -> None:
 def test_ano_faltando_levanta_layout(tmp_path: Path) -> None:
     with pytest.raises(LayoutInesperado, match="1992"):
         census_t6.ler_table6(_alterada(tmp_path, "A43", None))
+
+
+def test_ano_duplicado_depois_das_quebras_levanta_layout(tmp_path: Path) -> None:
+    wb = openpyxl.load_workbook(FIXTURE)
+    ws = wb.active
+    assert ws["A9"].value == "2024 1"
+    ws.insert_rows(10)
+    ws["A10"] = "2024"
+    for col in census_t6.COLUNAS_PERCENTIL:
+        ws[f"{col}10"] = ws[f"{col}9"].value
+    destino = tmp_path / "dup.xlsx"
+    wb.save(destino)
+    with pytest.raises(LayoutInesperado, match="2024"):
+        _extrair(tmp_path, destino)
+
+
+def test_1974_e_excluido_conhecido_e_nao_pode_ser_emitido(tmp_path: Path) -> None:
+    # Se a linha de 1974 passasse a casar com o padrão, ela seria emitida: a completude conta as
+    # linhas emitidas e 1974 é exclusão conhecida, então isso tem de levantar, não passar calado.
+    with pytest.raises(LayoutInesperado, match="1974"):
+        _extrair(tmp_path, _alterada(tmp_path, "A61", "1974"))
+
+
+def test_1974_excluido_conhecido_precisa_estar_no_arquivo(tmp_path: Path) -> None:
+    with pytest.raises(LayoutInesperado, match="excluídos conhecidos"):
+        census_t6.ler_table6(_alterada(tmp_path, "A61", None))
