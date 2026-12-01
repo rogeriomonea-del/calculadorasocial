@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
+from calc_data import build as build_mod
 from calc_data import fetch as fetch_mod
 from calc_data import ouro, paths, registry
 from calc_data.fonte import Fonte
@@ -102,3 +104,34 @@ def validate(
     typer.echo(
         f"OK: {len(tabela)} linhas, {contar_series(tabela)} séries, {len(casos)}/{len(casos)} testes-ouro"
     )
+
+
+@app.command()
+def build(
+    data: Annotated[
+        str | None, typer.Option("--data", help="Versão do release (AAAA-MM-DD); padrão: hoje.")
+    ] = None,
+) -> None:
+    """Valida staging/ e, se passar, grava release/<data>/ com manifest.json e só então release/ACTIVE."""
+    try:
+        versao = date.fromisoformat(data).isoformat() if data else date.today().isoformat()
+    except ValueError as e:
+        raise typer.BadParameter(f"data inválida '{data}'; use AAAA-MM-DD", param_hint="--data") from e
+    try:
+        destino = build_mod.construir(
+            paths.staging_dir(),
+            paths.release_dir(),
+            paths.raw_dir(),
+            versao,
+            registry.descobrir(),
+            ouro.CASOS,
+        )
+    except FileNotFoundError as e:
+        typer.echo(f"FALHA {e}")
+        raise typer.Exit(1) from e
+    except build_mod.BuildRecusado as e:
+        for f in e.falhas:
+            typer.echo(f"FALHA {f.checagem} [{f.chave}] {f.detalhe}")
+        typer.echo("build recusado: validate falhou; release/ não foi alterado")
+        raise typer.Exit(1) from e
+    typer.echo(f"release {versao} gravado em {destino}; ACTIVE -> {versao}")

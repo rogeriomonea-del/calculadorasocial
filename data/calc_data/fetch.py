@@ -63,7 +63,7 @@ def _ler_json(caminho: Path) -> dict[str, Any]:
     return dados
 
 
-def _gravar_json(caminho: Path, dados: dict[str, Any]) -> None:
+def gravar_json(caminho: Path, dados: dict[str, Any]) -> None:
     """Grava JSON de forma atômica (arquivo temporário no mesmo diretório + rename)."""
     caminho.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=caminho.parent, prefix=f".{caminho.name}.", suffix=".parcial")
@@ -177,7 +177,7 @@ def buscar(
                         resultado.atualizados.append(arq.nome)
                         continue
                     manifest[arq.nome] = baixar_arquivo(arq, raw_dir, cli, dormir=dormir)
-                    _gravar_json(raw_dir / MANIFEST, manifest)
+                    gravar_json(raw_dir / MANIFEST, manifest)
                     resultado.baixados.append(arq.nome)
             except FonteIndisponivel as e:
                 evento("fonte_falhou", fonte=fonte.id, erro=str(e))
@@ -186,7 +186,7 @@ def buscar(
             else:
                 resultado.fontes_ok.append(fonte.id)
                 falhas.pop(fonte.id, None)
-            _gravar_json(raw_dir / FALHAS, falhas)
+            gravar_json(raw_dir / FALHAS, falhas)
     finally:
         if proprio:
             cli.close()
