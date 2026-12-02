@@ -315,3 +315,121 @@ export function fraseFalta(camada: CamadaResultado, item: Item, serie: SerieDist
     avisos,
   };
 }
+
+/* ------------------------------------------------------------------------------------------ */
+/* Resumos por aba                                                                             */
+/* ------------------------------------------------------------------------------------------ */
+
+export type CamadaComResultados = CamadaResultado & { resultados: Item[] };
+
+/** O item tem posição (percentil, faixa ou cauda), e não só um valor de referência. */
+function temPosicao(item: Item): boolean {
+  const r = item.resultado;
+  return r.disponivel && (r.percentil !== null || r.cauda_aberta || r.cauda_inferior);
+}
+
+/** "P81,47" do resultado; cauda aberta vira "acima do P99", cauda inferior "abaixo do P5". */
+export function rotuloPosicao(resultado: Item["resultado"]): string {
+  const [inicio, fim] = resultado.faixa ?? [resultado.percentil ?? 0, resultado.percentil ?? 0];
+  if (resultado.cauda_aberta) return `acima do ${formatarPercentil(inicio)}`;
+  if (resultado.cauda_inferior) return `abaixo do ${formatarPercentil(fim)}`;
+  if (inicio !== fim) return `${formatarPercentil(inicio)} a ${formatarPercentil(fim)}`;
+  return formatarPercentil(resultado.percentil ?? inicio);
+}
+
+/**
+ * Resumo da aba Resumo: a posição principal (renda domiciliar per capita no Brasil), quantas camadas
+ * têm resultado e, havendo duas ou mais posições, a mais alta e a mais baixa — sempre lembrando que
+ * são universos diferentes.
+ */
+export function resumoGeral(camadas: readonly CamadaComResultados[], modo: ModoExibicao): Frase[] {
+  const frases: Frase[] = [];
+  const pc = camadas.find((c) => c.camada === "br_populacao_pc");
+  const principal = pc?.resultados[0];
+  if (pc && principal) frases.push(frasePosicao(pc, principal, modo));
+  else if (pc) frases.push(indisponivel(pc, pc.motivo));
+
+  const com = camadas.filter((c) => c.disponivel);
+  const sem = camadas.filter((c) => !c.disponivel);
+  frases.push({
+    tipo: "posicao",
+    texto:
+      `${com.length} de ${camadas.length} camadas têm resultado com o seu perfil.` +
+      (sem.length ? ` Sem resultado: ${sem.map((c) => `${c.titulo} (${c.motivo ?? "indisponível"})`).join("; ")}.` : ""),
+    avisos: [],
+  });
+
+  const posicoes = com.flatMap((c) =>
+    c.resultados.filter(temPosicao).map((item) => ({ c, item, p: item.resultado.faixa?.[0] ?? item.resultado.percentil ?? 0 })),
+  );
+  if (posicoes.length >= 2) {
+    const ordenadas = [...posicoes].sort((a, b) => b.p - a.p);
+    const alta = ordenadas[0]!;
+    const baixa = ordenadas[ordenadas.length - 1]!;
+    const onde = (x: typeof alta) => `${rotuloPosicao(x.item.resultado)} em ${x.c.titulo.charAt(0).toLowerCase()}${x.c.titulo.slice(1)}${parenteses(x.item.rotulo, x.item.ano)}`;
+    frases.push({
+      tipo: "posicao",
+      texto: `A posição mais alta é ${onde(alta)}; a mais baixa, ${onde(baixa)}. São universos diferentes: os percentis não se somam nem formam uma média.`,
+      avisos: [],
+    });
+  }
+  return frases;
+}
+
+/** Ponto de `POST /serie`: o ano, se é projeção, e os itens (Brasil e UF) com a posição. */
+export interface PontoSerie {
+  ano: number;
+  projecao: boolean;
+  disponivel: boolean;
+  itens: Item[];
+}
+
+/**
+ * "Com o mesmo poder de compra, sua renda domiciliar per capita ficaria no P87,42 dos residentes
+ * (Brasil) em 2012 e no P81,47 em 2025." Primeiro e último ano com resultado; a projeção é dita.
+ */
+export function fraseSerie(camada: CamadaResultado, pontos: readonly PontoSerie[], rotulo: string): Frase {
+  const comItem = pontos
+    .map((p) => ({ p, item: p.disponivel ? p.itens.find((i) => i.rotulo === rotulo) : undefined }))
+    .filter((x): x is { p: PontoSerie; item: Item } => !!x.item && temPosicao(x.item));
+  const primeiro = comItem[0];
+  const ultimo = comItem[comItem.length - 1];
+  if (!primeiro || !ultimo || primeiro === ultimo) {
+    return indisponivel(camada, `não há dois anos com resultado para ${rotulo}`);
+  }
+  const d = descrever(camada.camada, ultimo.item);
+  const sujeito = d ? d.sujeito.replace(/^Sua /, "sua ").replace(/^Seus /, "seus ") : "a sua posição";
+  const grupo = d ? ` ${comDe(d.grupo)}` : "";
+  const projecao = ultimo.p.projecao ? " (projeção)" : "";
+  return {
+    tipo: "posicao",
+    texto:
+      `Com o mesmo poder de compra, ${sujeito} ficaria no ${rotuloPosicao(primeiro.item.resultado)}${grupo} (${rotulo}) em ${primeiro.p.ano}` +
+      ` e no ${rotuloPosicao(ultimo.item.resultado)} em ${ultimo.p.ano}${projecao}.`,
+    avisos: [...camada.avisos],
+  };
+}
+
+/** "2026-12-02T07:02:07+00:00" → "02/12/2026" (a data como a API a escreve, sem fuso). */
+export function dataDoRelease(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+
+/** Resumo da aba Metodologia: versão e data do release, quantos conjuntos de dados e de quantos documentos. */
+export function resumoMetodologia(
+  release: Pick<S["Release"], "versao" | "gerado_em">,
+  fontes: readonly Pick<S["FonteCatalogo"], "dataset_id" | "anos" | "documentos">[],
+): Frase {
+  // documentos distintos pelo link (o mesmo arquivo pode servir a vários conjuntos de dados)
+  const documentos = new Set(fontes.flatMap((f) => f.documentos.map((d) => d.url)));
+  const anos = fontes.flatMap((f) => f.anos);
+  const periodo = anos.length ? `, com anos de referência de ${Math.min(...anos)} a ${Math.max(...anos)}` : "";
+  return {
+    tipo: "posicao",
+    texto:
+      `Os números desta calculadora vêm do release ${release.versao}, gerado em ${dataDoRelease(release.gerado_em)}: ` +
+      `${fontes.length} conjuntos de dados tirados de ${documentos.size} ${documentos.size === 1 ? "documento original" : "documentos originais"}${periodo}.`,
+    avisos: [],
+  };
+}

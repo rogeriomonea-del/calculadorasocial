@@ -59,6 +59,9 @@ const arquivos = {
   "serie-mundo-bem-estar.json": serieSemFonteNosItens(
     await pedir("/serie/mundo_bem_estar", { perfil: PERFIL, filtros: { ...FILTROS, ano: null } }),
   ),
+  "serie-br-populacao-pc.json": serieSemFonteNosItens(
+    await pedir("/serie/br_populacao_pc", { perfil: PERFIL, filtros: { ...FILTROS, ano: null } }),
+  ),
   "posicao-perfil.json": await pedir("/posicao", { perfil: PERFIL, filtros: FILTROS }),
   "posicao-cauda-aberta.json": await (async () => {
     const r = await pedir("/posicao", { perfil: PERFIL_CAUDA, filtros: FILTROS });
