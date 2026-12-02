@@ -120,6 +120,30 @@ def test_posicionar_estoque_deflaciona_para_dezembro() -> None:
     assert item.conversoes == ("deflacionado de 10/2026 para 12/2021 pelo IPCA (fator 0,5000)",)
 
 
+def test_posicionar_deflaciona_para_o_ano_citado_na_base_de_preco() -> None:
+    # dado de 2021 publicado a preços médios de 2025: deflaciona para a média de 2025, não a de 2021
+    dados = FakeDados()
+    d = dados.adicionar("D", 2021, [(50.0, 80.0), (90.0, 200.0)], base_preco="precos_medios_2025")
+    item = posicionar("Brasil", 100.0, d, Filtros(), dados)
+    assert item.valor_usado == pytest.approx(80.0)
+    assert item.conversoes == ("deflacionado de 10/2026 para a média de 2025 pelo IPCA (fator 0,8000)",)
+    assert item.ano == 2021
+
+
+def test_posicionar_estoque_deflaciona_para_dezembro_do_ano_da_base() -> None:
+    dados = FakeDados()
+    d = dados.adicionar("D", 2025, [(50.0, 50.0), (90.0, 200.0)], base_preco="corrente_2021")
+    item = posicionar("x", 100.0, d, Filtros(), dados, estoque=True)
+    assert item.conversoes == ("deflacionado de 10/2026 para 12/2021 pelo IPCA (fator 0,5000)",)
+
+
+def test_posicionar_base_sem_ano_usa_o_ano_da_fonte() -> None:
+    dados = FakeDados()
+    d = dados.adicionar("D", 2025, [(50.0, 80.0)], base_preco="nominal")
+    item = posicionar("x", 100.0, d, Filtros(), dados)
+    assert item.conversoes == ("deflacionado de 10/2026 para a média de 2025 pelo IPCA (fator 0,8000)",)
+
+
 def test_tentar_converte_indisponivel_em_item() -> None:
     def falha() -> ItemResultado:
         raise Indisponivel("motivo x")

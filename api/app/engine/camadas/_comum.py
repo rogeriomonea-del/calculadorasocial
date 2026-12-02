@@ -175,9 +175,11 @@ def posicionar(
     estoque: bool = False,
     conversoes: tuple[str, ...] = (),
 ) -> ItemResultado:
-    """Deflaciona o valor de hoje para a base de preço da distribuição e o posiciona nela."""
+    """Deflaciona o valor de hoje para a base de preço da distribuição (o ano citado nela, senão o ano da
+    fonte) e o posiciona nela."""
     deflacao = para_dezembro if estoque else para_media_anual
-    convertido, frase = deflacao(valor, d.fonte.ano_ref, filtros, dados)
+    ano = ano_base(d)
+    convertido, frase = deflacao(valor, d.fonte.ano_ref if ano is None else ano, filtros, dados)
     return montar(rotulo, convertido, d, (*conversoes, frase))
 
 
