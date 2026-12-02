@@ -47,6 +47,10 @@ export const CommandList = React.forwardRef<
 ));
 CommandList.displayName = "CommandList";
 
+/**
+ * Mensagem de lista vazia. Coloque-a ANTES de `CommandList`, fora do listbox: dentro dele, um
+ * listbox sem opções mas com texto viola aria-required-children.
+ */
 export const CommandEmpty = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Empty>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>
@@ -97,7 +101,11 @@ export const CommandSeparator = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Separator>
 >(({ className, ...props }, ref) => (
-  <CommandPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
+  // Dentro de um listbox só cabem option/group (axe: aria-required-children); o cmdk força
+  // role="separator", então a linha fica fora da árvore de acessibilidade.
+  <div aria-hidden="true">
+    <CommandPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
+  </div>
 ));
 CommandSeparator.displayName = "CommandSeparator";
 

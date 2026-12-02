@@ -72,7 +72,7 @@ export function AgeSlider({
     <Field rotulo={rotulo} descricao={descricao} erro={erro} id={id} className={className}>
       {(controle) => (
         <div className="flex items-start gap-4">
-          <div className={cn("min-w-0 flex-1", disabled && "opacity-50")}>
+          <div className="min-w-0 flex-1">
             <SliderPrimitive.Root
               min={0}
               max={IDADE_MAX}
@@ -80,7 +80,7 @@ export function AgeSlider({
               value={[atual]}
               onValueChange={([v]) => v !== undefined && mudar(v)}
               disabled={disabled}
-              className="relative flex h-11 w-full touch-none select-none items-center sm:h-9"
+              className={cn("relative flex h-11 w-full touch-none select-none items-center sm:h-9", disabled && "opacity-50")}
             >
               <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
                 <SliderPrimitive.Range className="absolute h-full bg-primary" />

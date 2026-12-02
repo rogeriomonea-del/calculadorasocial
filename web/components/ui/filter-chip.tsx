@@ -74,6 +74,8 @@ export function RemovableChip({ children, rotuloRemover, onRemover, disabled, fo
           "inline-flex size-11 items-center justify-center rounded-full text-secondary-foreground transition-colors sm:size-8",
           "estado-hover:bg-primary/20 estado-hover:text-accent-foreground disabled:pointer-events-none",
           ANEL_FOCO,
+          // Anel por dentro: com recuo ele cobriria o fim do rótulo do chip.
+          "estado-foco:ring-inset estado-foco:ring-offset-0",
         )}
       >
         <X aria-hidden="true" className="size-3.5" />

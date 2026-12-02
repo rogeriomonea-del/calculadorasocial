@@ -60,7 +60,6 @@ export function SegmentedControl<V extends string>({
         }}
         className={cn(
           "inline-flex items-center gap-0.5 rounded-lg border border-border bg-background p-0.5",
-          desabilitado && "opacity-50",
           className,
         )}
       >

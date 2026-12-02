@@ -10,7 +10,7 @@ import { Spinner } from "./spinner";
 export const buttonVariants = cva(
   [
     "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium",
-    "transition-[color,background-color,border-color,transform] estado-ativo:translate-y-px",
+    "transition-[color,background-color,border-color,transform] estado-ativo:scale-[0.97]",
     ANEL_FOCO,
     "disabled:pointer-events-none disabled:opacity-50",
     "aria-busy:cursor-progress",

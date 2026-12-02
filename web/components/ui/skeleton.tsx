@@ -53,7 +53,7 @@ function Desenho({ forma }: { forma: FormaSkeleton }) {
       );
     case "mapa":
       return (
-        <svg viewBox="0 0 70 80" className="mx-auto h-48 animate-pulse">
+        <svg viewBox="0 0 70 80" className="mx-auto h-40 animate-pulse">
           {LADRILHOS.map(([x, y]) => (
             <rect key={`${x}-${y}`} x={x * 10 + 0.5} y={y * 10 + 0.5} width="9" height="9" rx="1.5" className="fill-muted" />
           ))}

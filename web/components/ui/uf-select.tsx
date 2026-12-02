@@ -35,10 +35,10 @@ export function ListaUfs({
   return (
     <Command filter={filtroUf} label="UFs" className={className}>
       <CommandInput placeholder="Busque por nome ou sigla" value={busca} onValueChange={setBusca} aria-label="Buscar UF" />
+      <CommandEmpty>
+        Nenhuma UF encontrada para <span className="text-foreground">“{busca}”</span>.
+      </CommandEmpty>
       <CommandList>
-        <CommandEmpty>
-          Nenhuma UF encontrada para <span className="text-foreground">“{busca}”</span>.
-        </CommandEmpty>
         {ufs.map((uf) => (
           <CommandItem key={uf.sigla} value={uf.sigla} keywords={[uf.nome]} onSelect={() => onEscolher(uf)}>
             <Check aria-hidden="true" className={cn(uf.sigla === selecionada ? "opacity-100" : "opacity-0")} />
