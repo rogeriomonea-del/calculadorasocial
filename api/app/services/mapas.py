@@ -14,9 +14,8 @@ from app.engine.camadas.mundo_bem_estar import _ano_mundo
 from app.engine.percentil import _p
 from app.engine.registro import ERRO_INTERNO, camadas
 from app.engine.tipos import Camada, Filtros, Perfil, Resultado
-from app.engine.tipos import Fonte as FonteMotor
 from app.erros import ErroAPI, entrada_incompativel
-from app.schemas.comum import Fonte, ItemResultado
+from app.schemas.comum import Fonte, ItemResultado, fonte_comum
 from app.schemas.comum import Resultado as ResultadoSaida
 from app.schemas.mapa import ItemMapa, ItemMapaUsuario, Mapa, MapaUsuario
 from app.services.release import METRICAS_PAIS, Pais, Release
@@ -70,21 +69,6 @@ def erro_de_metrica(camada: str, metrica: str) -> dict[str, str] | None:
     elif percentil_da_metrica(metrica) is None:
         return {"campo": "query.metrica", "mensagem": "use pN, com N um percentil publicado (ex. p50, p99.9)"}
     return None
-
-
-def _fonte_comum(fontes: list[FonteMotor]) -> Fonte:
-    """A fonte do primeiro item, com a localização do primeiro ao último."""
-    primeira, ultima = fontes[0], fontes[-1]
-    local = primeira.localizacao
-    if ultima.localizacao != local:
-        local = f"{local} … {ultima.localizacao}"
-    return Fonte(
-        dataset_id=primeira.dataset_id,
-        ano_ref=primeira.ano_ref,
-        fonte=primeira.fonte,
-        url=primeira.url,
-        localizacao=local,
-    )
 
 
 def _ano_do_mundo(ano: int | None, release: Release, avisos: list[str]) -> tuple[int, tuple[Pais, ...]]:
@@ -162,7 +146,7 @@ def _mapa_ufs(release: Release, camada: str, cfg: _MapaUF, metrica: str, ano: in
         base_preco=base.base_preco,
         ano=ano,
         itens=itens,
-        fonte=_fonte_comum([d.fonte for d in existentes]),
+        fonte=fonte_comum([d.fonte for d in existentes]),
         avisos=[],
     )
 
@@ -197,7 +181,7 @@ def _mapa_paises(release: Release, metrica: str, ano: int | None) -> Mapa:
             )
             for p in paises
         ],
-        fonte=_fonte_comum([p.fonte for p in paises]),
+        fonte=fonte_comum([p.fonte for p in paises]),
         avisos=avisos,
     )
 

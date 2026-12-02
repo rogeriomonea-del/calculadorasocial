@@ -15,10 +15,11 @@ from app.engine.conversoes import deflacionar
 from app.engine.percentil import _p, inverso
 from app.engine.registro import ERRO_INTERNO
 from app.engine.tipos import Camada, Distribuicao, Filtros, Perfil
+from app.engine.tipos import Fonte as FonteMotor
 from app.erros import ErroAPI, entrada_incompativel
-from app.schemas.comum import Fonte, ItemResultado
+from app.schemas.comum import Fonte, ItemResultado, fonte_comum
 from app.schemas.serie import Limiares, PontoLimiar, PontoSerieUsuario, SerieLimiar, SerieUsuario
-from app.services.release import ANO_BASE_7526, MUNDO, Release
+from app.services.release import ANO_BASE_7526, IPCA, MUNDO, PPC, PTAX, Release
 
 _log = logging.getLogger("app.engine")
 SIDRA_7438 = "IBGE_SIDRA_7438"
@@ -33,13 +34,16 @@ class _Serie:
     # como levar o limiar aos preços do último ano: IPCA médio (fluxo), IPCA de dezembro (estoque em 31/12)
     # ou nada, quando a fonte já publica a preços constantes
     real: Literal["media", "dezembro", "constante"]
+    # como o valor do perfil (R$, deflacionado pelo IPCA) chega à moeda da série: fica em R$, vai a US$ pela
+    # PPC ou pela PTAX conforme filtros.conversao_eua, ou sempre pela PPC (mundo, em US$ PPC 2021)
+    dolar: Literal["nao", "filtro", "ppc"] = "nao"
 
 
 SERIES = {
     "br_populacao_pc": _Serie(SIDRA_7438, "Brasil", "Brasil", "media"),
     "br_patrimonio_fiscal": _Serie("RFB_BENS_CENTIS_T3", "Brasil", "Brasil", "dezembro"),
-    "eua_renda": _Serie("CENSUS_P60_289_T6", "Estados Unidos", "Estados Unidos", "constante"),
-    "mundo_bem_estar": _Serie(MUNDO, "Mundo", "mundo", "constante"),
+    "eua_renda": _Serie("CENSUS_P60_289_T6", "Estados Unidos", "Estados Unidos", "constante", "filtro"),
+    "mundo_bem_estar": _Serie(MUNDO, "Mundo", "mundo", "constante", "ppc"),
 }
 
 
@@ -90,7 +94,13 @@ def _limiares(release: Release, versao: str, camada: str, p: float, uf: str | No
         moeda=recente.moeda,
         series=series,
         avisos=avisos,
+        fontes_auxiliares=_auxiliares(release, [] if cfg.real == "constante" else [IPCA]),
     )
+
+
+def _auxiliares(release: Release, dataset_ids: list[str]) -> list[Fonte]:
+    fontes = (release.fonte_auxiliar(d) for d in dataset_ids)
+    return [Fonte.model_validate(f) for f in fontes if f is not None]
 
 
 def _indice(release: Release, cfg: _Serie, ano: int) -> float | None:
@@ -166,12 +176,17 @@ def serie_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: Fil
             )
         )
     avisos = []
+    auxiliares = [Fonte.model_validate(f) for f in _conversoes(release, cfg, filtros)]
     if cfg.dataset_id == SIDRA_7438:
         recortes = ["Brasil"]
         uf = None if perfil.uf is None else release.uf(perfil.uf)
         if uf is not None:
             recortes.append(uf[1])
-        avisos = [a for r in recortes if (a := aviso_7526(release, r)) is not None]
+        avisados = [(r, a) for r in recortes if (a := aviso_7526(release, r)) is not None]
+        avisos = [a for _, a in avisados]
+        conferidas = [c.fonte for r, _ in avisados for c in comparar_7526(release, r)]
+        if conferidas:
+            auxiliares.append(fonte_comum(conferidas))
     return SerieUsuario(
         camada=camada.id,
         titulo=camada.titulo,
@@ -179,7 +194,18 @@ def serie_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: Fil
         unidade=camada.unidade,
         pontos=pontos,
         avisos=avisos,
+        fontes_auxiliares=auxiliares,
     )
+
+
+def _conversoes(release: Release, cfg: _Serie, filtros: Filtros) -> list[FonteMotor]:
+    """Fontes das conversões do valor do perfil: IPCA sempre; PPC ou PTAX quando vai a dólares."""
+    ids = [IPCA]
+    if cfg.dolar == "ppc" or (cfg.dolar == "filtro" and filtros.conversao_eua == "ppc"):
+        ids.append(PPC)
+    elif cfg.dolar == "filtro":
+        ids.append(PTAX)
+    return [f for d in ids if (f := release.fonte_auxiliar(d)) is not None]
 
 
 # --- conferência com a SIDRA 7526 --------------------------------------------------------------------
@@ -191,6 +217,7 @@ class Comparacao7526:
     p50_ipca: float  # P50 da 7438 do ano, levado a preços médios de 2025 pelo IPCA
     p50_7526: float  # P50 da 7526 do ano, a preços médios de 2025 pelo deflator do IBGE
     diferenca: float  # relativa: p50_ipca / p50_7526 - 1
+    fonte: FonteMotor  # a linha da 7526 conferida
 
 
 def comparar_7526(release: Release, recorte_geo: str) -> tuple[Comparacao7526, ...]:
@@ -211,7 +238,9 @@ def _comparar_7526(release: Release, versao: str, recorte_geo: str) -> tuple[Com
         if p50 is None or referencia is None or origem is None:
             continue
         nosso = deflacionar(p50, origem, destino)
-        comparacoes.append(Comparacao7526(ano, nosso, referencia[0], nosso / referencia[0] - 1))
+        comparacoes.append(
+            Comparacao7526(ano, nosso, referencia[0], nosso / referencia[0] - 1, referencia[1])
+        )
     return tuple(comparacoes)
 
 

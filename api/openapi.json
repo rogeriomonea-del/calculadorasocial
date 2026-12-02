@@ -2105,6 +2105,14 @@
             },
             "type": "array",
             "title": "Avisos"
+          },
+          "fontes_auxiliares": {
+            "items": {
+              "$ref": "#/components/schemas/Fonte"
+            },
+            "type": "array",
+            "title": "Fontes Auxiliares",
+            "description": "fontes das conversões usadas: IPCA (BCB SGS 433), PPC (WDI) ou PTAX (BCB SGS 3694) e, quando há o aviso da conferência, a SIDRA 7526; vazio se a série já é constante"
           }
         },
         "type": "object",
@@ -2115,7 +2123,8 @@
           "unidade",
           "moeda",
           "series",
-          "avisos"
+          "avisos",
+          "fontes_auxiliares"
         ],
         "title": "Limiares"
       },
@@ -3105,6 +3114,14 @@
             "type": "array",
             "title": "Avisos",
             "description": "ressalvas da série, ex. a conferência com a SIDRA 7526"
+          },
+          "fontes_auxiliares": {
+            "items": {
+              "$ref": "#/components/schemas/Fonte"
+            },
+            "type": "array",
+            "title": "Fontes Auxiliares",
+            "description": "fontes das conversões usadas: IPCA (BCB SGS 433), PPC (WDI) ou PTAX (BCB SGS 3694) e, quando há o aviso da conferência, a SIDRA 7526"
           }
         },
         "type": "object",
@@ -3114,7 +3131,8 @@
           "universo",
           "unidade",
           "pontos",
-          "avisos"
+          "avisos",
+          "fontes_auxiliares"
         ],
         "title": "SerieUsuario"
       },

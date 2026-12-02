@@ -70,3 +70,21 @@ def test_startup_carrega_o_release_do_ambiente(monkeypatch: pytest.MonkeyPatch) 
     with TestClient(create_app()) as c:
         r = c.get("/api/v1/saude")
     assert r.status_code == 200 and r.json()["release"] == Release(Release.DIRETORIO_PADRAO).versao
+
+
+def test_fontes_inclui_as_auxiliares_de_conversao(cliente: TestClient) -> None:
+    fontes = {f["dataset_id"]: f for f in cliente.get("/api/v1/metadados/fontes").json()}
+    esperadas = {
+        "IBGE_SIDRA_7526": "apisidra.ibge.gov.br",
+        "BCB_SGS_433": "bcdata.sgs.433",
+        "BCB_SGS_3694": "bcdata.sgs.3694",
+        "WB_WDI_PA_NUS_PRVT_PP": "PA.NUS.PRVT.PP",
+    }
+    for dataset_id, trecho in esperadas.items():
+        fonte = fontes[dataset_id]
+        assert fonte["anos"] and fonte["unidade"], dataset_id
+        (doc,) = fonte["documentos"]
+        assert trecho in doc["url"] and doc["orgao"], dataset_id
+        assert doc["sha256"] and doc["baixado_em"], dataset_id  # o download do manifesto
+    assert fontes["BCB_SGS_433"]["anos"][0] == 1980
+    assert fontes["IBGE_SIDRA_7526"]["anos"] == list(range(2012, 2026))

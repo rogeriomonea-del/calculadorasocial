@@ -53,6 +53,10 @@ dele. Excedido, a resposta é `429 limite_de_requisicoes` com `Retry-After` em s
 
 Valores do perfil só trafegam no corpo de POST: nunca na query, no log ou em mensagem de erro.
 
+- **Rastreabilidade.** Todo valor traz a `fonte` (dataset, ano, órgão, URL, localização). `/serie` traz
+  também `fontes_auxiliares`: as fontes das conversões usadas (IPCA, PPC ou PTAX e, com o aviso da
+  conferência, a SIDRA 7526), que também estão em `/metadados/fontes`.
+
 - **Cache.** Os GET de dados levam `ETag` forte e `Cache-Control: public, max-age=3600`;
   `If-None-Match` responde 304. POST e `/saude` levam `no-store`.
 - **Erros.** Todo 4xx e 5xx tem a forma `{codigo, mensagem, detalhe, camada}`.

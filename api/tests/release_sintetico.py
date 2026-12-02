@@ -12,6 +12,8 @@ _I = pa.int64()
 _F = pa.float64()
 _B = pa.bool_()
 
+_RASTREIO = {"dataset_id": _S, "ano_ref": _I, "fonte": _S, "url": _S, "localizacao": _S}
+
 ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
     "distribuicoes": {
         "dataset_id": _S,
@@ -74,9 +76,9 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "base_preco": _S,
     },
     "ipca_anual": {"ano": _I, "indice_medio": _F, "completo": _B},
-    "ipca_indice": {"ano": _I, "mes": _I, "numero_indice": _F},
-    "ppc": {"pais": _S, "ano": _I, "fator_ppc": _F},
-    "cambio": {"ano": _I, "brl_por_usd": _F},
+    "ipca_indice": {"ano": _I, "mes": _I, "numero_indice": _F, **_RASTREIO},
+    "ppc": {"pais": _S, "ano": _I, "fator_ppc": _F, **_RASTREIO},
+    "cambio": {"ano": _I, "brl_por_usd": _F, **_RASTREIO},
     "ufs": {"codigo": _S, "sigla": _S, "nome": _S},
     "pnadc_celulas": {
         "dataset_id": _S,
@@ -185,7 +187,18 @@ def escrever(
         "mundo_paises": [],
         "sidra_7526": [],
         "ipca_anual": [{"ano": 2024, "indice_medio": 10.0, "completo": True}],
-        "ipca_indice": [{"ano": 2024, "mes": 12, "numero_indice": 11.0}],
+        "ipca_indice": [
+            {
+                "ano": 2024,
+                "mes": 12,
+                "numero_indice": 11.0,
+                "dataset_id": "BCB_SGS_433",
+                "ano_ref": 2024,
+                "fonte": "IBGE (via BCB)",
+                "url": "https://bcb.invalido/433",
+                "localizacao": "SGS 433, 12/2024",
+            }
+        ],
         "ppc": [],
         "cambio": [],
         "ufs": [{"codigo": "35", "sigla": "SP", "nome": "São Paulo"}],

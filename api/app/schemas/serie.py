@@ -45,6 +45,12 @@ class SerieLimiar(BaseModel):
     pontos: list[PontoLimiar]
 
 
+_AUXILIARES = (
+    "fontes das conversões usadas: IPCA (BCB SGS 433), PPC (WDI) ou PTAX (BCB SGS 3694) e, quando há o "
+    "aviso da conferência, a SIDRA 7526"
+)
+
+
 class Limiares(BaseModel):
     camada: str
     metrica: str
@@ -53,6 +59,7 @@ class Limiares(BaseModel):
     moeda: str
     series: list[SerieLimiar]
     avisos: list[str]
+    fontes_auxiliares: list[Fonte] = Field(description=_AUXILIARES + "; vazio se a série já é constante")
 
 
 class FiltrosSerie(Filtros):
@@ -88,3 +95,4 @@ class SerieUsuario(BaseModel):
     unidade: str
     pontos: list[PontoSerieUsuario]
     avisos: list[str] = Field(description="ressalvas da série, ex. a conferência com a SIDRA 7526")
+    fontes_auxiliares: list[Fonte] = Field(description=_AUXILIARES)

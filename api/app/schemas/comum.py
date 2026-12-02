@@ -1,6 +1,7 @@
 """Saída dos tipos do motor (Fonte, Resultado, ItemResultado, ResultadoCamada) com cada campo descrito."""
 
 import math
+from collections.abc import Sequence
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -67,6 +68,21 @@ class Fonte(_Saida):
     fonte: str = Field(description="órgão ou publicação de origem")
     url: str = Field(description="endereço do documento de origem")
     localizacao: str = Field(description="onde o número está no documento (aba, célula, tabela)")
+
+
+def fonte_comum(fontes: Sequence[motor.Fonte]) -> Fonte:
+    """A fonte da primeira, com a localização da primeira à última (itens de um mapa, anos de uma série)."""
+    primeira, ultima = fontes[0], fontes[-1]
+    local = primeira.localizacao
+    if ultima.localizacao != local:
+        local = f"{local} … {ultima.localizacao}"
+    return Fonte(
+        dataset_id=primeira.dataset_id,
+        ano_ref=primeira.ano_ref,
+        fonte=primeira.fonte,
+        url=primeira.url,
+        localizacao=local,
+    )
 
 
 class Resultado(_Saida):

@@ -345,3 +345,45 @@ def test_post_ano_que_falha_vira_ponto_indisponivel_dentro_do_200(
     assert falho["itens"] == [] and falho["projecao"] is False
     assert pontos and all(p["disponivel"] for p in pontos.values())
     assert "31415" not in caplog.text and "RuntimeError" in caplog.text
+
+
+# ---------- rastreabilidade: as fontes das conversões usadas ----------
+
+IPCA, PTAX, PPC, SIDRA_7526 = "BCB_SGS_433", "BCB_SGS_3694", "WB_WDI_PA_NUS_PRVT_PP", "IBGE_SIDRA_7526"
+
+
+def _auxiliares(corpo: Any) -> list[str]:
+    for fonte in corpo["fontes_auxiliares"]:
+        assert set(fonte) == {"dataset_id", "ano_ref", "fonte", "url", "localizacao"}
+        assert all(fonte.values()), fonte
+    return [f["dataset_id"] for f in corpo["fontes_auxiliares"]]
+
+
+def test_get_serie_traz_o_ipca_quando_deflaciona(cliente: TestClient, release: Release) -> None:
+    corpo = _get(cliente, "br_populacao_pc")
+    assert _auxiliares(corpo) == [IPCA]
+    (ipca,) = corpo["fontes_auxiliares"]
+    urls = {linha["url"] for linha in _tabela(release.pasta / "ipca_indice.parquet")}
+    assert urls == {ipca["url"]}
+    assert _auxiliares(_get(cliente, "br_patrimonio_fiscal")) == [IPCA]
+    for camada in ("eua_renda", "mundo_bem_estar"):  # já publicadas a preços constantes
+        assert _auxiliares(_get(cliente, camada)) == [], camada
+
+
+def test_post_serie_traz_ipca_e_a_7526_so_com_o_aviso(cliente: TestClient) -> None:
+    perfil = {"renda_familiar_mensal": 3000, "pessoas_na_familia": 2}
+    com_aviso = _post(cliente, "br_populacao_pc", {"perfil": {**perfil, "uf": "CE"}})
+    assert any("7526" in a for a in com_aviso["avisos"])
+    assert _auxiliares(com_aviso) == [IPCA, SIDRA_7526]
+    (sidra,) = [f for f in com_aviso["fontes_auxiliares"] if f["dataset_id"] == SIDRA_7526]
+    assert "Ceará" in sidra["localizacao"]
+    assert _auxiliares(_post(cliente, "br_populacao_pc", {"perfil": perfil})) == [IPCA]
+
+
+def test_post_serie_traz_ppc_ou_ptax_conforme_a_conversao(cliente: TestClient) -> None:
+    perfil = {"renda_familiar_mensal": 20000, "pessoas_na_familia": 2}
+    assert _auxiliares(_post(cliente, "eua_renda", {"perfil": perfil})) == [IPCA, PPC]
+    cambio = {"perfil": perfil, "filtros": {"conversao_eua": "cambio"}}
+    assert _auxiliares(_post(cliente, "eua_renda", cambio)) == [IPCA, PTAX]
+    assert _auxiliares(_post(cliente, "mundo_bem_estar", {"perfil": perfil})) == [IPCA, PPC]
+    assert _auxiliares(_post(cliente, "br_patrimonio_fiscal", {"perfil": {"bens": 1000}})) == [IPCA]

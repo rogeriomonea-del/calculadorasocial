@@ -147,6 +147,17 @@ _VARIAVEL_MUNDO = "welfare_per_capita_dia"
 # média do país e média do bin nacional que cruza P10 … P99, em ordem
 METRICAS_PAIS = ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))
 SIDRA_7526 = "IBGE_SIDRA_7526"
+# tabelas auxiliares das conversões: dataset_id e unidade no catálogo de fontes
+IPCA = "BCB_SGS_433"
+PTAX = "BCB_SGS_3694"
+PPC = "WB_WDI_PA_NUS_PRVT_PP"
+_UNIDADES_AUXILIARES = {
+    IPCA: "número-índice do IPCA (dez/1993=100), mensal",
+    PTAX: "R$ por US$ (média anual)",
+    PPC: "moeda local por US$ internacional (consumo privado)",
+    SIDRA_7526: "R$/mês por pessoa (rendimento domiciliar per capita), a preços médios de 2025",
+}
+_RASTREIO = ["dataset_id", "ano_ref", "fonte", "url", "localizacao"]
 ANO_BASE_7526 = 2025  # a 7526 vem deflacionada pelo IBGE para preços médios de 2025
 _BASE_7526 = f"precos_medios_{ANO_BASE_7526}"
 
@@ -195,9 +206,9 @@ _COLUNAS: dict[str, list[str]] = {
         "base_preco",
     ],
     "ipca_anual": ["ano", "indice_medio", "completo"],
-    "ipca_indice": ["ano", "mes", "numero_indice"],
-    "ppc": ["pais", "ano", "fator_ppc"],
-    "cambio": ["ano", "brl_por_usd"],
+    "ipca_indice": ["ano", "mes", "numero_indice", *_RASTREIO],
+    "ppc": ["pais", "ano", "fator_ppc", *_RASTREIO],
+    "cambio": ["ano", "brl_por_usd", *_RASTREIO],
     "ufs": ["codigo", "sigla", "nome"],
     "pnadc_celulas": ["dataset_id", "recorte_geo", "faixa_idade", "sexo", "disponivel", "motivo"],
     "scf_celulas": ["dataset_id", "faixa_idade", "implicate", "n_percentis_disponiveis", "motivo"],
@@ -309,6 +320,7 @@ class Release(Dados):
         self._carregar_paises()
         self._carregar_7526()
         self._catalogo = self._montar_catalogo(downloads, distribuicoes, mundo, benchmarks)
+        self._fontes_auxiliares = self._montar_fontes_auxiliares()
 
     # --- carga ---------------------------------------------------------------------------
 
@@ -533,14 +545,19 @@ class Release(Dados):
             for r in self._ler("ipca_anual")
             if r["completo"] and r["indice_medio"] is not None
         }
-        self._ipca_mensal = {(r["ano"], r["mes"]): r["numero_indice"] for r in self._ler("ipca_indice")}
+        ipca, ppc, cambio = self._ler("ipca_indice"), self._ler("ppc"), self._ler("cambio")
+        self._ipca_mensal = {(r["ano"], r["mes"]): r["numero_indice"] for r in ipca}
         if not self._ipca_mensal:
             raise ErroRelease("ipca_indice está vazio")
         self._ultimo_mes = max(self._ipca_mensal)
-        self._ppc = {
-            (r["pais"], r["ano"]): r["fator_ppc"] for r in self._ler("ppc") if r["fator_ppc"] is not None
+        self._ppc = {(r["pais"], r["ano"]): r["fator_ppc"] for r in ppc if r["fator_ppc"] is not None}
+        self._cambio = {r["ano"]: r["brl_por_usd"] for r in cambio}
+        # linhas com rastreio das tabelas de conversão, para o catálogo e para fonte_auxiliar
+        self._auxiliares: dict[str, list[dict[str, Any]]] = {
+            "ipca_indice": ipca,
+            "ppc": ppc,
+            "cambio": cambio,
         }
-        self._cambio = {r["ano"]: r["brl_por_usd"] for r in self._ler("cambio")}
         self._ufs = {r["sigla"]: (r["codigo"], r["nome"]) for r in self._ler("ufs")}
         self._celulas: dict[str, dict[tuple[str, ...], tuple[bool, str | None]]] = {
             "pnadc_celulas": {
@@ -584,7 +601,8 @@ class Release(Dados):
 
     def _carregar_7526(self) -> None:
         self._7526: dict[tuple[str, int, float], tuple[float, Fonte]] = {}
-        for linha in self._ler("sidra_7526"):
+        self._auxiliares["sidra_7526"] = self._ler("sidra_7526")
+        for linha in self._auxiliares["sidra_7526"]:
             chave = (linha["recorte_geo"], linha["ano"], linha["percentil"])
             if linha["dataset_id"] != SIDRA_7526 or linha["base_preco"] != _BASE_7526:
                 raise ErroRelease(f"sidra_7526 fora do esperado ({SIDRA_7526} a {_BASE_7526}) em {chave}")
@@ -608,6 +626,7 @@ class Release(Dados):
             (distribuicoes, "orgao", "documento"),
             (mundo, "fonte", None),
             (benchmarks, "fonte", None),
+            *((linhas, "fonte", None) for linhas in self._auxiliares.values()),
         )
         for linhas, orgao_col, documento_col in tabelas:
             for linha in linhas:
@@ -615,7 +634,8 @@ class Release(Dados):
                 anos[d].add(linha["ano_ref"])
                 docs[d].add((linha[orgao_col], linha[documento_col] if documento_col else None, linha["url"]))
                 populacoes[d].add(linha.get("populacao_coberta"))
-                unidades[d].add(_UNIDADES_REFERENCIA.get((d, linha.get("periodicidade") or "")))
+                de_referencia = _UNIDADES_REFERENCIA.get((d, linha.get("periodicidade") or ""))
+                unidades[d].add(de_referencia or _UNIDADES_AUXILIARES.get(d))
         catalogo = []
         for d in sorted(anos):
             descricao = _DESCRICOES.get(d)
@@ -632,6 +652,23 @@ class Release(Dados):
             catalogo.append(FonteCatalogo(d, tuple(sorted(anos[d])), universo, unidade, documentos))
         return tuple(catalogo)
 
+    def _montar_fontes_auxiliares(self) -> dict[str, Fonte]:
+        """Uma Fonte por tabela de conversão: o ano mais recente e a localização da 1ª à última linha."""
+        fontes = {}
+        for tabela, linhas in self._auxiliares.items():
+            if not linhas:
+                continue
+            contexto = f"tabela {tabela}"
+            dataset_id = _unico(linhas, "dataset_id", contexto)
+            fontes[dataset_id] = Fonte(
+                dataset_id=dataset_id,
+                ano_ref=max(linha["ano_ref"] for linha in linhas),
+                fonte=_unico(linhas, "fonte", contexto),
+                url=_unico(linhas, "url", contexto),
+                localizacao=_intervalo([linhas[0]["localizacao"], linhas[-1]["localizacao"]]),
+            )
+        return fontes
+
     def _universo_catalogo(self, dataset_id: str, descricao: _Descricao, ano: int) -> str:
         """Universo sem recorte de sexo e idade; com mais de um recorte geográfico, não cita nenhum."""
         recortes = {(k[2], k[3]) for k in self._dist if k[0] == dataset_id}
@@ -643,6 +680,10 @@ class Release(Dados):
     def fontes(self) -> tuple[FonteCatalogo, ...]:
         """Catálogo das fontes por dataset_id, em ordem de dataset_id."""
         return self._catalogo
+
+    def fonte_auxiliar(self, dataset_id: str) -> Fonte | None:
+        """Fonte de uma tabela de conversão (IPCA, PTAX, PPC, SIDRA 7526); None se o release não a tem."""
+        return self._fontes_auxiliares.get(dataset_id)
 
     def _pais(self, dataset_id: str, recorte_geo: str, pais: str | None) -> str | None:
         if pais is not None:
