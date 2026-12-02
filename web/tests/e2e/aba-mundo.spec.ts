@@ -140,3 +140,21 @@ for (const vp of [
     });
   });
 }
+
+for (const largura of [320, 360] as const) {
+  test.describe(`aba Mundo em ${largura}`, () => {
+    test.use({ viewport: { width: largura, height: 740 }, reducedMotion: "reduce" });
+
+    test("sem rolagem horizontal (controle \"O que o mapa mostra\" cabe na tela)", async ({ page }) => {
+      await comPerfil(page);
+      await page.goto("/mundo");
+      const main = page.getByRole("main");
+      const controle = main.getByRole("radiogroup", { name: "O que o mapa mostra" });
+      await expect(controle.getByRole("radio", { name: "Sua posição em cada país" })).toBeChecked({ timeout: 15_000 });
+      await expect(controle.getByRole("radio", { name: "Renda diária de cada país" })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect((await controle.boundingBox())!.width).toBeLessThanOrEqual(largura - 32);
+      await semRolagemHorizontal(page);
+    });
+  });
+}

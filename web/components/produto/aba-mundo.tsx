@@ -185,8 +185,9 @@ export function AbaMundo() {
             valor={metrica}
             onValorChange={setEscolha}
             opcoes={[
-              { valor: "posicao", rotulo: "Sua posição em cada país" },
-              { valor: "renda", rotulo: "Renda diária de cada país" },
+              // No celular o texto visível encurta (o controle inteiro cabe em 320 px); o nome acessível segue completo.
+              { valor: "posicao", rotulo: <>Sua posição<span className="max-sm:sr-only"> em cada país</span></> },
+              { valor: "renda", rotulo: <>Renda diária<span className="max-sm:sr-only"> de cada país</span></> },
             ]}
           />
         </div>
