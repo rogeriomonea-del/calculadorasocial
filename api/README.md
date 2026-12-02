@@ -26,6 +26,12 @@ novo deploy.
 | `CALC_RATE_LIMIT` | `120` | requisições por minuto por IP (janela deslizante, em memória, por processo); `0` desliga |
 | `CALC_TRUST_PROXY` | desligado | com `1`, o IP do cliente é o último salto de `X-Forwarded-For` (o que o proxy acrescentou); só ligue atrás de um proxy que sempre o escreva |
 
+**Em produção** a API roda atrás do proxy com `CALC_TRUST_PROXY=1`, e a porta da API não é publicada fora
+da rede do proxy: só ele fala com o uvicorn. Sem isso, quem alcançasse a porta direto mandaria o
+`X-Forwarded-For` que quisesse e escolheria o próprio IP no rate limit. As linhas de `X-Forwarded-For` são
+juntadas, em ordem, antes de tomar o último salto: o cliente pode mandar as dele, e vale a que o proxy
+acrescentou no fim.
+
 O rate limit fica em memória: com mais de um worker, cada um conta separado. `/api/v1/saude` fica fora
 dele. Excedido, a resposta é `429 limite_de_requisicoes` com `Retry-After` em segundos.
 

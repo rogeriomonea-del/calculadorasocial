@@ -111,6 +111,18 @@ def test_x_forwarded_for_com_trust_proxy_usa_o_ip_que_o_proxy_viu(release: Relea
         assert c.get(RELEASE_URL).status_code == 200  # sem o cabeçalho, vale o IP da conexão
 
 
+def test_x_forwarded_for_em_varias_linhas_vale_o_ultimo_salto_da_ultima(release: Release) -> None:
+    """O cliente pode mandar a própria linha de X-Forwarded-For; o proxy acrescenta outra (ou junta tudo)."""
+    with _cliente(release, rate_limit=1, trust_proxy=True) as c:
+        forjado = ("X-Forwarded-For", "1.1.1.1")
+        assert c.get(RELEASE_URL, headers=[forjado, ("X-Forwarded-For", "9.9.9.9")]).status_code == 200
+        # mesma primeira linha forjada, outro cliente real: não divide a cota com o anterior
+        assert c.get(RELEASE_URL, headers=[forjado, ("X-Forwarded-For", "8.8.8.8")]).status_code == 200
+        assert c.get(RELEASE_URL, headers=[("X-Forwarded-For", "7.7.7.7, 9.9.9.9")]).status_code == 429
+        outro = ("X-Forwarded-For", "6.6.6.6, 8.8.8.8")
+        assert c.get(RELEASE_URL, headers=[forjado, outro]).status_code == 429
+
+
 # ---------- CORS ----------
 
 

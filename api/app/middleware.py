@@ -117,13 +117,16 @@ class JanelaDeslizante:
 
 
 def _ip(scope: Scope, trust_proxy: bool) -> str:
-    """IP do cliente; com trust_proxy, o último salto do X-Forwarded-For (o que o nosso proxy acrescentou)."""
+    """IP do cliente; com trust_proxy, o último salto do X-Forwarded-For (o que o nosso proxy acrescentou).
+
+    O cliente pode mandar as próprias linhas de X-Forwarded-For; o proxy acrescenta a dele no fim (numa
+    linha nova ou na mesma). Por isso as linhas são juntadas, em ordem, antes de tomar o último salto.
+    """
     if trust_proxy:
-        for nome, valor in scope["headers"]:
-            if nome == b"x-forwarded-for":
-                ultimo: str = valor.decode("latin-1").rsplit(",", 1)[-1].strip()
-                if ultimo:
-                    return ultimo
+        linhas = [valor.decode("latin-1") for nome, valor in scope["headers"] if nome == b"x-forwarded-for"]
+        ultimo = ",".join(linhas).rsplit(",", 1)[-1].strip()
+        if ultimo:
+            return ultimo
     cliente = scope.get("client")
     return str(cliente[0]) if cliente else "desconhecido"
 
