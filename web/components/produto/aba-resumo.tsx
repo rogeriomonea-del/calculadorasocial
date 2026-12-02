@@ -101,7 +101,7 @@ export function AbaResumo() {
             className="max-w-3xl"
           />
         ) : null}
-        <TextoResumo frases={resumoGeral(camadas, modo)} />
+        <TextoResumo frases={resumoGeral(camadas, modo, { comPrincipal: false })} />
         <section aria-labelledby="titulo-camadas">
           <h2 id="titulo-camadas" className="text-lg font-semibold text-foreground">
             Um resultado por camada

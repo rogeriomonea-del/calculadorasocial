@@ -89,6 +89,9 @@ test.describe("aba Patrimônio em 1440", () => {
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ faixa: "45-54" });
     await expect(main.getByRole("figure", { name: IDADE })).toContainText("faixa escolhida: 45 a 54 anos");
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("famílias americanas com chefe de 45 a 54 anos");
+    // o resumo não repete as posições que os cartões já mostram
+    await expect(main.getByRole("region", { name: "Em resumo" })).not.toContainText("Seus bens e direitos estão");
+    await expect(main.getByRole("region", { name: "Em resumo" })).not.toContainText("Seu patrimônio líquido, convertido");
     // a posição do SCF sai na faixa escolhida (filtros.recorte.faixa_etaria), não na da idade do perfil
     const scf = (await posicaoNaApi(page, { recorte: { faixa_etaria: "45-54" } })).camadas.find((c) => c.camada === "eua_patrimonio")!.resultados[1]!;
     expect(scf.rotulo).toBe("famílias com chefe de 45-54 anos");

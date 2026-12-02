@@ -45,6 +45,12 @@ describe("resumoGeral (aba Resumo)", () => {
     ]);
   });
 
+  it("na aba, sem a frase principal (o cartão já a mostra): só contagem e extremos", () => {
+    const frases = resumoGeral(camadas, "percentil", { comPrincipal: false });
+    expect(frases.map((f) => f.texto)[0]).toBe("9 de 9 camadas têm resultado com o seu perfil.");
+    expect(frases.some((f) => f.texto.startsWith("Sua renda domiciliar per capita"))).toBe(false);
+  });
+
   it("modo cem muda só a frase principal", () => {
     expect(resumoGeral(camadas, "cem")[0]!.texto).toBe(
       "Se os residentes (Brasil, 2025) fossem 100, você estaria à frente de 78 deles em renda domiciliar per capita.",

@@ -41,6 +41,7 @@ test.describe("aba Resumo em 1440", () => {
     // Resumo textual e comparação entre universos.
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("9 de 9 camadas têm resultado com o seu perfil.");
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("São universos diferentes");
+    await expect(main.getByRole("region", { name: "Em resumo" })).not.toContainText("Sua renda domiciliar per capita está acima de");
     const compara = main.getByRole("figure", { name: /Os seus percentis em cada universo/ });
     await expect(compara).toContainText("universos diferentes");
     await expect(compara.getByRole("button", { name: "Ver dados" })).toBeVisible();

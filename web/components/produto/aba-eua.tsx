@@ -142,8 +142,6 @@ export function AbaEua() {
   const carregando = rendaUso.isPending && rendaUso.fetchStatus !== "idle";
 
   const frases: Frase[] = [];
-  if (renda && itemRenda) frases.push(frasePosicao(renda, itemRenda, filtros.modo));
-  if (patr) for (const i of patr.resultados.filter((r) => r.resultado.percentil !== null)) frases.push(frasePosicao(patr, i, filtros.modo));
   frases.push(...resumoConversaoEua("renda", "por ano", rendaPor.ppc, rendaPor.cambio));
 
   if (semPerfil) {

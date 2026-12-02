@@ -118,12 +118,6 @@ export function AbaMundo() {
   const carregando = pos.isPending && pos.fetchStatus !== "idle";
 
   const frases: Frase[] = [];
-  // o aviso da camada (resolução da fonte) vai uma vez só, na primeira frase
-  if (mundo)
-    mundo.resultados.forEach((i, n) => {
-      const f = frasePosicao(mundo, i, filtros.modo);
-      frases.push(n === 0 ? f : { ...f, avisos: f.avisos.filter((a) => !mundo.avisos.includes(a)) });
-    });
   const conversao = resumoConversaoMundo(itemMundo);
   if (conversao) frases.push(conversao);
   if (posicoesPt) {

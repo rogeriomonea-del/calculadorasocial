@@ -378,12 +378,16 @@ export function rotuloPosicao(resultado: Item["resultado"]): string {
  * têm resultado e, havendo duas ou mais posições, a mais alta e a mais baixa — sempre lembrando que
  * são universos diferentes.
  */
-export function resumoGeral(camadas: readonly CamadaComResultados[], modo: ModoExibicao): Frase[] {
+export function resumoGeral(
+  camadas: readonly CamadaComResultados[],
+  modo: ModoExibicao,
+  { comPrincipal = true }: { comPrincipal?: boolean } = {},
+): Frase[] {
   const frases: Frase[] = [];
   const pc = camadas.find((c) => c.camada === "br_populacao_pc");
   const principal = pc?.resultados[0];
-  if (pc && principal) frases.push(frasePosicao(pc, principal, modo));
-  else if (pc) frases.push(indisponivel(pc, pc.motivo));
+  // na aba, o cartão principal já diz a posição: o resumo traz só o que ele não mostra
+  if (comPrincipal && pc) frases.push(principal ? frasePosicao(pc, principal, modo) : indisponivel(pc, pc.motivo));
 
   const com = camadas.filter((c) => c.disponivel);
   const sem = camadas.filter((c) => !c.disponivel);

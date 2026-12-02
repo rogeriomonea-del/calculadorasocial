@@ -101,10 +101,8 @@ export function AbaPatrimonio() {
   const semPerfil = hidratado && Object.keys(corpoPerfil).length === 0;
   const carregando = comAno.isPending && comAno.fetchStatus !== "idle";
 
-  const frases: Frase[] = [];
-  if (fiscal) for (const i of fiscal.resultados) frases.push(frasePosicao(fiscal, i, filtros.modo));
-  frases.push(...resumoPatrimonio(perfil.bens, perfil.dividas));
-  if (eua) for (const i of eua.resultados.filter((r) => r.resultado.percentil !== null)) frases.push(frasePosicao(eua, i, filtros.modo));
+  // as posições já estão nos cartões: o resumo traz os valores informados e o que nenhum cartão diz
+  const frases: Frase[] = [...resumoPatrimonio(perfil.bens, perfil.dividas)];
   if (medianaEscolhida?.valor != null && medianas.serie) {
     frases.push({
       tipo: "referencia",
