@@ -50,13 +50,28 @@ export const LARGURA_MIN_ROTULO_CAUDA = 72;
 /** Margem aproximada (px) que eixos e respiro tiram da largura do gráfico. */
 const MARGEM_PLOT = 72;
 
+/** Percentil a partir do qual a escala log procura o primeiro limiar positivo (ver `dominioX`). */
+export const PERCENTIL_INICIO_LOG = 5;
+
 /**
  * Domínio do eixo de valores. O último limiar publicado (P99) não é arredondado para cima: o
  * eixo termina nele mais uma faixa de largura fixa (10% do plot) para a cauda sem dados. Em
- * log, começa na potência de 10 abaixo do primeiro limiar.
+ * log, começa na potência de 10 abaixo do primeiro limiar — ou, com `desdePercentil`, do
+ * primeiro limiar positivo a partir desse percentil: zeros não cabem em log, e os valores
+ * mínimos da base (P1 = R$ 0, P2 = R$ 3 no IRPF) espremeriam a curva em ⅓ do gráfico. Os
+ * limiares abaixo do início saem pela borda esquerda (a tabela "Ver dados" traz todos).
+ * `incluir` garante que um valor (o do usuário) caiba no eixo.
  */
-export function dominioX(pontos: readonly PontoCdf[], escala: Escala = "log"): { min: number; max: number } {
-  const primeiro = pontos[0]?.valor ?? 1;
+export function dominioX(
+  pontos: readonly PontoCdf[],
+  escala: Escala = "log",
+  { desdePercentil, incluir }: { desdePercentil?: number; incluir?: number } = {},
+): { min: number; max: number } {
+  const ancora =
+    desdePercentil === undefined
+      ? pontos[0]
+      : (pontos.find((p) => p.percentil >= desdePercentil && p.valor > 0) ?? pontos.find((p) => p.valor > 0) ?? pontos[0]);
+  const primeiro = Math.min(ancora?.valor ?? 1, incluir !== undefined && incluir > 0 ? incluir : Infinity);
   const ultimo = pontos[pontos.length - 1]?.valor ?? 1;
   const fator = FRACAO_CAUDA / (1 - FRACAO_CAUDA);
   if (escala === "log") {
@@ -66,6 +81,46 @@ export function dominioX(pontos: readonly PontoCdf[], escala: Escala = "log"): {
     return { min, max: 10 ** (lUlt + (lUlt - lMin) * fator) };
   }
   return { min: 0, max: ultimo * (1 + fator) };
+}
+
+/** Largura (px) que um rótulo de eixo de renda ocupa, com folga: "100 mil", "R$ 10 mi". */
+const LARGURA_ROTULO_EIXO = { compacto: 48, normal: 64 };
+
+/**
+ * Marcas do eixo log: potências de 10 dentro do domínio, pulando décadas quando a largura não
+ * comporta uma por década. O ECharts, sozinho, deixava só "1" no celular (o `hideOverlap`
+ * apagava o resto).
+ */
+export function marcasLog(min: number, max: number, larguraPlot: number, compacto: boolean): number[] {
+  const lMin = Math.ceil(Math.log10(min) - 1e-9);
+  const lMax = Math.floor(Math.log10(max) + 1e-9);
+  const decadas = Math.log10(max) - Math.log10(min);
+  if (lMax < lMin || decadas <= 0) return [];
+  const pxPorDecada = larguraPlot / decadas;
+  const passo = Math.max(1, Math.ceil((compacto ? LARGURA_ROTULO_EIXO.compacto : LARGURA_ROTULO_EIXO.normal) / pxPorDecada));
+  const marcas: number[] = [];
+  for (let l = lMin; l <= lMax; l += passo) marcas.push(10 ** l);
+  return marcas;
+}
+
+/** Distância mínima (px) entre dois rótulos de referência ("P50", "P99") na mesma linha. */
+export const DISTANCIA_MIN_REFERENCIAS = 28;
+/** Altura (px) de cada linha extra de rótulos de referência. */
+const ALTURA_LINHA_REFERENCIA = 13;
+
+/**
+ * Linha (0, 1, …) de cada rótulo de referência no topo do gráfico, na ordem dada (crescente em x):
+ * cada um vai para a primeira linha em que não encosta no anterior dela. Em log no celular,
+ * P50, P90 e P99 caem a ~20 px uns dos outros e se sobrepunham.
+ */
+export function linhasReferencias(posicoesPx: readonly number[], distanciaMin = DISTANCIA_MIN_REFERENCIAS): number[] {
+  const ultimaPorLinha: number[] = [];
+  return posicoesPx.map((x) => {
+    let linha = ultimaPorLinha.findIndex((u) => x - u >= distanciaMin);
+    if (linha === -1) linha = ultimaPorLinha.length;
+    ultimaPorLinha[linha] = x;
+    return linha;
+  });
 }
 
 /** Rótulo de eixo de renda: no celular sem o símbolo da moeda ("5 mil"), que já está no subtítulo. */
@@ -92,7 +147,7 @@ export function areaCauda(de: number, ate: number, topo: number, pTopo: number, 
 }
 
 /** Série do "você" na cauda aberta: triângulo apontando para a direita, na borda da hachura. */
-export function marcadorCauda(x: number, y: number, pTopo: number) {
+export function marcadorCauda(x: number, y: number, pTopo: number, linhasExtras = 0) {
   return {
     type: "scatter",
     name: "Você",
@@ -109,13 +164,13 @@ export function marcadorCauda(x: number, y: number, pTopo: number) {
       align: "right",
       distance: 8,
       // Numa linha acima dos rótulos P50/P90/P99 (o grid abre espaço): não cobre a curva nem eles.
-      offset: [0, -26],
+      offset: [0, -26 - linhasExtras * ALTURA_LINHA_REFERENCIA],
       formatter: `Você · acima de ${formatarPercentil(pTopo)}`,
     },
   };
 }
 
-function opcaoCurva(
+export function opcaoCurva(
   pontos: readonly PontoCdf[],
   moeda: MoedaApi,
   escala: Escala,
@@ -125,11 +180,18 @@ function opcaoCurva(
 ) {
   const ultimo = pontos[pontos.length - 1];
   const pTopo = ultimo?.percentil ?? 100;
-  const { min, max } = dominioX(pontos, escala);
+  const { min, max } = dominioX(pontos, escala, { desdePercentil: PERCENTIL_INICIO_LOG, incluir: usuario?.valor });
   const cauda = !!usuario && (usuario.caudaAberta || usuario.percentil === null);
-  const refs = referencias
+  const larguraPlot = Math.max(largura - MARGEM_PLOT, 1);
+  const fracaoX = (v: number) =>
+    escala === "log" ? (Math.log10(v) - Math.log10(min)) / (Math.log10(max) - Math.log10(min)) : (v - min) / (max - min);
+  const refsBase = referencias
     .map((p) => ({ p, v: valorNoPercentil(pontos, p) }))
-    .filter((r): r is { p: number; v: number } => r.v !== undefined);
+    .filter((r): r is { p: number; v: number } => r.v !== undefined && r.v >= min)
+    .sort((a, b) => a.v - b.v);
+  const linhas = linhasReferencias(refsBase.map((r) => fracaoX(r.v) * larguraPlot));
+  const refs = refsBase.map((r, i) => ({ ...r, linha: linhas[i] ?? 0 }));
+  const linhasExtras = Math.max(0, ...linhas);
   const tooltipUsuario = usuario
     ? {
         formatter: () =>
@@ -140,7 +202,7 @@ function opcaoCurva(
     : undefined;
 
   return {
-    grid: { left: 4, right: compacto ? 12 : 20, top: cauda ? 52 : 28, bottom: 4, containLabel: true },
+    grid: { left: 4, right: compacto ? 12 : 20, top: (cauda ? 52 : 28) + linhasExtras * ALTURA_LINHA_REFERENCIA, bottom: 4, containLabel: true },
     tooltip: { trigger: "item" },
     xAxis: {
       type: escala === "log" ? "log" : "value",
@@ -149,7 +211,16 @@ function opcaoCurva(
       logBase: 10,
       splitNumber: compacto ? 3 : 5,
       splitLine: { show: false },
-      axisLabel: { formatter: (v: number) => rotuloEixoValor(v, moeda, compacto), hideOverlap: true, showMaxLabel: false },
+      ...(escala === "log"
+        ? { axisTick: { customValues: marcasLog(min, max, larguraPlot, compacto) } }
+        : {}),
+      axisLabel: {
+        formatter: (v: number) => rotuloEixoValor(v, moeda, compacto),
+        hideOverlap: true,
+        // Em log as marcas são as potências de 10 escolhidas (a última é rótulo legítimo); em
+        // linear, o máximo do eixo é o fim da faixa da cauda, sem valor redondo.
+        ...(escala === "log" ? { customValues: marcasLog(min, max, larguraPlot, compacto) } : { showMaxLabel: false }),
+      },
     },
     yAxis: {
       type: "value",
@@ -184,12 +255,13 @@ function opcaoCurva(
             fontSize: TAMANHO.eixo,
             formatter: (p: { data: { p: number; v: number } }) => `P${p.data.p}`,
           },
-          data: refs.map((r) => ({ xAxis: r.v, p: r.p, v: r.v })),
+          // Rótulos próximos sobem uma linha (ver `linhasReferencias`).
+          data: refs.map((r) => ({ xAxis: r.v, p: r.p, v: r.v, label: { distance: 5 + r.linha * ALTURA_LINHA_REFERENCIA } })),
         },
         markArea: ultimo ? areaCauda(ultimo.valor, max, 100, pTopo, largura) : undefined,
       },
       ...(usuario && cauda && ultimo
-        ? [{ ...marcadorCauda(ultimo.valor, pTopo, pTopo), tooltip: tooltipUsuario }]
+        ? [{ ...marcadorCauda(ultimo.valor, pTopo, pTopo, linhasExtras), tooltip: tooltipUsuario }]
         : usuario
           ? [
               {
