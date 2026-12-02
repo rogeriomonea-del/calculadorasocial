@@ -49,5 +49,11 @@ jobs:
         run: uv run ruff format --check .
       - name: Tipos
         run: uv run mypy
+      - name: openapi.json em dia
+        run: uv run python scripts/exportar_openapi.py --verificar
       - name: Testes e cobertura do motor
-        run: uv run pytest -q --cov=app/engine --cov-branch --cov-report=term --cov-fail-under=95
+        run: >-
+          uv run pytest -q --cov=app/engine --cov-branch --cov-report=term --cov-fail-under=95
+          --ignore=tests/test_contrato.py
+      - name: Teste de contrato (schemathesis, todas as checagens)
+        run: uv run pytest -q tests/test_contrato.py
