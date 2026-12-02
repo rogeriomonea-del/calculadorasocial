@@ -750,3 +750,110 @@ export function resumoFaixasPaises(mapa: MapaFaixasPaises): Frase | null {
     avisos: [...mapa.avisos],
   };
 }
+
+/* ------------------------------------------------------------------------------------------ */
+/* Comparar cenários                                                                           */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Percentil pontual da API (nem faixa, nem cauda, nem valor de referência); senão null. */
+function percentilPontual(item: Item | undefined): number | null {
+  const r = item?.resultado;
+  if (!r?.disponivel || r.percentil === null || r.cauda_aberta || r.cauda_inferior) return null;
+  if (r.faixa && r.faixa[0] !== r.faixa[1]) return null;
+  return r.percentil;
+}
+
+export type MotivoSemDelta = "base" | "outro-universo" | "sem-posicao";
+
+/**
+ * Diferença, em pontos de percentil, entre a posição de um cenário e a da base no MESMO universo e
+ * ano (mesmo recorte e ano devolvidos pela API). Os dois percentis vêm da API; a conta é só a
+ * subtração. Sem diferença exata quando o recorte muda (outra UF, outra faixa etária), quando um dos
+ * dois é faixa, cauda aberta, cauda inferior ou está indisponível.
+ */
+export function deltaPercentil(base: Item | undefined, outro: Item | undefined): { delta: number } | { motivo: MotivoSemDelta } {
+  if (!base || !outro) return { motivo: "sem-posicao" };
+  if (base.rotulo !== outro.rotulo || base.ano !== outro.ano) return { motivo: "outro-universo" };
+  const a = percentilPontual(base);
+  const b = percentilPontual(outro);
+  if (a === null || b === null) return { motivo: "sem-posicao" };
+  return { delta: b - a };
+}
+
+/** "+4,63 pontos", "−1,2 ponto" (menos de 2: singular), "sem mudança" (abaixo de 0,005 ponto). */
+export function formatarDelta(delta: number): string {
+  const abs = Math.abs(delta);
+  if (abs < 0.005) return "sem mudança";
+  const numero = abs.toLocaleString("pt-BR", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+  const unidade = Math.round(abs * 100) < 200 ? "ponto" : "pontos";
+  return `${delta > 0 ? "+" : "−"}${numero}${NBSP}${unidade}`;
+}
+
+export interface CenarioComResultados {
+  nome: string;
+  camadas: readonly CamadaComResultados[];
+}
+
+/** As linhas comparáveis: cada item de cada camada que pode ter posição (referências e informativos ficam de fora). */
+export function linhasDosCenarios(base: CenarioComResultados): { camada: CamadaComResultados; indice: number; item: Item }[] {
+  return base.camadas
+    .filter((c) => c.camada !== "benchmarks")
+    .flatMap((camada) =>
+      camada.resultados
+        .map((item, indice) => ({ camada, indice, item }))
+        .filter(({ item }) => {
+          const r = item.resultado;
+          const referencia = r.disponivel && r.percentil === null && !r.cauda_aberta && !r.cauda_inferior;
+          // itens informativos (ex.: dívidas no SCF) nunca têm percentil, nem com o campo preenchido
+          return !referencia && r.rotulo !== "informativo" && !/\(informativo\b/.test(item.rotulo);
+        }),
+    );
+}
+
+/** O item da mesma camada e da mesma posição na lista (Brasil é o 1º, a UF o 2º…) em outro cenário. */
+export function itemCorrespondente(cenario: CenarioComResultados, camada: string, indice: number): Item | undefined {
+  const c = cenario.camadas.find((x) => x.camada === camada);
+  return c?.disponivel ? c.resultados[indice] : undefined;
+}
+
+function minuscula(texto: string): string {
+  return texto.charAt(0).toLowerCase() + texto.slice(1);
+}
+
+/**
+ * Resumo da aba Comparar: para cada cenário, em quantas comparações a posição sobe ou cai em relação
+ * à base e onde está a maior mudança (com universo e ano); por fim, como ler as diferenças.
+ */
+export function resumoComparacao(base: CenarioComResultados, outros: readonly CenarioComResultados[]): Frase[] {
+  if (!outros.length) return [];
+  const linhas = linhasDosCenarios(base);
+  const frases: Frase[] = outros.map((outro) => {
+    const deltas = linhas.flatMap(({ camada, indice, item }) => {
+      const d = deltaPercentil(item, itemCorrespondente(outro, camada.camada, indice));
+      return "delta" in d ? [{ camada, item, depois: itemCorrespondente(outro, camada.camada, indice)!, delta: d.delta }] : [];
+    });
+    const sobe = deltas.filter((d) => d.delta >= 0.005).length;
+    const cai = deltas.filter((d) => d.delta <= -0.005).length;
+    if (!deltas.length) {
+      return {
+        tipo: "indisponivel",
+        texto: `No cenário “${outro.nome}”, nenhuma posição pode ser comparada com “${base.nome}” no mesmo universo e ano.`,
+        avisos: [],
+      };
+    }
+    const maior = [...deltas].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0]!;
+    const contagem = `a sua posição sobe em ${sobe} e cai em ${cai} de ${deltas.length} comparações com “${base.nome}”`;
+    const mudanca =
+      Math.abs(maior.delta) < 0.005
+        ? " Nenhuma muda."
+        : ` A maior mudança é em ${minuscula(maior.camada.titulo)}${parenteses(maior.item.rotulo, maior.item.ano)}: de ${rotuloPosicao(maior.item.resultado)} para ${rotuloPosicao(maior.depois.resultado)} (${formatarDelta(maior.delta)}).`;
+    return { tipo: "posicao", texto: `No cenário “${outro.nome}”, ${contagem}.${mudanca}`, avisos: [] };
+  });
+  frases.push({
+    tipo: "posicao",
+    texto:
+      "Cada cenário é um perfil derivado do seu, com a posição calculada pela API. As diferenças comparam percentis do mesmo universo e do mesmo ano; quando o recorte muda (outra UF), a posição aparece sem diferença.",
+    avisos: [],
+  });
+  return frases;
+}
