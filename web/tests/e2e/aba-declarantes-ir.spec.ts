@@ -7,6 +7,13 @@ import { comPerfil, filtrosDaUrl, PASTA, posicaoNaApi, rotuloP, semRolagemHorizo
 
 const CURVA = "Curva de distribuição entre declarantes — Brasil";
 const TOPO = "Zoom do topo: de P99 a P99,99 — Brasil";
+const LORENZ = "Concentração da renda entre declarantes (curva de Lorenz) — Brasil";
+
+/** Fatia do 1% do topo como a nota da Lorenz escreve ("25,1%"), direto da API. */
+async function top1NaApi(page: Page, conceito: string): Promise<string> {
+  const conc = await (await page.request.get(`/api/v1/concentracao/br_irpf?conceito=${conceito}`)).json();
+  return `${(Math.round(conc.participacoes.top_1 * 10) / 10).toLocaleString("pt-BR")}%`;
+}
 
 async function irpfNaApi(page: Page, filtros: Record<string, unknown> = {}) {
   const api = await posicaoNaApi(page, filtros);
@@ -20,7 +27,7 @@ async function irpfNaApi(page: Page, filtros: Record<string, unknown> = {}) {
 test.describe("aba Declarantes de IR em 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
-  test("perfil de referência: Brasil e UF no RB4, renda anual, curva, topo e composição, conferidos na API", async ({ page }) => {
+  test("perfil de referência: Brasil e UF no RB4, renda anual, curva, topo, Lorenz e composição, conferidos na API", async ({ page }) => {
     const vigia = vigiarRequisicoes(page);
     await comPerfil(page);
     await page.goto("/declarantes-ir");
@@ -50,6 +57,13 @@ test.describe("aba Declarantes de IR em 1440", () => {
     const topo = main.getByRole("figure", { name: TOPO });
     await topo.getByRole("button", { name: "Ver dados" }).click();
     await expect(topo.getByRole("region", { name: /Dados/ })).toContainText("P99,99 (limiar publicado)");
+    // Lorenz do conceito escolhido: a fatia do 1% do topo é a da API, com a fonte do RB4.
+    const lorenz = main.getByRole("figure", { name: LORENZ });
+    await expect(lorenz).toContainText(`o 1% do topo, com ${await top1NaApi(page, "RB4")}`);
+    await expect(lorenz).toContainText("conceito RB4");
+    await lorenz.getByRole("button", { name: "Fonte" }).click();
+    await expect(page.getByRole("dialog", { name: /Fonte/ })).toContainText("RFB_CENTIS_AC2024_RB4");
+    await page.keyboard.press("Escape");
     await expect(main.getByRole("figure", { name: "Composição da renda por centil" })).toContainText("Indisponível: a API não publica a composição da renda");
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("o do P99,99, o último publicado");
     expect(vigia.vazamentos).toEqual([]);
@@ -73,6 +87,7 @@ test.describe("aba Declarantes de IR em 1440", () => {
     });
     await expect(main.getByRole("article", { name: "São Paulo · conceito RB1" })).toContainText("A Receita só publica centis por UF no conceito RB4.");
     await expect(main.getByRole("heading", { name: /^Conceito RB1:/ })).toBeVisible();
+    await expect(main.getByRole("figure", { name: LORENZ })).toContainText(`o 1% do topo, com ${await top1NaApi(page, "RB1")}`);
 
     await filtros.getByRole("radio", { name: "UF", exact: true }).click();
     await filtros.getByRole("combobox", { name: "UF do recorte" }).selectOption("RJ");
@@ -109,7 +124,7 @@ test.describe("aba Declarantes de IR em 1440", () => {
     await expect(main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Ver dados" })).toBeVisible();
   });
 
-  test("erro parcial: sem /distribuicoes, curva e topo oferecem tentar de novo e a posição aparece", async ({ page }) => {
+  test("erro parcial: sem /distribuicoes, curva e topo oferecem tentar de novo; a posição e a Lorenz aparecem", async ({ page }) => {
     await page.route("**/api/v1/distribuicoes/**", (rota) => rota.abort("connectionrefused"));
     await comPerfil(page);
     await page.goto("/declarantes-ir");
@@ -117,6 +132,7 @@ test.describe("aba Declarantes de IR em 1440", () => {
     await expect(main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Tentar de novo" })).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("figure", { name: TOPO }).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
     await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,42", { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("figure", { name: LORENZ }).getByRole("button", { name: "Ver dados" })).toBeVisible();
     await page.unroute("**/api/v1/distribuicoes/**");
     await main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Tentar de novo" }).click();
     await expect(main.getByRole("figure", { name: TOPO }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });

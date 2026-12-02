@@ -7,15 +7,16 @@ import * as React from "react";
 import { ResultCard } from "@/components/cards/result-card";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { DistributionCurve, type MarcadorUsuario } from "@/components/charts/distribution-curve";
+import { LorenzCurve } from "@/components/charts/lorenz-curve";
 import { RankingBars } from "@/components/charts/ranking-bars";
 import { EmptyState, ErrorState, InlineNotice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
-import { useDistribuicao, usePosicoes, type CorpoPosicao } from "@/lib/api/hooks";
-import { formatarValorCompacto, pontosCdf, type ItemRanking } from "@/lib/charts/dados";
+import { useConcentracao, useDistribuicao, usePosicoes, type CorpoPosicao } from "@/lib/api/hooks";
+import { formatarValorCompacto, pontosCdf, pontosLorenz, type ItemRanking } from "@/lib/charts/dados";
 import { CONCEITOS_IR_INFO, DOCUMENTO_CONCEITOS } from "@/lib/data/conceitos-ir";
 import { ufPorSigla } from "@/lib/data/ufs";
-import { formatarPercentil } from "@/lib/format";
+import { formatarPercentil, formatarPorcentagem } from "@/lib/format";
 import { formatarValor, fraseFalta, frasePosicao, resumoDeclarantes, type Frase, type Item } from "@/lib/resumos";
 import { CONCEITOS_IR, OPCOES_URL, PARSERS_ESCALA_LOG } from "@/lib/state/filtros";
 import { perfilParaApi, type PerfilApi } from "@/lib/state/perfil";
@@ -26,6 +27,8 @@ import { AvisoCatalogo, AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, us
 
 const TITULO_CURVA = "Curva de distribuição entre declarantes";
 const TITULO_TOPO = "Zoom do topo: de P99 a P99,99";
+// A concentração por centis só existe para o Brasil: no recorte de UF, o gráfico continua sendo o do Brasil.
+const TITULO_LORENZ = "Concentração da renda entre declarantes (curva de Lorenz) — Brasil";
 
 function Cabecalho() {
   return (
@@ -112,6 +115,7 @@ export function AbaDeclarantesIr() {
     pontos: 200,
   });
   const serieDist = dist.data?.series.find((s) => s.rotulo === rotuloCurva);
+  const conc = useConcentracao("br_irpf", { conceito, ...(filtros.ano === null ? {} : { ano: filtros.ano }) });
   const indisponivelCurva = dist.data?.indisponiveis.find((s) => s.rotulo === rotuloCurva);
   const itemCurva = ufCurva ? itensUf[0]?.item : itemBrasil;
   const usuario: MarcadorUsuario | undefined =
@@ -306,6 +310,45 @@ export function AbaDeclarantesIr() {
               O 1% de maior renda, aberto em décimos e centésimos de ponto. Cada barra é o limite superior publicado do grupo; as linhas
               100, 110 e 120 da planilha da Receita são o maior valor de cada grupo, não um corte, e ficam fora.
               {notaFonte}
+            </span>
+          ) : undefined
+        }
+        className="max-w-4xl"
+      />
+
+      <LorenzCurve
+        titulo={TITULO_LORENZ}
+        subtitulo={conc.data?.disponivel && conc.data.universo ? `${conc.data.universo} · conceito ${conceito} · % da renda declarada` : undefined}
+        estado={conc.error ? (estadoDoErro(conc.error) ?? "erro") : !conc.data ? "carregando" : conc.data.disponivel ? "pronto" : "vazio"}
+        textoVazio={{
+          titulo: `Curva de Lorenz indisponível no conceito ${conceito}`,
+          descricao: comoFrase(conc.data?.motivo ?? conc.error?.message ?? "a API não devolveu a concentração"),
+        }}
+        onTentarDeNovo={() => void conc.refetch()}
+        pontos={conc.data?.disponivel ? pontosLorenz(conc.data) : undefined}
+        participacoes={
+          conc.data?.participacoes
+            ? {
+                top1: conc.data.participacoes.top_1,
+                top10: conc.data.participacoes.top_10,
+                metadeInferior: conc.data.participacoes.metade_inferior,
+              }
+            : undefined
+        }
+        gini={conc.data?.gini_aproximado}
+        nota={
+          conc.data?.disponivel ? (
+            <span className="flex flex-wrap items-center gap-x-2">
+              {conc.data.participacoes ? (
+                <span>
+                  Os 50% de menor renda ficam com{" "}
+                  <span className="tabular-nums text-foreground-soft">{formatarPorcentagem(conc.data.participacoes.metade_inferior)}</span> da renda
+                  declarada; os 10% do topo, com <span className="tabular-nums text-foreground-soft">{formatarPorcentagem(conc.data.participacoes.top_10)}</span>;
+                  o 1% do topo, com <span className="tabular-nums text-foreground-soft">{formatarPorcentagem(conc.data.participacoes.top_1)}</span>.
+                  Só entre declarantes, no conceito {conceito}.
+                </span>
+              ) : null}
+              {conc.data.fonte ? <SourcePopover fonte={fonteDe(conc.data.fonte)} /> : null}
             </span>
           ) : undefined
         }
