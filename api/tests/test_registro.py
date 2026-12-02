@@ -17,6 +17,7 @@ CAMADAS_INICIAIS = (
     "br_populacao_pessoal",
     "eua_patrimonio",
     "eua_renda",
+    "mundo_bem_estar",
 )
 
 
