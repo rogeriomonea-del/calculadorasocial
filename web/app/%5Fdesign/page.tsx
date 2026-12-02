@@ -92,7 +92,7 @@ function Paleta() {
       {GRUPOS.map(({ grupo, titulo }) => (
         <div key={grupo}>
           <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{titulo}</h3>
-          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
             {TOKENS_COR.filter((t) => t.grupo === grupo).map((t) => (
               <Amostra key={t.nome} {...t} />
             ))}
@@ -103,14 +103,17 @@ function Paleta() {
         <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Sequencial (mapas) — valor maior, cor mais clara
         </h3>
-        <ol className="mt-3 grid grid-cols-7 overflow-hidden rounded-lg border border-border">
+        <div className="mt-3 grid grid-cols-7 overflow-hidden rounded-lg border border-border" aria-hidden="true">
+          {sequencial.map((t) => (
+            <div key={t.nome} className="h-10" style={{ backgroundColor: `rgb(var(--${t.nome}))` }} />
+          ))}
+        </div>
+        {/* No celular a legenda quebra em 4 colunas; a partir de sm alinha sob cada faixa. */}
+        <ol className="mt-2 grid grid-cols-4 gap-x-4 gap-y-2 sm:grid-cols-7 sm:gap-x-2">
           {sequencial.map((t) => (
             <li key={t.nome} className="min-w-0">
-              <div className="h-10" style={{ backgroundColor: `rgb(var(--${t.nome}))` }} aria-hidden="true" />
-              <div className="border-t border-border bg-surface px-1.5 py-1.5 sm:px-2">
-                <p className="truncate text-2xs font-medium text-foreground">{t.nome.replace("sequential-", "seq ")}</p>
-                <p className="truncate text-2xs uppercase tabular-nums text-muted-foreground">{t.hex}</p>
-              </div>
+              <p className="text-2xs font-medium text-foreground">{t.nome}</p>
+              <p className="text-2xs uppercase tabular-nums text-muted-foreground">{t.hex}</p>
             </li>
           ))}
         </ol>
@@ -137,6 +140,8 @@ function razao(frente: NomeTokenCor, fundo: NomeTokenCor): string {
   });
 }
 
+const AMOSTRA_VALOR = formatarBRL(1_234.56);
+
 function declarado(frente: NomeTokenCor, fundo: NomeTokenCor): boolean {
   return PARES_CONTRASTE.some((p) => p.frente === frente && p.fundo === fundo && p.minimo === 4.5);
 }
@@ -161,15 +166,15 @@ function Contraste() {
         <tbody>
           {FRENTES.map((frente) => (
             <tr key={frente} className="border-b border-border last:border-b-0">
-              <th scope="row" className="bg-surface px-4 py-2 text-left text-xs font-medium text-foreground-soft">
+              <th scope="row" className="whitespace-nowrap bg-surface px-4 py-2 text-left text-xs font-medium text-foreground-soft">
                 {frente}
               </th>
               {FUNDOS.map((fundo) => (
-                <td key={fundo} className="px-4 py-2" style={{ backgroundColor: `rgb(var(--${fundo}))` }}>
+                <td key={fundo} className="whitespace-nowrap px-4 py-2" style={{ backgroundColor: `rgb(var(--${fundo}))` }}>
                   <span className="flex items-baseline justify-between gap-3">
                     {declarado(frente, fundo) ? (
                       <span className="font-medium tabular-nums" style={{ color: `rgb(var(--${frente}))` }}>
-                        R$ 1.234,56
+                        {AMOSTRA_VALOR}
                       </span>
                     ) : (
                       <span className="text-xs text-muted-foreground">não usar</span>
@@ -206,14 +211,18 @@ function Tipografia() {
           const [tamanho, linha, papel] = ESCALA_TIPOGRAFICA[nome];
           const titulo = ["2xl", "3xl", "4xl"].includes(nome);
           return (
-            <div key={nome} className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-baseline sm:gap-6">
+            <div key={nome} className="grid gap-1.5 px-4 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:items-center sm:gap-6">
               <dt className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground-soft">text-{nome}</span>
-                <span className="tabular-nums"> · {tamanho} / {linha}</span>
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium text-foreground-soft">text-{nome}</span>
+                  <span className="tabular-nums">
+                    {tamanho} / {linha}
+                  </span>
+                </span>
                 <span className="block">{papel}</span>
               </dt>
               <dd
-                className={cn("truncate tabular-nums text-foreground", titulo ? "font-semibold tracking-tight" : "")}
+                className={cn("break-words tabular-nums text-foreground", titulo ? "font-semibold tracking-tight" : "")}
                 style={{ fontSize: tamanho, lineHeight: linha }}
               >
                 {AMOSTRA_TIPO[nome]}
@@ -392,7 +401,7 @@ export default function PaginaDesign() {
         <p className="mt-3 text-base leading-relaxed">
           Tema escuro derivado do Celest.ia: neutros slate, marca indigo clareada para o fundo escuro, cartões
           planos com borda de 1 px e números tabulares em todo valor. Cada cor abaixo é uma CSS variable; a
-          origem de cada uma está em <code className="text-sm text-foreground">docs/design-tokens-calculadora.md</code>.
+          origem de cada uma está em <code className="whitespace-nowrap text-sm text-foreground">docs/design-tokens-calculadora.md</code>.
         </p>
       </header>
 
