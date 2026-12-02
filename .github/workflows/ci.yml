@@ -29,3 +29,25 @@ jobs:
         run: uv run pytest -q
       - name: Validate do release ativo
         run: uv run calc-data validate --dir release/$(cat release/ACTIVE)
+
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Instalar dependências
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Formatação
+        run: uv run ruff format --check .
+      - name: Tipos
+        run: uv run mypy
+      - name: Testes e cobertura do motor
+        run: uv run pytest -q --cov=app/engine --cov-branch --cov-report=term --cov-fail-under=95
