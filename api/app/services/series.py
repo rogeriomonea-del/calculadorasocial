@@ -15,7 +15,7 @@ from app.engine.conversoes import deflacionar
 from app.engine.percentil import _p, inverso
 from app.engine.registro import ERRO_INTERNO
 from app.engine.tipos import Camada, Distribuicao, Filtros, Perfil
-from app.erros import ErroAPI
+from app.erros import ErroAPI, entrada_incompativel
 from app.schemas.comum import Fonte, ItemResultado
 from app.schemas.serie import Limiares, PontoLimiar, PontoSerieUsuario, SerieLimiar, SerieUsuario
 from app.services.release import ANO_BASE_7526, MUNDO, Release
@@ -63,6 +63,15 @@ def _limiares(release: Release, versao: str, camada: str, p: float, uf: str | No
         uf_release = release.uf(uf)
         assert uf_release is not None  # validada na rota
         recortes.append((uf_release[1], uf_release[1]))  # a SIDRA usa o nome da UF como recorte
+    ultimo = max(
+        d.limiares[-1][0]
+        for _, recorte in recortes
+        for ano in release.anos(cfg.dataset_id, recorte_geo=recorte)
+        if (d := release.distribuicao(cfg.dataset_id, ano=ano, recorte_geo=recorte)) is not None
+    )
+    if p > ultimo:  # como em /mapa: a série inteira sairia nula
+        mensagem = f"acima do último percentil publicado nesta camada ({_p(ultimo)})"
+        raise entrada_incompativel([{"campo": "query.metrica", "mensagem": mensagem}], camada)
     series = [_serie_limiar(release, cfg, p, rotulo, recorte) for rotulo, recorte in recortes]
     recente = release.distribuicao(cfg.dataset_id, recorte_geo=cfg.recorte_geo)
     assert recente is not None

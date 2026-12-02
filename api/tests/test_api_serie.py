@@ -156,6 +156,31 @@ def test_get_mundo_interpola_e_marca_projecao(cliente: TestClient, release: Rele
 
 
 @pytest.mark.parametrize(
+    ("camada", "metrica", "ultimo"),
+    [
+        ("br_populacao_pc", "p99.5", "P99"),
+        ("eua_renda", "p96", "P95"),
+        ("mundo_bem_estar", "p99.95", "P99,9"),
+        ("br_patrimonio_fiscal", "p100", "P99,99"),
+    ],
+)
+def test_get_metrica_acima_do_ultimo_percentil_publicado_da_422(
+    cliente: TestClient, camada: str, metrica: str, ultimo: str
+) -> None:
+    corpo = _get(cliente, camada, 422, metrica=metrica)
+    _formato_de_erro(corpo, "entrada_incompativel")
+    assert corpo["camada"] == camada
+    assert corpo["detalhe"]["erros"] == [
+        {"campo": "query.metrica", "mensagem": f"acima do último percentil publicado nesta camada ({ultimo})"}
+    ]
+
+
+def test_get_ultimo_percentil_publicado_ainda_responde(cliente: TestClient) -> None:
+    (serie,) = _get(cliente, "eua_renda", metrica="p95")["series"]
+    assert all(p["valor"] is not None for p in serie["pontos"])
+
+
+@pytest.mark.parametrize(
     ("camada", "params", "campo"),
     [
         ("eua_renda", {"uf": "SP"}, "query.uf"),

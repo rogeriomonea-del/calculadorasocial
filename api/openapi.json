@@ -1004,10 +1004,10 @@
                   "type": "null"
                 }
               ],
-              "description": "pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado",
+              "description": "pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado; acima do último percentil publicado na camada, 422 entrada_incompativel",
               "title": "Metrica"
             },
-            "description": "pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado"
+            "description": "pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado; acima do último percentil publicado na camada, 422 entrada_incompativel"
           },
           {
             "name": "uf",

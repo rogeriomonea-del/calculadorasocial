@@ -12,7 +12,8 @@ class ParametrosSerie(BaseModel):
     metrica: str | None = Field(
         default=None,
         pattern=PADRAO_METRICA_SERIE,
-        description="pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado",
+        description="pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado; acima do último "
+        "percentil publicado na camada, 422 entrada_incompativel",
     )
     uf: str | None = Field(
         default=None, pattern=PADRAO_UF, description="br_populacao_pc: inclui a série da UF além da do Brasil"
