@@ -18,7 +18,7 @@ import {
 import { CORES, linhaTooltip, padraoHachura, PALETA_SEQUENCIAL, tituloTooltip } from "@/lib/charts/theme";
 
 import { ChartFrame, type ItemLegenda, type PropsMoldura } from "./chart-frame";
-import { EChart } from "./echart";
+import { EChart, useAtivacaoGrafico } from "./echart";
 import { GraficoRanking, tabelaRanking } from "./ranking-bars";
 
 type NomeMalha = "br_ufs" | "mundo";
@@ -50,11 +50,15 @@ export interface ChoroplethProps extends PropsMoldura {
 
 type EstadoMalha = "carregando" | "pronta" | "erro";
 
-/** Carrega o módulo de mapas do ECharts e a malha sob demanda (fora do chunk inicial). */
-function useMalha(nome: NomeMalha): [EstadoMalha, () => void] {
+/**
+ * Carrega o módulo de mapas do ECharts e a malha sob demanda (fora do chunk inicial), só quando
+ * `ativo` (o mapa chegou perto da tela).
+ */
+function useMalha(nome: NomeMalha, ativo: boolean): [EstadoMalha, () => void] {
   const [estado, setEstado] = React.useState<EstadoMalha>("carregando");
   const [tentativa, setTentativa] = React.useState(0);
   React.useEffect(() => {
+    if (!ativo) return;
     let vivo = true;
     setEstado("carregando");
     import("@/lib/charts/echarts-mapa")
@@ -64,7 +68,7 @@ function useMalha(nome: NomeMalha): [EstadoMalha, () => void] {
     return () => {
       vivo = false;
     };
-  }, [nome, tentativa]);
+  }, [nome, tentativa, ativo]);
   return [estado, () => setTentativa((t) => t + 1)];
 }
 
@@ -157,7 +161,9 @@ function Choropleth({
   limites,
   ...moldura
 }: ChoroplethProps & { malha: NomeMalha; comRanking?: boolean }) {
-  const [estadoMalha, tentarDeNovo] = useMalha(malha);
+  // O esqueleto do mapa é o alvo observado: a malha só é pedida quando ele chega perto da tela.
+  const [alvoMapa, setAlvoMapa] = React.useState<HTMLDivElement | null>(null);
+  const [estadoMalha, tentarDeNovo] = useMalha(malha, useAtivacaoGrafico(alvoMapa));
   const [modo, setModo] = React.useState<"mapa" | "ranking">("mapa");
   // O mapa-múndi fica ilegível com menos de 640 px (a Europa vira poucos pixels): no celular ele
   // abre no ranking. Decidido no cliente, depois da hidratação.
@@ -229,7 +235,11 @@ function Choropleth({
       }
     >
       {mapa && modo === "ranking" ? <GraficoRanking itens={rankingVisivel} formatar={fmtRanking} rotulo={descricao} /> : null}
-      {mapa && modo === "mapa" && estadoMalha === "carregando" ? <SkeletonGrafico forma="mapa" altura={MALHAS[malha].alturaMax * 0.8} rotulo="Carregando o mapa" /> : null}
+      {mapa && modo === "mapa" && estadoMalha === "carregando" ? (
+        <div ref={setAlvoMapa}>
+          <SkeletonGrafico forma="mapa" altura={MALHAS[malha].alturaMax * 0.8} rotulo="Carregando o mapa" />
+        </div>
+      ) : null}
       {mapa && modo === "mapa" && estadoMalha === "erro" ? (
         <ErrorState titulo="Não foi possível carregar o mapa" descricao="A malha geográfica não chegou. Os dados continuam na tabela (Ver dados)." onTentarDeNovo={tentarDeNovo} />
       ) : null}
