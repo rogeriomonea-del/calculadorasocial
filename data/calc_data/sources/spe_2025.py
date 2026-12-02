@@ -66,6 +66,7 @@ class Conferida:
     valor: float  # valor publicado no PDF
     pagina: int  # página impressa = página do PDF
     onde: str  # tabela ou trecho da página
+    variavel_ordenacao: str | None = None  # corrige a coluna do CSV; None = mantém a do pacote
 
     def chave(self) -> Chave:
         return (
@@ -81,6 +82,14 @@ class Conferida:
     @property
     def localizacao(self) -> str:
         return f"p. {self.pagina} ({self.onde})"
+
+    def nota_da_correcao(self, no_csv: str) -> str | None:
+        if self.variavel_ordenacao is None:
+            return None
+        return (
+            f"variavel_ordenacao corrigida em relacao ao pacote: era '{no_csv}', o PDF ordena pela "
+            f"renda total declarada sem transferencias patrimoniais ({self.variavel_ordenacao}; p. 5 e 12)"
+        )
 
     @property
     def verificacao(self) -> str:
@@ -152,10 +161,29 @@ def _populacao_t3(raca: str, valor: float) -> Conferida:
 
 S1, S21, S3, S52 = "Seção 1, texto", "Seção 2.1, texto", "Seção 3, texto", "Seção 5.2, texto"
 S53, S54 = "Seção 5.3, texto", "Seção 5.4, texto"
+S2, S21F6 = "Seção 2, texto", "Seção 2.1, texto; Figura 6"
+RB4 = "RB4"  # renda total declarada, excluídas as transferências patrimoniais (p. 5 e 12)
 
-# Valores transcritos do PDF (sha256 acima). Fora da lista ficam as 5 linhas DIVERGE de
-# docs/verificacoes/spe_2025.md (participações de renda e de riqueza por centésimo): o valor
-# confere, mas a ordenação publicada é a renda total declarada (RB4), não a renda bruta estimada.
+
+def _rb4(variavel: str, inf: float, recorte: str, valor: float, pagina: int, onde: str) -> Conferida:
+    """Participação por centésimo cujo valor confere, mas cuja ordenação o CSV registra errada."""
+    return Conferida(
+        "SPE_2025_IRPF2023",
+        variavel,
+        "participacao_pct",
+        inf,
+        50 if inf == 0 else 100,
+        "total",
+        recorte,
+        valor,
+        pagina,
+        onde,
+        variavel_ordenacao=RB4,
+    )
+
+
+# Valores transcritos do PDF (sha256 acima). As 5 linhas `_rb4` têm o valor igual ao do PDF; o erro do
+# CSV é só `variavel_ordenacao` ("renda_bruta_estimada_dirpf"), corrigida para RB4 na emissão.
 CONFERIDAS: tuple[Conferida, ...] = (
     _irpf("quantidade_declarantes", "contagem", MARCA_NULO, 40_700_000, 4, S1),
     _irpf("razao_declarantes_pea", "participacao_pct", MARCA_NULO, 39.3, 4, S1),
@@ -175,6 +203,11 @@ CONFERIDAS: tuple[Conferida, ...] = (
     _comb("media", "total", "raca_parda", 26_200, 26, S54),
     _comb("mediana", "total", "raca_parda", 17_100, 27, S54),
     _comb("media", "total", "raca_indigena", 24_400, 26, S54),
+    _rb4("participacao_renda_total", 0, MARCA_NULO, 14.1, 6, S2),
+    _rb4("participacao_renda_total", 90, MARCA_NULO, 52.0, 6, S2),
+    _rb4("participacao_riqueza_declarada", 90, "ordenado_por_renda", 64.2, 12, S21F6),
+    _rb4("participacao_riqueza_declarada", 95, "ordenado_por_renda", 54.7, 12, S21F6),
+    _rb4("participacao_riqueza_declarada", 99, "ordenado_por_renda", 37.3, 12, S21F6),
     *_tabela2(96, 41.4, 58.6),
     *_tabela2(97, 34.3, 65.7),
     *_tabela2(98, 35.0, 65.0),
@@ -242,6 +275,13 @@ def selecionar(tabela: pd.DataFrame, conferidas: Sequence[Conferida]) -> pd.Data
     saida = spe.loc[indices].reset_index(drop=True)
     saida["localizacao"] = [c.localizacao for c in conferidas]
     saida[COLUNA_VERIFICACAO] = [c.verificacao for c in conferidas]
+    for k, c in enumerate(conferidas):
+        if c.variavel_ordenacao is None:
+            continue
+        nota = c.nota_da_correcao(str(saida.at[k, "variavel_ordenacao"]))
+        antiga = saida.at[k, "notas"]
+        saida.at[k, "notas"] = nota if _texto(antiga) == MARCA_NULO else f"{_texto(antiga)}; {nota}"
+        saida.at[k, "variavel_ordenacao"] = c.variavel_ordenacao
     emitidas = set(indices)
     fora = [c for i, c in enumerate(chaves) if i not in emitidas]
     evento("spe_2025_fora_da_lista", linhas=len(fora), chaves=[list(c) for c in fora])

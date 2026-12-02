@@ -12,7 +12,7 @@ from calc_data.sources import spe_2025
 
 FIXTURES = Path(__file__).parent / "fixtures" / "spe_2025"
 CSV_RECORTE = FIXTURES / "distribuicoes_extraidas_pdf_recorte.csv"
-CHAVES_DIVERGE = {
+CHAVES_PROMOVIDAS = {
     ("SPE_2025_IRPF2023", "participacao_renda_total", "participacao_pct", 0.0, 50.0, "total", "NA"),
     ("SPE_2025_IRPF2023", "participacao_renda_total", "participacao_pct", 90.0, 100.0, "total", "NA"),
     *(
@@ -62,7 +62,7 @@ def test_registry_descobre_spe_2025_com_o_pdf_e_os_datasets() -> None:
 def test_emite_so_as_chaves_da_lista(tmp_path: Path) -> None:
     pdf, sha = _pdf_falso(tmp_path)
     conferidas = _conferidas_do_recorte()
-    assert len(conferidas) == 6  # o recorte tem 1 linha DIVERGE e 1 linha de outra fonte
+    assert len(conferidas) == 7  # o recorte tem 1 linha de outra fonte, fora da lista
 
     nomes = spe_2025.extrair_de(pdf, CSV_RECORTE, tmp_path / "staging", conferidas, sha)
 
@@ -70,7 +70,6 @@ def test_emite_so_as_chaves_da_lista(tmp_path: Path) -> None:
     t = ler_distribuicoes(tmp_path / "staging")
     assert _chaves(t) == {c.chave() for c in conferidas}
     assert len(t) == len(conferidas)
-    assert not _chaves(t) & CHAVES_DIVERGE
     assert set(t["dataset_id"]) <= set(spe_2025.DATASETS)
 
 
@@ -122,20 +121,40 @@ def test_nenhuma_conferida_e_limite_superior() -> None:
     assert len({c.chave() for c in spe_2025.CONFERIDAS}) == len(spe_2025.CONFERIDAS)
 
 
-def test_csv_real_da_raiz_emite_as_54_conferidas_e_deixa_fora_as_5_diverge(tmp_path: Path) -> None:
+def test_csv_real_da_raiz_emite_as_59_conferidas(tmp_path: Path) -> None:
     pdf, sha = _pdf_falso(tmp_path)
     csv_real = raiz_repositorio() / spe_2025.CSV_PDF
     spe_2025.extrair_de(pdf, csv_real, tmp_path / "staging", spe_2025.CONFERIDAS, sha)
     t = ler_distribuicoes(tmp_path / "staging")
 
-    assert len(t) == 54
+    assert len(t) == 59
     assert _chaves(t) == {c.chave() for c in spe_2025.CONFERIDAS}
-    assert not _chaves(t) & CHAVES_DIVERGE
+    assert _chaves(t) >= CHAVES_PROMOVIDAS
     assert (t["estatistica"] != "limite_superior").all()
     assert t["verificacao"].str.startswith("verificado").all()
     assert t.groupby("dataset_id").size().to_dict() == {
         "SPE_2025_COMB_2023": 10,
-        "SPE_2025_IRPF2023": 8,
+        "SPE_2025_IRPF2023": 13,
         "SPE_2025_T2_GENERO": 10,
         "SPE_2025_T3_RACA": 26,
     }
+
+
+def test_5_linhas_promovidas_saem_com_ordenacao_rb4_e_nota_da_correcao(tmp_path: Path) -> None:
+    pdf, sha = _pdf_falso(tmp_path)
+    csv_real = raiz_repositorio() / spe_2025.CSV_PDF
+    spe_2025.extrair_de(pdf, csv_real, tmp_path / "staging", spe_2025.CONFERIDAS, sha)
+    t = ler_distribuicoes(tmp_path / "staging")
+
+    promovidas = t[[spe_2025.chave_da_linha(r) in CHAVES_PROMOVIDAS for r in t.to_dict("records")]]
+    assert len(promovidas) == 5
+    assert (promovidas["variavel_ordenacao"] == "RB4").all()
+    assert promovidas["notas"].str.contains("variavel_ordenacao corrigida").all()
+    assert promovidas["notas"].str.contains("renda_bruta_estimada_dirpf").all()
+    por_valor = promovidas.set_index("valor")
+    assert por_valor.loc[14.1, "verificacao"] == "verificado: SPE 2025 p. 6 (Seção 2, texto)"
+    assert por_valor.loc[52.0, "localizacao"] == "p. 6 (Seção 2, texto)"
+    assert por_valor.loc[64.2, "verificacao"].startswith("verificado: SPE 2025 p. 12 (")
+    # as demais linhas do IRPF2023 mantêm a ordenação do pacote
+    outras = t[(t["dataset_id"] == "SPE_2025_IRPF2023") & ~t.index.isin(promovidas.index)]
+    assert not (outras["variavel_ordenacao"] == "RB4").any()
