@@ -12,7 +12,7 @@ export default function Comparar() {
   return (
     <div className="grid gap-8">
       <CabecalhoAba titulo="Comparar">
-        Até três cenários lado a lado — o seu perfil de hoje e dois derivados dele — com a posição de cada um calculada pela API e
+        Até três cenários lado a lado — o seu perfil de hoje e dois derivados dele — com a posição de cada um calculada pela calculadora e
         a diferença de percentil em cada camada.
       </CabecalhoAba>
       <Suspense fallback={<EsqueletoAba />}>

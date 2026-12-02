@@ -77,7 +77,7 @@ export function ResumoCamadas({ className }: { className?: string }) {
 export function fraseAnuncioPosicao(dados: components["schemas"]["RespostaPosicao"]): string {
   const camadas = dados.camadas as CamadaComResultados[];
   const com = camadas.filter((c) => c.disponivel).length;
-  const contagem = `${com} de ${camadas.length} camadas com resultado.`;
+  const contagem = `Camadas com resultado: ${com} de ${camadas.length}.`;
   const pc = camadas.find((c) => c.camada === "br_populacao_pc");
   const item = pc?.resultados[0];
   const estado = pc ? estadoDoItem(pc, item) : null;

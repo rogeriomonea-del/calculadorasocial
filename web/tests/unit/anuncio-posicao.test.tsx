@@ -42,7 +42,7 @@ describe("AnuncioPosicao", () => {
     expect(regiao(container).textContent).toBe("");
     estado.posicao = { vazio: false, data: resposta(81.47), isPlaceholderData: false };
     act(() => rerender(<AnuncioPosicao />));
-    expect(regiao(container).textContent).toBe("Posição principal: P81,5 entre residentes no Brasil (2025). 1 de 2 camadas com resultado.");
+    expect(regiao(container).textContent).toBe("Posição principal: P81,5 entre residentes no Brasil (2025). Camadas com resultado: 1 de 2.");
   });
 
   it("não anuncia o dado anterior enquanto o novo carrega; anuncia quando o novo chega", () => {
