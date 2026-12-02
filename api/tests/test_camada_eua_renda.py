@@ -59,7 +59,20 @@ def test_ano_filtrado_usa_a_distribuicao_do_ano_com_o_mesmo_fator() -> None:
     assert item.conversoes == (ANUAL, DEFLACAO, PPC)
 
 
-def test_dolares_de_outro_ano_geram_aviso_sem_ajuste() -> None:
+def test_dolares_de_outro_ano_usam_o_fator_desse_ano_sem_aviso() -> None:
+    dados = _dados(base="constante_2024")
+    dados.ppcs[("BRA", 2024)] = 1.5
+    rc = CAMADA.calcular(Perfil(renda_familiar_mensal=1000.0), Filtros(), dados)
+    assert rc.avisos == ("conversão para US$ pela PPC de consumo privado",)
+    (item,) = rc.resultados
+    assert item.valor_usado == pytest.approx(12000.0 * 750.0 / 1000.0 / 1.5)
+    assert item.conversoes[-1] == (
+        "convertido em US$ pela PPC de consumo privado de 2024 (1,5000 R$ por US$ internacional)"
+    )
+
+
+def test_sem_fator_do_ano_base_usa_o_mais_proximo_com_aviso_sem_ajuste() -> None:
+    # dólares de 2024, mas só há PPC de 2025: o aviso existe porque o fator do ano-base falta
     rc = CAMADA.calcular(Perfil(renda_familiar_mensal=1000.0), Filtros(), _dados(base="constante_2024"))
     assert rc.avisos == (
         "conversão para US$ pela PPC de consumo privado",
@@ -67,6 +80,15 @@ def test_dolares_de_outro_ano_geram_aviso_sem_ajuste() -> None:
         "sem ajuste pela inflação americana",
     )
     assert rc.resultados[0].valor_usado == pytest.approx(4800.0)
+
+
+def test_fator_mais_recente_que_o_ano_base_nao_e_usado() -> None:
+    dados = _dados()
+    dados.ppcs[("BRA", 2026)] = 3.0
+    dados.ipca_anual[2026] = 900.0
+    rc = CAMADA.calcular(Perfil(renda_familiar_mensal=1000.0), Filtros(), dados)
+    assert rc.avisos == ("conversão para US$ pela PPC de consumo privado",)
+    assert rc.resultados[0].conversoes == (ANUAL, DEFLACAO, PPC)
 
 
 def test_sem_distribuicao() -> None:

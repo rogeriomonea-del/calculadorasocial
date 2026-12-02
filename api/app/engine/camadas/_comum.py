@@ -61,30 +61,46 @@ def para_dezembro(valor: float, ano: int, filtros: Filtros, dados: Dados) -> tup
     return _deflacionar(valor, destino, _mes(ano, 12), filtros, dados)
 
 
-_ANOS_PPC = 10  # até quantos anos para trás procurar a PPC de consumo privado
+_ANOS_FATOR = 10  # até quantos anos para trás procurar um fator de conversão quando o do ano-base falta
 
 
-def para_dolar(valor: float, filtros: Filtros, dados: Dados) -> tuple[float, int, tuple[str, ...]]:
-    """R$ da data de referência → US$ do ano do fator: deflaciona para a média do ano mais recente com PPC de
-    consumo privado e IPCA médio e divide pela PPC ou pela PTAX média desse mesmo ano."""
+def ano_base(d: Distribuicao) -> int | None:
+    """Ano citado na base de preço (precos_medios_2025, corrente_2024, constante_2025_C-CPI-U, PPP_2021)."""
+    ano = re.search(r"\d{4}", d.base_preco)
+    return None if ano is None else int(ano.group())
+
+
+def para_dolar(
+    valor: float, d: Distribuicao, filtros: Filtros, dados: Dados
+) -> tuple[float, int, tuple[str, ...]]:
+    """R$ da data de referência → US$ do ano dos dólares da distribuição: deflaciona para a média desse ano
+    e divide pela PPC de consumo privado ou pela PTAX média dele. Sem o fator (ou o IPCA médio) desse ano,
+    usa o ano mais próximo que tenha os dois (no empate, o anterior) e aviso_base_dolar() avisa."""
+    ppc = filtros.conversao_eua == "ppc"
+
+    def fator(ano: int) -> float | None:
+        if dados.indice_ipca_anual(ano) is None:
+            return None
+        return dados.ppc("BRA", ano) if ppc else dados.cambio_anual(ano)
+
     inicio = dados.ipca_mais_recente()[0]
-    for ano in range(inicio, inicio - _ANOS_PPC, -1):
-        ppc = dados.ppc("BRA", ano)
-        if ppc is not None and dados.indice_ipca_anual(ano) is not None:
+    candidatos = list(range(inicio, inicio - _ANOS_FATOR, -1))  # sem ano na base: o mais recente
+    base = ano_base(d)
+    if base is not None:
+        candidatos = sorted({base, *candidatos}, key=lambda a: (abs(a - base), a))
+    for ano in candidatos:
+        taxa = fator(ano)
+        if taxa is not None:
             break
     else:
-        raise Indisponivel(f"PPC de consumo privado indisponível nos últimos {_ANOS_PPC} anos")
+        nome = "PPC de consumo privado" if ppc else "câmbio médio"
+        raise Indisponivel(f"{nome} indisponível nos últimos {_ANOS_FATOR} anos")
     deflacionado, frase = para_media_anual(valor, ano, filtros, dados)
-    if filtros.conversao_eua == "ppc":
-        fator = ppc
-        moeda = f"pela PPC de consumo privado de {ano} ({_fator(fator)} R$ por US$ internacional)"
+    if ppc:
+        moeda = f"pela PPC de consumo privado de {ano} ({_fator(taxa)} R$ por US$ internacional)"
     else:
-        cambio = dados.cambio_anual(ano)
-        if cambio is None:
-            raise Indisponivel(f"câmbio médio de {ano} indisponível")
-        fator = cambio
-        moeda = f"pela PTAX média de {ano} ({_fator(fator)} R$ por US$)"
-    return converter_moeda(deflacionado, fator), ano, (frase, f"convertido em US$ {moeda}")
+        moeda = f"pela PTAX média de {ano} ({_fator(taxa)} R$ por US$)"
+    return converter_moeda(deflacionado, taxa), ano, (frase, f"convertido em US$ {moeda}")
 
 
 def aviso_modo(filtros: Filtros) -> str:
@@ -95,8 +111,7 @@ def aviso_modo(filtros: Filtros) -> str:
 
 def aviso_base_dolar(d: Distribuicao, ano: int) -> tuple[str, ...]:
     """Aviso se os dólares da distribuição não são do ano do fator (não há inflação americana nos dados)."""
-    base = re.search(r"\d{4}", d.base_preco)
-    if base is not None and int(base.group()) == ano:
+    if ano_base(d) == ano:
         return ()
     return (
         f"valores convertidos em US$ de {ano} e comparados a uma distribuição em {d.base_preco}, "

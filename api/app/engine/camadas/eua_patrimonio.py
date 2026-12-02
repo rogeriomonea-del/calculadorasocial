@@ -32,7 +32,7 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
     liquido = perfil.bens - (perfil.dividas or 0.0)
     try:
         d = buscar(dados, DS, filtros, recorte_geo=EUA)
-        dolares, ano, conversoes = para_dolar(liquido, filtros, dados)
+        dolares, ano, conversoes = para_dolar(liquido, d, filtros, dados)
     except Indisponivel as e:
         return concluir(CAMADA, (indisponivel(TODAS, e.motivo),))
     conversoes = ("patrimônio líquido = bens menos dívidas", *conversoes)
@@ -63,7 +63,7 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
 def _divida(perfil: Perfil, filtros: Filtros, dados: Dados, d: Distribuicao) -> ItemResultado:
     if perfil.dividas is None:
         return indisponivel(DIVIDAS, "preencha dívidas para ver isto")
-    dolares, _, conversoes = para_dolar(perfil.dividas, filtros, dados)
+    dolares, _, conversoes = para_dolar(perfil.dividas, d, filtros, dados)
     return ItemResultado(
         rotulo=DIVIDAS,
         valor_usado=dolares,

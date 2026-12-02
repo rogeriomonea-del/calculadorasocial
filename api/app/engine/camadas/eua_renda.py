@@ -22,7 +22,7 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
     assert perfil.renda_familiar_mensal is not None
     try:
         d = buscar(dados, DS, filtros, recorte_geo=EUA)
-        dolares, ano, conversoes = para_dolar(perfil.renda_familiar_mensal * 12, filtros, dados)
+        dolares, ano, conversoes = para_dolar(perfil.renda_familiar_mensal * 12, d, filtros, dados)
     except Indisponivel as e:
         return concluir(CAMADA, (indisponivel(EUA, e.motivo),))
     item = montar(EUA, dolares, d, ("renda mensal multiplicada por 12", *conversoes))
