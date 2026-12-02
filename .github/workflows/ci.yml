@@ -87,3 +87,12 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker-compose.yml válido
+        run: docker compose config -q
+      - name: Imagens da API e da web (sem push)
+        run: docker compose build

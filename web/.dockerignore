@@ -1,0 +1,13 @@
+Dockerfile
+.dockerignore
+node_modules
+.next
+out
+coverage
+tests
+test-results
+playwright-report
+.scratch
+.env*
+*.tsbuildinfo
+next-env.d.ts
