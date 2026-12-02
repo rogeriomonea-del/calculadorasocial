@@ -2,7 +2,8 @@
 
 /**
  * Hooks TanStack Query sobre a API. Regras:
- * - valores do perfil só no corpo de POST; a chave de cache leva um hash do corpo, não os valores;
+ * - valores do perfil só no corpo de POST, e também o recorte que pode vir dele (UF, sexo, faixa etária):
+ *   `levaRecorte`; a chave de cache leva um hash do corpo, não os valores;
  * - erro sempre ErroApi (formato único); sem nova tentativa automática: quem mostra o erro oferece
  *   "tentar de novo" (`refetch`);
  * - uma consulta por camada: a falha de uma não derruba as outras.
@@ -92,15 +93,33 @@ export function useSeriesDoUsuario(
   }) as UseQueryResult<S["SerieUsuario"], ErroApi>[];
 }
 
+/** Parâmetros que podem vir do perfil (UF, sexo, faixa etária): com algum deles, o pedido vai no corpo de um POST. */
+const RECORTE_DO_PERFIL = ["uf", "sexo", "faixa_etaria"] as const;
+
+/** Se o pedido leva recorte que pode vir do perfil: então não vai na query string (logs e proxies a gravam). */
+export function levaRecorte(params: object): boolean {
+  return RECORTE_DO_PERFIL.some((k) => (params as Record<string, unknown>)[k] != null);
+}
+
+/** Chave e função de uma distribuição: GET com cache HTTP sem recorte; POST (corpo) com recorte, chave só com o hash. */
+function consultaDistribuicao(camada: IdCamada, params: ParamsDistribuicao) {
+  const noCorpo = levaRecorte(params);
+  return {
+    queryKey: noCorpo ? ["distribuicoes-corpo", camada, chaveDoCorpo(params)] : ["distribuicoes", camada, params],
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      noCorpo
+        ? chamar(api.POST("/api/v1/distribuicoes/{camada}", { params: { path: { camada } }, body: params as S["ParametrosDistribuicao"], signal }))
+        : chamar(api.GET("/api/v1/distribuicoes/{camada}", { params: { path: { camada }, query: params }, signal })),
+  };
+}
+
 export function useDistribuicao(
   camada: IdCamada,
   params: ParamsDistribuicao = {},
   opcoes: { enabled?: boolean } = {},
 ): UseQueryResult<S["Distribuicoes"], ErroApi> {
   return useQuery({
-    queryKey: ["distribuicoes", camada, params],
-    queryFn: ({ signal }) =>
-      chamar(api.GET("/api/v1/distribuicoes/{camada}", { params: { path: { camada }, query: params }, signal })),
+    ...consultaDistribuicao(camada, params),
     enabled: opcoes.enabled ?? true,
     ...SEM_RETRY,
   });
@@ -110,9 +129,7 @@ export function useDistribuicao(
 export function useDistribuicoes(camada: IdCamada, lista: readonly ParamsDistribuicao[]): UseQueryResult<S["Distribuicoes"], ErroApi>[] {
   return useQueries({
     queries: lista.map((params) => ({
-      queryKey: ["distribuicoes", camada, params],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        chamar(api.GET("/api/v1/distribuicoes/{camada}", { params: { path: { camada }, query: params }, signal })),
+      ...consultaDistribuicao(camada, params),
       ...SEM_RETRY,
     })),
   }) as UseQueryResult<S["Distribuicoes"], ErroApi>[];
@@ -138,10 +155,13 @@ export function useReferencias(
   params: ParamsReferencias = {},
   opcoes: { enabled?: boolean } = {},
 ): UseQueryResult<S["Referencias"], ErroApi> {
+  const noCorpo = levaRecorte(params);
   return useQuery({
-    queryKey: ["referencias", camada, params],
+    queryKey: noCorpo ? ["referencias-corpo", camada, chaveDoCorpo(params)] : ["referencias", camada, params],
     queryFn: ({ signal }) =>
-      chamar(api.GET("/api/v1/referencias/{camada}", { params: { path: { camada }, query: params }, signal })),
+      noCorpo
+        ? chamar(api.POST("/api/v1/referencias/{camada}", { params: { path: { camada } }, body: params as S["ParametrosReferencias"], signal }))
+        : chamar(api.GET("/api/v1/referencias/{camada}", { params: { path: { camada }, query: params }, signal })),
     enabled: opcoes.enabled ?? true,
     ...SEM_RETRY,
   });

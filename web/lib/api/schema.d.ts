@@ -105,7 +105,12 @@ export interface paths {
          */
         get: operations["distribuicoes_api_v1_distribuicoes__camada__get"];
         put?: never;
-        post?: never;
+        /**
+         * Distribuicoes Do Perfil
+         * @description O mesmo que o GET, com os parâmetros no corpo: para o recorte que vem do perfil (UF, sexo, faixa
+         *     etária), que não deve ir na query (logs de acesso e proxies a gravam). Sem cache HTTP.
+         */
+        post: operations["distribuicoes_do_perfil_api_v1_distribuicoes__camada__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -194,7 +199,12 @@ export interface paths {
          */
         get: operations["referencias_api_v1_referencias__camada__get"];
         put?: never;
-        post?: never;
+        /**
+         * Referencias Do Perfil
+         * @description O mesmo que o GET, com os parâmetros no corpo: para a UF e o sexo que vêm do perfil, que não devem
+         *     ir na query (logs de acesso e proxies a gravam). Sem cache HTTP.
+         */
+        post: operations["referencias_do_perfil_api_v1_referencias__camada__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -696,6 +706,73 @@ export interface components {
             itens: components["schemas"]["ItemMapaUsuario"][];
             /** Avisos */
             avisos: string[];
+        };
+        /** ParametrosDistribuicao */
+        ParametrosDistribuicao: {
+            /**
+             * Ano
+             * @description ano das séries; null = mais recente de cada uma
+             */
+            ano?: number | null;
+            /**
+             * Uf
+             * @description sigla da UF (séries brasileiras por UF)
+             */
+            uf?: string | null;
+            /**
+             * Sexo
+             * @description br_condicional
+             */
+            sexo?: ("masculino" | "feminino" | "total") | null;
+            /**
+             * Faixa Etaria
+             * @description br_condicional (PNADC) ou eua_patrimonio (SCF), ex. 35-44
+             */
+            faixa_etaria?: string | null;
+            /**
+             * Conceito
+             * @description conceito da RFB em br_irpf (padrão RB4)
+             */
+            conceito?: ("RTB" | "RB1" | "RB2" | "RB3" | "RB4" | "RB5" | "RB6" | "RB7" | "RB8" | "RB9" | "RB10") | null;
+            /**
+             * Pais
+             * @description mundo_bem_estar: só a curva nacional deste país (padrão: as duas)
+             */
+            pais?: ("BRA" | "USA") | null;
+            /**
+             * Moeda
+             * @description converte os limiares para R$ ou US$ (camadas em R$ ou US$); null = moeda da fonte
+             */
+            moeda?: ("brl" | "usd") | null;
+            /**
+             * Conversao
+             * @description fator da conversão de moeda: PPC de consumo privado (padrão) ou PTAX média
+             */
+            conversao?: ("ppc" | "cambio") | null;
+            /**
+             * Pontos
+             * @description máximo de pontos por série
+             * @default 200
+             */
+            pontos: number;
+        };
+        /** ParametrosReferencias */
+        ParametrosReferencias: {
+            /**
+             * Ano
+             * @description ano da fonte; null = mais recente
+             */
+            ano?: number | null;
+            /**
+             * Uf
+             * @description benchmarks: acrescenta as séries da UF às do Brasil
+             */
+            uf?: string | null;
+            /**
+             * Sexo
+             * @description benchmarks: só as séries deste sexo (padrão: as duas; a RFB não publica ambos os sexos por faixa etária)
+             */
+            sexo?: ("masculino" | "feminino") | null;
         };
         /** Participacoes */
         Participacoes: {
@@ -1628,6 +1705,88 @@ export interface operations {
             };
         };
     };
+    distribuicoes_do_perfil_api_v1_distribuicoes__camada__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                camada: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParametrosDistribuicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Distribuicoes"];
+                };
+            };
+            /** @description camada inexistente ou combinação sem dados */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description corpo da requisição acima de 16 KiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     concentracao_api_v1_concentracao__camada__get: {
         parameters: {
             query?: {
@@ -2045,6 +2204,88 @@ export interface operations {
             };
             /** @description camada inexistente ou sem referências no ano */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    referencias_do_perfil_api_v1_referencias__camada__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                camada: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParametrosReferencias"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Referencias"];
+                };
+            };
+            /** @description camada inexistente ou sem referências no ano */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description corpo da requisição acima de 16 KiB */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
