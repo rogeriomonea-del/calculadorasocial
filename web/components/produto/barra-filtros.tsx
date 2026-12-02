@@ -14,6 +14,8 @@ import { useMetadados } from "@/lib/api/hooks";
 import { UFS_POR_NOME } from "@/lib/data/ufs";
 import {
   CONCEITOS_IR,
+  FAIXAS_PNADC,
+  FAIXAS_SCF,
   FILTROS_PADRAO,
   MAX_UFS_COMPARADAS,
   OPCOES_URL,
@@ -23,14 +25,12 @@ import {
   type ModoExibicao,
   type MoedaFiltro,
   type Recorte,
+  rotuloFaixa,
   type UnidadeRenda,
 } from "@/lib/state/filtros";
 import { usePerfil } from "@/lib/state/perfil-contexto";
 import { CONSULTA_DESKTOP, useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
-
-/** Faixas etárias da PNADC, como a API as nomeia (`faixa_pnadc` em api/app/engine/camadas/_comum.py). */
-const FAIXAS_PNADC = ["14-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
 
 const ROTULOS: Record<FiltroDaBarra, string> = {
   ano: "Ano",
@@ -60,9 +60,10 @@ function Rotulo({ id, children }: { id: string; children: React.ReactNode }) {
 function useAnosDaAba(aba: Aba) {
   const meta = useMetadados("camadas");
   const anos = React.useMemo(() => {
-    const todos = (meta.data ?? []).filter((c) => (aba.camadas as readonly string[]).includes(c.id)).flatMap((c) => c.anos);
+    const camadas: readonly string[] = aba.anosDe ?? aba.camadas;
+    const todos = (meta.data ?? []).filter((c) => camadas.includes(c.id)).flatMap((c) => c.anos);
     return [...new Set(todos)].sort((a, b) => b - a);
-  }, [meta.data, aba.camadas]);
+  }, [meta.data, aba.camadas, aba.anosDe]);
   return { anos, carregando: meta.isPending, erro: meta.isError };
 }
 
@@ -182,9 +183,9 @@ function ControleFiltro({
           className={cn(SELECT, empilhado && "w-full")}
         >
           <option value="">A da sua idade</option>
-          {FAIXAS_PNADC.map((f) => (
+          {(aba.slug === "patrimonio" ? FAIXAS_SCF : FAIXAS_PNADC).map((f) => (
             <option key={f} value={f}>
-              {f} anos
+              {rotuloFaixa(f)}
             </option>
           ))}
         </select>
@@ -255,9 +256,11 @@ function ControleFiltro({
       break;
   }
 
+  // Na aba Patrimônio a faixa etária é a do SCF (EUA): idade de quem chefia a família.
+  const rotulo = filtro === "faixa" && aba.slug === "patrimonio" ? "Faixa etária (EUA)" : ROTULOS[filtro];
   return (
     <div className="grid min-w-0 content-start gap-1">
-      <Rotulo id={id}>{ROTULOS[filtro]}</Rotulo>
+      <Rotulo id={id}>{rotulo}</Rotulo>
       {controle}
     </div>
   );

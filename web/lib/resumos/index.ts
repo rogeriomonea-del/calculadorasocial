@@ -323,7 +323,7 @@ export function fraseFalta(camada: CamadaResultado, item: Item, serie: SerieDist
 export type CamadaComResultados = CamadaResultado & { resultados: Item[] };
 
 /** O item tem posição (percentil, faixa ou cauda), e não só um valor de referência. */
-function temPosicao(item: Item): boolean {
+function temPosicao(item: Pick<Item, "resultado">): boolean {
   const r = item.resultado;
   return r.disponivel && (r.percentil !== null || r.cauda_aberta || r.cauda_inferior);
 }
@@ -448,4 +448,149 @@ export function faixasDeAnos(anos: readonly number[]): string {
     }
   }
   return partes.join(", ");
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Aba Por UF                                                                                  */
+/* ------------------------------------------------------------------------------------------ */
+
+const MEDIDAS_MAPA: Record<string, { medida: string; periodo: string }> = {
+  br_populacao_pc: { medida: "renda domiciliar per capita", periodo: "por mês por pessoa" },
+  br_populacao_pessoal: { medida: "renda pessoal", periodo: "por mês" },
+  br_irpf: { medida: "renda dos declarantes de IRPF", periodo: "por ano" },
+};
+
+/** O que o resumo do mapa usa de `GET /mapa`. */
+export interface MapaValores {
+  camada: string;
+  rotulo_metrica: string;
+  ano: number;
+  moeda: string;
+  itens: { sigla: string | null; nome: string | null; valor: number | null; disponivel: boolean }[];
+}
+
+/**
+ * "O P50 da renda domiciliar per capita vai de R$ 842 (Acre) a R$ 2.512 (Distrito Federal) por mês
+ * por pessoa entre as 27 UFs (2025)." e, com uma UF, a posição dela no ranking. Só ordena valores da API.
+ */
+export function resumoMapaUf(mapa: MapaValores, sigla: string | null): Frase[] {
+  const m = MEDIDAS_MAPA[mapa.camada] ?? { medida: mapa.camada, periodo: "" };
+  const periodo = m.periodo ? ` ${m.periodo}` : "";
+  const itens = mapa.itens
+    .filter((i): i is MapaValores["itens"][number] & { valor: number } => i.disponivel && i.valor !== null)
+    .sort((a, b) => b.valor - a.valor);
+  const maior = itens[0];
+  const menor = itens[itens.length - 1];
+  if (!maior || !menor || maior === menor) return [];
+  const nome = (i: MapaValores["itens"][number]) => i.nome ?? i.sigla ?? "";
+  const frases: Frase[] = [
+    {
+      tipo: "posicao",
+      texto:
+        `O ${mapa.rotulo_metrica} da ${m.medida} vai de ${formatarValor(menor.valor, mapa.moeda)} (${nome(menor)}) a ` +
+        `${formatarValor(maior.valor, mapa.moeda)} (${nome(maior)})${periodo} entre as ${itens.length} UFs com dado (${mapa.ano}).`,
+      avisos: [],
+    },
+  ];
+  const n = itens.findIndex((i) => i.sigla === sigla);
+  const daUf = itens[n];
+  if (daUf) {
+    frases.push({
+      tipo: "posicao",
+      texto: `Em ${nome(daUf)}, o ${mapa.rotulo_metrica} é ${formatarValor(daUf.valor, mapa.moeda)}${periodo}, o ${n + 1}º maior entre as ${itens.length} UFs (${mapa.ano}).`,
+      avisos: [],
+    });
+  }
+  return frases;
+}
+
+/** O que o resumo usa de `POST /mapa`: a posição do perfil em cada UF. */
+export interface MapaPosicoes {
+  universo: string;
+  ano: number | null;
+  avisos: string[];
+  itens: (Pick<Item, "rotulo" | "resultado"> & { nome: string | null })[];
+}
+
+/**
+ * "Com a mesma renda, a sua posição seria mais alta em Acre (P91,47) e mais baixa no Distrito
+ * Federal… (2025)." Os extremos vêm dos percentis da API, cada um na distribuição da sua UF.
+ */
+export function resumoPosicaoUfs(mapa: MapaPosicoes): Frase | null {
+  const com = mapa.itens
+    .filter((i) => temPosicao(i))
+    .map((i) => ({ i, p: i.resultado.faixa?.[0] ?? i.resultado.percentil ?? 0 }))
+    .sort((a, b) => b.p - a.p);
+  const alta = com[0];
+  const baixa = com[com.length - 1];
+  if (!alta || !baixa || alta === baixa) return null;
+  const nome = (x: typeof alta) => x.i.nome ?? x.i.rotulo;
+  return {
+    tipo: "posicao",
+    texto:
+      `Com a mesma renda, a sua posição seria mais alta em ${nome(alta)} (${rotuloPosicao(alta.i.resultado)}) e mais baixa em ` +
+      `${nome(baixa)} (${rotuloPosicao(baixa.i.resultado)}), sempre ${mapa.universo}${mapa.ano === null ? "" : ` (${mapa.ano})`}: ` +
+      `cada UF é comparada com a sua própria distribuição.`,
+    avisos: [...mapa.avisos],
+  };
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Aba Declarantes de IR                                                                       */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * A renda anual que a API comparou (a mensal × 12, deflacionada) e os limiares do topo publicados no
+ * conceito escolhido: "o limiar do P99 … é R$ 1.027.603 por ano; o do P99,99, o último publicado, …".
+ */
+export function resumoDeclarantes(camada: CamadaResultado, item: Item, conceito: string, serie?: SerieDistribuicao): Frase[] {
+  if (!camada.disponivel || !item.resultado.disponivel || item.valor_usado === null) return [];
+  const frases: Frase[] = [
+    {
+      tipo: "posicao",
+      texto:
+        `A Receita compara renda anual: no conceito ${conceito}, a sua renda entrou na comparação como ` +
+        `${formatarValor(item.valor_usado, item.moeda)} por ano (${item.rotulo}, ${item.ano})` +
+        (item.conversoes.length ? ` — ${item.conversoes.join("; ")}.` : "."),
+      avisos: [],
+    },
+  ];
+  const p99 = serie?.pontos.find((p) => p.percentil === 99);
+  const ultimo = serie?.pontos.find((p) => p.percentil === serie.ultimo_percentil);
+  if (serie && p99 && ultimo && ultimo !== p99) {
+    frases.push({
+      tipo: "posicao",
+      texto:
+        `No conceito ${conceito}, o limiar do P99 dos declarantes de IRPF (${serie.rotulo}, ${serie.ano}) é ${formatarValor(p99.valor, serie.moeda)} por ano; ` +
+        `o do ${formatarPercentil(ultimo.percentil)}, o último publicado, é ${formatarValor(ultimo.valor, serie.moeda)}.`,
+      avisos: [],
+    });
+  }
+  return frases;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Aba Patrimônio                                                                              */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * Os valores que a pessoa digitou, separados, e o líquido (bens menos dívidas). Nenhuma fonte
+ * brasileira da calculadora ordena dívidas nem patrimônio líquido: a frase diz isso.
+ */
+export function resumoPatrimonio(bens: number | null, dividas: number | null): Frase[] {
+  if (bens === null && dividas === null) return [];
+  const partes = [
+    bens === null ? null : `${formatarValor(bens, "BRL")} em bens`,
+    dividas === null ? null : `${formatarValor(dividas, "BRL")} em dívidas`,
+  ].filter((p): p is string => !!p);
+  const liquido = bens !== null && dividas !== null ? `: patrimônio líquido de ${formatarValor(bens - dividas, "BRL")}` : "";
+  return [
+    { tipo: "posicao", texto: `Você informou ${partes.join(" e ")}${liquido}, em valores de hoje.`, avisos: [] },
+    {
+      tipo: "indisponivel",
+      texto:
+        "No Brasil, a posição é só a dos bens e direitos declarados ao IRPF: nenhuma fonte desta calculadora ordena dívidas ou patrimônio líquido entre brasileiros.",
+      avisos: [],
+    },
+  ];
 }

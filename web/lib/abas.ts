@@ -28,6 +28,8 @@ export interface Aba {
   /** O que a aba vai mostrar, numa linha (usado no estado "em construção"). */
   resumo: string;
   camadas: readonly IdCamada[];
+  /** Camadas cujos anos o filtro "Ano" oferece (padrão: todas as da aba). */
+  anosDe?: readonly IdCamada[];
   filtros: readonly FiltroDaBarra[];
 }
 
@@ -70,6 +72,8 @@ export const ABAS: readonly Aba[] = [
     titulo: "Patrimônio",
     resumo: "Bens declarados ao IRPF (2021), patrimônio líquido e dívidas, e a comparação com os EUA por idade.",
     camadas: ["br_patrimonio_fiscal", "eua_patrimonio", "benchmarks"],
+    // o ano escolhido vale para os bens declarados no Brasil; o SCF e as referências têm ano próprio
+    anosDe: ["br_patrimonio_fiscal"],
     filtros: ["ano", "faixa", "escala", "modo"],
   },
   {

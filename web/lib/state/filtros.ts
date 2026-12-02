@@ -31,6 +31,31 @@ export type MoedaFiltro = (typeof MOEDAS)[number];
 export type Escala = (typeof ESCALAS)[number];
 export type ModoExibicao = (typeof MODOS)[number];
 
+/** Faixas etárias da PNADC, como a API as nomeia (`faixa_pnadc` em api/app/engine/camadas/_comum.py). */
+export const FAIXAS_PNADC = ["14-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
+/** Faixas etárias do SCF (idade de quem chefia a família), como a API as nomeia (`faixa_scf`). */
+export const FAIXAS_SCF = ["<35", "35-44", "45-54", "55-64", "65-74", "75+"] as const;
+export type FaixaScf = (typeof FAIXAS_SCF)[number];
+
+/** A faixa do SCF de uma idade, com os mesmos limites de `faixa_scf` da API. */
+export function faixaScfDaIdade(idade: number): FaixaScf {
+  const limites: [number, FaixaScf][] = [
+    [35, "<35"],
+    [45, "35-44"],
+    [55, "45-54"],
+    [65, "55-64"],
+    [75, "65-74"],
+  ];
+  return limites.find(([limite]) => idade < limite)?.[1] ?? "75+";
+}
+
+/** "<35" → "menos de 35 anos"; "75+" → "75 anos ou mais"; "35-44" → "35 a 44 anos". */
+export function rotuloFaixa(faixa: string): string {
+  if (faixa.startsWith("<")) return `menos de ${faixa.slice(1)} anos`;
+  if (faixa.endsWith("+")) return `${faixa.slice(0, -1)} anos ou mais`;
+  return `${faixa.replace("-", " a ")} anos`;
+}
+
 export const ANO_MIN = 1960;
 export const ANO_MAX = 2100;
 export const MAX_UFS_COMPARADAS = 3;

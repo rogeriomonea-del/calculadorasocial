@@ -180,6 +180,44 @@ export function rankingDoMapa(mapa: RespostaMapa, destaque?: string): ItemRankin
     .sort((a, b) => (b.valor ?? -Infinity) - (a.valor ?? -Infinity));
 }
 
+/**
+ * A posição do perfil em cada UF (POST /mapa) no formato do mapa coroplético: o valor de cada UF é o
+ * percentil que a API devolveu. Cauda aberta vira o último limiar publicado (o piso da faixa, com
+ * "acima do" no nome); resultado sem percentil (indisponível) fica sem dado, com o motivo da API.
+ */
+export function mapaDoUsuario(resp: Esquemas["MapaUsuario"]): RespostaMapa | undefined {
+  const fonte = resp.itens.find((i) => i.fonte)?.fonte;
+  if (!fonte || resp.ano === null) return undefined;
+  return {
+    camada: resp.camada,
+    nivel: resp.nivel,
+    metrica: "posicao",
+    rotulo_metrica: "Sua posição",
+    universo: resp.universo,
+    unidade: "percentil",
+    moeda: "percentil",
+    base_preco: "",
+    ano: resp.ano,
+    fonte,
+    avisos: resp.avisos,
+    itens: resp.itens.map((i) => {
+      const r = i.resultado;
+      const valor = !r.disponivel ? null : r.cauda_aberta ? (r.faixa?.[0] ?? null) : r.cauda_inferior ? (r.faixa?.[1] ?? null) : r.percentil;
+      const nome = i.nome ?? i.rotulo;
+      return {
+        codigo: i.codigo,
+        sigla: i.sigla,
+        nome: r.cauda_aberta ? `${nome} (acima do último limiar)` : r.cauda_inferior ? `${nome} (abaixo do primeiro limiar)` : nome,
+        tem_geometria: i.tem_geometria,
+        valor,
+        disponivel: valor !== null,
+        motivo: valor === null ? (r.motivo ?? "sem percentil") : null,
+        fonte: i.fonte,
+      };
+    }),
+  };
+}
+
 export interface ClassesSequenciais {
   /** Limites internos, crescentes: n−1 valores para n classes. */
   limites: number[];

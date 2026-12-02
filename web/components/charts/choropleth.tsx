@@ -41,6 +41,8 @@ export interface ChoroplethProps extends PropsMoldura {
   destaque?: string;
   /** Texto da legenda para o contorno do destaque. */
   rotuloDestaque?: string;
+  /** Formata o valor de cada região (padrão: moeda do mapa). Ex.: percentil, quando o mapa é a posição do perfil. */
+  formatar?: (valor: number) => string;
 }
 
 type EstadoMalha = "carregando" | "pronta" | "erro";
@@ -69,12 +71,14 @@ function GraficoMapa({
   destaque,
   corDe,
   rotulo,
+  formatar,
 }: {
   malha: NomeMalha;
   mapa: RespostaMapa;
   destaque?: string;
   corDe: (valor: number) => string;
   rotulo: string;
+  formatar: (valor: number) => string;
 }) {
   const cfg = MALHAS[malha];
   const opcao = React.useCallback(() => {
@@ -119,12 +123,12 @@ function GraficoMapa({
           tooltip: {
             formatter: (p: { name: string; value: number | null; data?: { nomeLegivel: string } }) =>
               tituloTooltip(p.data?.nomeLegivel ?? p.name) +
-              linhaTooltip(mapa.rotulo_metrica, typeof p.value === "number" && Number.isFinite(p.value) ? formatarValor(p.value, mapa.moeda) : "sem dado"),
+              linhaTooltip(mapa.rotulo_metrica, typeof p.value === "number" && Number.isFinite(p.value) ? formatar(p.value) : "sem dado"),
           },
         },
       ],
     };
-  }, [malha, cfg, mapa, destaque, corDe]);
+  }, [malha, cfg, mapa, destaque, corDe, formatar]);
   return (
     <EChart
       opcao={opcao}
@@ -134,9 +138,9 @@ function GraficoMapa({
   );
 }
 
-function tabelaMapa(mapa: RespostaMapa, destaque?: string): TabelaDados {
+function tabelaMapa(mapa: RespostaMapa, formatar: (v: number) => string, destaque?: string): TabelaDados {
   const itens = rankingDoMapa(mapa, destaque);
-  return tabelaRanking(itens, `${mapa.rotulo_metrica} (${mapa.unidade})`, (v) => formatarValor(v, mapa.moeda));
+  return tabelaRanking(itens, `${mapa.rotulo_metrica} (${mapa.unidade})`, formatar);
 }
 
 function Choropleth({
@@ -146,6 +150,7 @@ function Choropleth({
   rotuloDestaque,
   estado,
   comRanking,
+  formatar,
   ...moldura
 }: ChoroplethProps & { malha: NomeMalha; comRanking?: boolean }) {
   const [estadoMalha, tentarDeNovo] = useMalha(malha);
@@ -171,10 +176,11 @@ function Choropleth({
     () => (malha === "mundo" ? ranking.filter((i, n) => n < LIMITE_RANKING_MUNDO || i.destaque) : ranking),
     [malha, ranking],
   );
-  const fmtRanking = React.useCallback((v: number) => formatarValorCompacto(v, moeda), [moeda]);
+  const fmtRanking = React.useCallback((v: number) => (formatar ? formatar(v) : formatarValorCompacto(v, moeda)), [formatar, moeda]);
+  const fmt = React.useCallback((v: number) => (formatar ? formatar(v) : formatarValor(v, moeda)), [formatar, moeda]);
   const estadoFinal = estado ?? (mapa ? (disponiveis.length ? "pronto" : "vazio") : "carregando");
 
-  const rotulos = rotulosClasses(classes.limites, (v) => formatarValorCompacto(v, moeda));
+  const rotulos = rotulosClasses(classes.limites, fmtRanking);
   const semDado = (mapa?.itens.length ?? 0) - disponiveis.length;
   const legenda: ItemLegenda[] =
     modo === "mapa"
@@ -188,8 +194,8 @@ function Choropleth({
   const destaqueItem = ranking.find((i) => i.destaque);
   const descricao = mapa
     ? `Mapa coroplético de ${mapa.rotulo_metrica} em ${mapa.itens.length} regiões, ${mapa.ano}; ` +
-      `maior valor ${ranking[0]?.nome} (${ranking[0]?.valor != null ? formatarValor(ranking[0].valor, moeda) : "sem dado"})` +
-      (destaqueItem ? `; ${destaqueItem.nome}: ${destaqueItem.valor != null ? formatarValor(destaqueItem.valor, moeda) : "sem dado"}` : "") +
+      `maior valor ${ranking[0]?.nome} (${ranking[0]?.valor != null ? fmt(ranking[0].valor) : "sem dado"})` +
+      (destaqueItem ? `; ${destaqueItem.nome}: ${destaqueItem.valor != null ? fmt(destaqueItem.valor) : "sem dado"}` : "") +
       (semDado ? `; ${semDado} sem dado.` : ".")
     : "";
 
@@ -199,7 +205,7 @@ function Choropleth({
       estado={estadoFinal}
       forma={modo === "mapa" ? "mapa" : "barras-h"}
       altura={MALHAS[malha].alturaMax * 0.8}
-      dados={mapa ? tabelaMapa(mapa, destaque) : undefined}
+      dados={mapa ? tabelaMapa(mapa, fmt, destaque) : undefined}
       legenda={legenda}
       modo={
         comRanking
@@ -221,7 +227,7 @@ function Choropleth({
         <ErrorState titulo="Não foi possível carregar o mapa" descricao="A malha geográfica não chegou. Os dados continuam na tabela (Ver dados)." onTentarDeNovo={tentarDeNovo} />
       ) : null}
       {mapa && modo === "mapa" && estadoMalha === "pronta" ? (
-        <GraficoMapa malha={malha} mapa={mapa} destaque={destaque} corDe={corDe} rotulo={descricao} />
+        <GraficoMapa malha={malha} mapa={mapa} destaque={destaque} corDe={corDe} rotulo={descricao} formatar={fmt} />
       ) : null}
     </ChartFrame>
   );
