@@ -24,3 +24,13 @@ def renda_diaria_ppp(renda_mensal_pc_brl_2021: float, ppc_2021: float) -> float:
     if not ppc_2021 > 0:
         raise ValueError("a ppc deve ser positiva")
     return renda_mensal_pc_brl_2021 * 12 / 365 / ppc_2021
+
+
+def converter_limiares(
+    limiares: tuple[tuple[float, float], ...], taxa: float, *, para_dolar: bool
+) -> tuple[tuple[float, float], ...]:
+    """Limiares (percentil, valor) noutra moeda: taxa = R$ por US$; divide para dólar, multiplica para real.
+    O percentil não muda: a conversão por um fator único preserva a ordem."""
+    if not taxa > 0:
+        raise ValueError("a taxa de conversão deve ser positiva")
+    return tuple((p, v / taxa if para_dolar else v * taxa) for p, v in limiares)

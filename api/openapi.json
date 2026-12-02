@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Calculadora social",
-    "version": "4"
+    "version": "5"
   },
   "paths": {
     "/api/v1/saude": {
@@ -472,6 +472,50 @@
               "title": "Pais"
             },
             "description": "mundo_bem_estar: só a curva nacional deste país (padrão: as duas)"
+          },
+          {
+            "name": "moeda",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "brl",
+                    "usd"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "converte os limiares para R$ ou US$ (camadas em R$ ou US$); null = moeda da fonte",
+              "title": "Moeda"
+            },
+            "description": "converte os limiares para R$ ou US$ (camadas em R$ ou US$); null = moeda da fonte"
+          },
+          {
+            "name": "conversao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ppc",
+                    "cambio"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "fator da conversão de moeda: PPC de consumo privado (padrão) ou PTAX média",
+              "title": "Conversao"
+            },
+            "description": "fator da conversão de moeda: PPC de consumo privado (padrão) ou PTAX média"
           },
           {
             "name": "pontos",
@@ -3535,6 +3579,29 @@
             "type": "array",
             "title": "Avisos",
             "description": "ressalvas sobre a série"
+          },
+          "conversao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversao",
+            "description": "como os valores foram levados a outra moeda (fator e ano); null = moeda da fonte"
+          },
+          "fonte_conversao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fonte"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "tabela do fator de conversão (PPC ou PTAX)"
           }
         },
         "type": "object",

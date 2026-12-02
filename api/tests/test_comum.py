@@ -336,3 +336,27 @@ def test_montar_posiciona_sem_deflacionar() -> None:
         conversoes=("c1",),
     )
     assert item.resultado.percentil == 50.0
+
+
+def test_fator_de_moeda_usa_o_ano_base_e_cai_para_o_mais_proximo_sem_exigir_ipca() -> None:
+    from app.engine.camadas._comum import fator_de_moeda
+
+    dados = FakeDados(ppcs={("BRA", 2020): 2.0, ("BRA", 2023): 2.5}, cambios={2023: 5.0})
+    assert fator_de_moeda(2023, "ppc", dados)[:2] == (2023, 2.5)
+    assert fator_de_moeda(2022, "ppc", dados)[:2] == (2023, 2.5)  # 1 ano de distância
+    assert fator_de_moeda(2021, "ppc", dados)[:2] == (2020, 2.0)  # 2020 é o único a 1 ano
+    assert fator_de_moeda(2023, "cambio", dados)[:2] == (2023, 5.0)
+    _, _, frase = fator_de_moeda(2023, "ppc", dados)
+    assert "PPC de consumo privado de 2023" in frase and "2,5000" in frase
+    with pytest.raises(Indisponivel):
+        fator_de_moeda(1990, "cambio", FakeDados(cambios={}))
+
+
+def test_converter_limiares_divide_para_dolar_e_multiplica_para_real() -> None:
+    from app.engine.conversoes import converter_limiares
+
+    limiares = ((10.0, 100.0), (50.0, 250.0))
+    assert converter_limiares(limiares, 2.5, para_dolar=True) == ((10.0, 40.0), (50.0, 100.0))
+    assert converter_limiares(limiares, 2.0, para_dolar=False) == ((10.0, 200.0), (50.0, 500.0))
+    with pytest.raises(ValueError):
+        converter_limiares(limiares, 0.0, para_dolar=True)

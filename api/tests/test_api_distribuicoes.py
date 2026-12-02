@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.engine import registro
+from app.services.release import Release
 
 URL = "/api/v1/distribuicoes"
 MAXIMO_ABSOLUTO_RFB = 3727515670.25  # linha-máximo do RB4 2024 (centil_rfb_100/110/120)
@@ -192,3 +193,53 @@ def test_br_condicional_ambos_os_sexos_com_o_rotulo_da_posicao(cliente: TestClie
     sufixo = "35-44 anos, ambos os sexos, São Paulo"
     assert rotulos == [f"renda domiciliar per capita — {sufixo}", f"renda pessoal — {sufixo}"]
     assert corpo["series"][0]["universo"].startswith("entre pessoas de 35 a 44 anos")
+
+
+def _fatores(release: Release, tabela: str) -> dict[Any, float]:
+    import pyarrow.parquet as pq
+
+    linhas = pq.read_table(release.pasta / f"{tabela}.parquet").to_pylist()
+    if tabela == "ppc":
+        return {r["ano"]: r["fator_ppc"] for r in linhas if r["pais"] == "BRA"}
+    return {r["ano"]: r["brl_por_usd"] for r in linhas}
+
+
+def test_moeda_converte_os_limiares_brasileiros_para_dolar_pela_ppc(
+    cliente: TestClient, release: Release
+) -> None:
+    nativa = _ok(cliente, "br_populacao_pc", ano=2025)["series"][0]
+    convertida = _ok(cliente, "br_populacao_pc", ano=2025, moeda="usd")["series"][0]
+    ppc = _fatores(release, "ppc")[2025]
+    assert nativa["moeda"] == "BRL" and nativa["conversao"] is None and nativa["fonte_conversao"] is None
+    assert convertida["moeda"] == "USD"
+    for a, b in zip(nativa["pontos"], convertida["pontos"], strict=True):
+        assert b["percentil"] == a["percentil"]
+        assert b["valor"] == pytest.approx(a["valor"] / ppc, rel=1e-12)
+    assert "PPC de consumo privado de 2025" in convertida["conversao"]
+    assert convertida["fonte_conversao"]["dataset_id"] == "WB_WDI_PA_NUS_PRVT_PP"
+    assert convertida["ultimo_percentil"] == nativa["ultimo_percentil"]
+
+
+def test_moeda_converte_os_limiares_americanos_para_real_pelo_cambio(
+    cliente: TestClient, release: Release
+) -> None:
+    nativa = _ok(cliente, "eua_renda")["series"][0]
+    convertida = _ok(cliente, "eua_renda", moeda="brl", conversao="cambio")["series"][0]
+    cambio = _fatores(release, "cambio")[2025]
+    assert convertida["moeda"] == "BRL"
+    for a, b in zip(nativa["pontos"], convertida["pontos"], strict=True):
+        assert b["valor"] == pytest.approx(a["valor"] * cambio, rel=1e-12)
+    assert "PTAX média de 2025" in convertida["conversao"]
+    assert convertida["fonte_conversao"]["dataset_id"] == "BCB_SGS_3694"
+
+
+def test_moeda_igual_a_nativa_nao_converte(cliente: TestClient) -> None:
+    serie = _ok(cliente, "eua_patrimonio", moeda="usd")["series"][0]
+    assert serie["moeda"] == "USD" and serie["conversao"] is None
+
+
+def test_moeda_em_camada_sem_reais_nem_dolares_e_incompativel(cliente: TestClient) -> None:
+    corpo = _erro(cliente, "mundo_bem_estar", 422, "entrada_incompativel", moeda="brl")
+    assert {"campo": "query.moeda", "mensagem": "não se aplica a esta camada"} in corpo["detalhe"]["erros"]
+    corpo = _erro(cliente, "br_irpf", 422, "entrada_incompativel", conversao="cambio")
+    assert {"campo": "query.conversao", "mensagem": "só com moeda"} in corpo["detalhe"]["erros"]

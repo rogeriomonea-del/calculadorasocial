@@ -1176,6 +1176,13 @@ export interface components {
              * @description ressalvas sobre a série
              */
             avisos: string[];
+            /**
+             * Conversao
+             * @description como os valores foram levados a outra moeda (fator e ano); null = moeda da fonte
+             */
+            conversao?: string | null;
+            /** @description tabela do fator de conversão (PPC ou PTAX) */
+            fonte_conversao?: components["schemas"]["Fonte"] | null;
         };
         /** SerieIndisponivel */
         SerieIndisponivel: {
@@ -1548,6 +1555,10 @@ export interface operations {
                 conceito?: ("RTB" | "RB1" | "RB2" | "RB3" | "RB4" | "RB5" | "RB6" | "RB7" | "RB8" | "RB9" | "RB10") | null;
                 /** @description mundo_bem_estar: só a curva nacional deste país (padrão: as duas) */
                 pais?: ("BRA" | "USA") | null;
+                /** @description converte os limiares para R$ ou US$ (camadas em R$ ou US$); null = moeda da fonte */
+                moeda?: ("brl" | "usd") | null;
+                /** @description fator da conversão de moeda: PPC de consumo privado (padrão) ou PTAX média */
+                conversao?: ("ppc" | "cambio") | null;
                 /** @description máximo de pontos por série */
                 pontos?: number;
             };

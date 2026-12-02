@@ -26,6 +26,13 @@ class ParametrosDistribuicao(BaseModel):
     pais: Literal["BRA", "USA"] | None = Field(
         default=None, description="mundo_bem_estar: só a curva nacional deste país (padrão: as duas)"
     )
+    moeda: Literal["brl", "usd"] | None = Field(
+        default=None,
+        description="converte os limiares para R$ ou US$ (camadas em R$ ou US$); null = moeda da fonte",
+    )
+    conversao: Literal["ppc", "cambio"] | None = Field(
+        default=None, description="fator da conversão de moeda: PPC de consumo privado (padrão) ou PTAX média"
+    )
     pontos: int = Field(default=PONTOS_PADRAO, ge=5, le=1000, description="máximo de pontos por série")
 
     @field_validator("uf", mode="before")
@@ -53,6 +60,13 @@ class Serie(BaseModel):
     ultimo_percentil: float = Field(description="último limiar publicado; acima dele a cauda é aberta")
     anos_disponiveis: list[int]
     avisos: list[str] = Field(description="ressalvas sobre a série")
+    conversao: str | None = Field(
+        default=None,
+        description="como os valores foram levados a outra moeda (fator e ano); null = moeda da fonte",
+    )
+    fonte_conversao: Fonte | None = Field(
+        default=None, description="tabela do fator de conversão (PPC ou PTAX)"
+    )
 
 
 class SerieIndisponivel(BaseModel):

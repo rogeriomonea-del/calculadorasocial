@@ -4,10 +4,12 @@ O cache usa a versão do release na chave. As linhas-máximo da RFB nunca aparec
 Release só têm limiares.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
+from app.engine.camadas._comum import Indisponivel, ano_base, fator_de_moeda
 from app.engine.camadas.mundo_bem_estar import AVISO_RESOLUCAO
+from app.engine.conversoes import converter_limiares
 from app.engine.tipos import Distribuicao
 from app.erros import ErroAPI
 from app.schemas.comum import Fonte
@@ -27,6 +29,12 @@ PARAMETROS: dict[str, frozenset[str]] = {
     "mundo_bem_estar": frozenset({"pais"}),
 }
 OBRIGATORIOS: dict[str, tuple[str, ...]] = {"br_condicional": ("sexo", "faixa_etaria", "uf")}
+# camadas cujas séries estão em R$ ou US$ e aceitam moeda (o mundo está em US$ PPC 2021 por dia)
+for _c in ("br_condicional", "br_irpf", "br_patrimonio_fiscal", "br_populacao_pc", "br_populacao_pessoal",
+           "eua_patrimonio", "eua_renda"):  # fmt: skip
+    PARAMETROS[_c] = PARAMETROS[_c] | {"moeda", "conversao"}
+_MOEDAS = {"brl": "BRL", "usd": "USD"}
+_TABELA_FATOR = {"ppc": "WB_WDI_PA_NUS_PRVT_PP", "cambio": "BCB_SGS_3694"}
 
 _EUA = "Estados Unidos"
 _MUNDO = "WB_PIP_1000BIN_2021PPP"
@@ -42,6 +50,8 @@ class Consulta:
     faixa_etaria: str | None = None
     conceito: str | None = None
     pais: str | None = None
+    moeda: str | None = None
+    conversao: str | None = None
     pontos: int = 200
 
 
@@ -76,7 +86,7 @@ def _distribuicoes(release: Release, versao: str, camada: str, consulta: Consult
         if isinstance(alvo, SerieIndisponivel):
             indisponiveis.append(alvo)
             continue
-        serie = _serie(release, alvo, consulta.pontos)
+        serie = _serie(release, alvo, consulta.pontos, consulta.moeda, consulta.conversao or "ppc")
         if isinstance(serie, str):
             indisponiveis.append(SerieIndisponivel(rotulo=alvo.rotulo, motivo=serie))
         else:
@@ -170,7 +180,7 @@ def _alvos(release: Release, camada: str, c: Consulta) -> list[_Alvo | SerieIndi
     return []  # benchmarks: só valores de referência
 
 
-def _serie(release: Release, alvo: _Alvo, pontos: int) -> Serie | str:
+def _serie(release: Release, alvo: _Alvo, pontos: int, moeda: str | None, modo: str) -> Serie | str:
     avisos = []
     if alvo.celula is not None:
         chave = {"dataset_id": alvo.dataset_id, "faixa_idade": alvo.faixa_idade}
@@ -191,6 +201,24 @@ def _serie(release: Release, alvo: _Alvo, pontos: int) -> Serie | str:
     )
     if d is None:
         return "sem dados para este recorte" + (f" em {alvo.ano}" if alvo.ano is not None else "")
+    conversao, fonte_conversao = None, None
+    if moeda is not None and _MOEDAS[moeda] != d.moeda:
+        try:
+            ano_fator, taxa, frase = fator_de_moeda(ano_base(d), modo, release)
+        except Indisponivel as e:
+            return e.motivo
+        para_dolar = d.moeda == "BRL"
+        destino = "US$" if para_dolar else "R$"
+        conversao = f"convertido em {destino} {frase}, sem deflação"
+        if ano_fator != ano_base(d):
+            avisos.append(
+                f"fator de conversão de {ano_fator}, não do ano dos preços da série ({d.base_preco})"
+            )
+        tabela = release.fonte_auxiliar(_TABELA_FATOR[modo])
+        fonte_conversao = None if tabela is None else Fonte.model_validate(tabela)
+        d = replace(
+            d, limiares=converter_limiares(d.limiares, taxa, para_dolar=para_dolar), moeda=_MOEDAS[moeda]
+        )
     if alvo.dataset_id == _MUNDO:
         avisos.append(AVISO_RESOLUCAO)
         if release.projecao(_MUNDO, d.fonte.ano_ref):
@@ -207,6 +235,8 @@ def _serie(release: Release, alvo: _Alvo, pontos: int) -> Serie | str:
         ultimo_percentil=d.limiares[-1][0],
         anos_disponiveis=list(release.anos(alvo.dataset_id, recorte_geo=alvo.recorte_geo, pais=alvo.pais)),
         avisos=avisos,
+        conversao=conversao,
+        fonte_conversao=fonte_conversao,
     )
 
 

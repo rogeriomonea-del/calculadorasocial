@@ -112,6 +112,29 @@ def para_dolar(
     return converter_moeda(deflacionado, taxa), ano, (frase, f"convertido em US$ {moeda}")
 
 
+def fator_de_moeda(base: int | None, modo: str, dados: Dados) -> tuple[int, float, str]:
+    """(ano, R$ por US$, frase) para converter valores já em preços do ano `base`: a PPC de consumo privado
+    ou a PTAX média desse ano; sem ela, a do ano mais próximo (no empate, o anterior), até _ANOS_FATOR anos.
+    Sem deflação: os valores ficam nos preços do ano da fonte."""
+    ppc = modo == "ppc"
+    inicio = base if base is not None else dados.ipca_mais_recente()[0]
+    candidatos = sorted(
+        range(inicio - _ANOS_FATOR, inicio + _ANOS_FATOR + 1), key=lambda a: (abs(a - inicio), a)
+    )
+    for ano in candidatos:
+        taxa = dados.ppc("BRA", ano) if ppc else dados.cambio_anual(ano)
+        if taxa is not None:
+            break
+    else:
+        nome = "PPC de consumo privado" if ppc else "câmbio médio"
+        raise Indisponivel(f"{nome} indisponível a até {_ANOS_FATOR} anos de {inicio}")
+    if ppc:
+        frase = f"pela PPC de consumo privado de {ano} ({_fator(taxa)} R$ por US$ internacional)"
+    else:
+        frase = f"pela PTAX média de {ano} ({_fator(taxa)} R$ por US$)"
+    return ano, taxa, frase
+
+
 def aviso_modo(filtros: Filtros) -> str:
     if filtros.conversao_eua == "ppc":
         return "conversão para US$ pela PPC de consumo privado"
