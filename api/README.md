@@ -41,6 +41,9 @@ dele. Excedido, a resposta é `429 limite_de_requisicoes` com `Retry-After` em s
 |---|---|---|
 | POST | `/posicao` | posição do perfil em todas as camadas; camada sem dados volta `disponivel=false` com motivo |
 | GET | `/distribuicoes/{camada}` | séries (percentil, valor) da camada, subamostradas (`pontos`) |
+| POST | `/distribuicoes/{camada}` | o mesmo, com os parâmetros no corpo: para o recorte (UF, sexo, faixa etária) que vem do perfil |
+| GET | `/referencias/{camada}` | médias e medianas publicadas por faixa etária (nunca percentis) |
+| POST | `/referencias/{camada}` | o mesmo, com UF e sexo no corpo (quando vêm do perfil) |
 | GET | `/concentracao/{camada}` | Lorenz, top 1%, top 10%, metade inferior e Gini (fontes com somas por faixa) |
 | GET | `/mapa/{camada}` | uma métrica (`p50`, `media_bin_p50`…) em cada UF ou país |
 | POST | `/mapa/{camada}` | posição do perfil em cada UF (ou faixa em cada país) |

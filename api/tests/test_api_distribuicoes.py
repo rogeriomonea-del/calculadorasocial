@@ -243,3 +243,21 @@ def test_moeda_em_camada_sem_reais_nem_dolares_e_incompativel(cliente: TestClien
     assert {"campo": "query.moeda", "mensagem": "não se aplica a esta camada"} in corpo["detalhe"]["erros"]
     corpo = _erro(cliente, "br_irpf", 422, "entrada_incompativel", conversao="cambio")
     assert {"campo": "query.conversao", "mensagem": "só com moeda"} in corpo["detalhe"]["erros"]
+
+
+def test_post_com_o_recorte_no_corpo_responde_como_o_get_e_sem_cache(cliente: TestClient) -> None:
+    params = {"faixa_etaria": "35-44", "sexo": "masculino", "uf": "SP", "pontos": 50}
+    get = cliente.get("/api/v1/distribuicoes/br_condicional", params=params)
+    post = cliente.post("/api/v1/distribuicoes/br_condicional", json=params)
+    assert get.status_code == post.status_code == 200, post.text
+    assert post.json() == get.json()
+    assert post.headers["cache-control"] == "no-store"
+
+
+def test_post_recusa_parametro_incompativel_e_chave_desconhecida_no_corpo(cliente: TestClient) -> None:
+    r = cliente.post("/api/v1/distribuicoes/eua_renda", json={"uf": "SP"})
+    assert r.status_code == 422
+    assert r.json()["detalhe"]["erros"] == [{"campo": "corpo.uf", "mensagem": "não se aplica a esta camada"}]
+    r = cliente.post("/api/v1/distribuicoes/br_condicional", json={"sexo": "masculino", "renda": 1})
+    assert r.status_code == 422
+    assert r.json()["codigo"] == "entrada_invalida"

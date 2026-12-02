@@ -602,6 +602,115 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "distribuicoes"
+        ],
+        "summary": "Distribuicoes Do Perfil",
+        "description": "O mesmo que o GET, com os parâmetros no corpo: para o recorte que vem do perfil (UF, sexo, faixa\netária), que não deve ir na query (logs de acesso e proxies a gravam). Sem cache HTTP.",
+        "operationId": "distribuicoes_do_perfil_api_v1_distribuicoes__camada__post",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParametrosDistribuicao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Distribuicoes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente ou combinação sem dados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "corpo da requisição acima de 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/concentracao/{camada}": {
@@ -1347,6 +1456,115 @@
           },
           "404": {
             "description": "camada inexistente ou sem referências no ano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "referencias"
+        ],
+        "summary": "Referencias Do Perfil",
+        "description": "O mesmo que o GET, com os parâmetros no corpo: para a UF e o sexo que vêm do perfil, que não devem\nir na query (logs de acesso e proxies a gravam). Sem cache HTTP.",
+        "operationId": "referencias_do_perfil_api_v1_referencias__camada__post",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParametrosReferencias"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Referencias"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente ou sem referências no ano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "corpo da requisição acima de 16 KiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2617,6 +2835,199 @@
           "avisos"
         ],
         "title": "MapaUsuario"
+      },
+      "ParametrosDistribuicao": {
+        "properties": {
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1960.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "ano das séries; null = mais recente de cada uma"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([Rr][Oo]|[Aa][Cc]|[Aa][Mm]|[Rr][Rr]|[Pp][Aa]|[Aa][Pp]|[Tt][Oo]|[Mm][Aa]|[Pp][Ii]|[Cc][Ee]|[Rr][Nn]|[Pp][Bb]|[Pp][Ee]|[Aa][Ll]|[Ss][Ee]|[Bb][Aa]|[Mm][Gg]|[Ee][Ss]|[Rr][Jj]|[Ss][Pp]|[Pp][Rr]|[Ss][Cc]|[Rr][Ss]|[Mm][Ss]|[Mm][Tt]|[Gg][Oo]|[Dd][Ff])$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf",
+            "description": "sigla da UF (séries brasileiras por UF)"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculino",
+                  "feminino",
+                  "total"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "br_condicional"
+          },
+          "faixa_etaria": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faixa Etaria",
+            "description": "br_condicional (PNADC) ou eua_patrimonio (SCF), ex. 35-44"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "RTB",
+                  "RB1",
+                  "RB2",
+                  "RB3",
+                  "RB4",
+                  "RB5",
+                  "RB6",
+                  "RB7",
+                  "RB8",
+                  "RB9",
+                  "RB10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito",
+            "description": "conceito da RFB em br_irpf (padrão RB4)"
+          },
+          "pais": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BRA",
+                  "USA"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pais",
+            "description": "mundo_bem_estar: só a curva nacional deste país (padrão: as duas)"
+          },
+          "moeda": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "brl",
+                  "usd"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moeda",
+            "description": "converte os limiares para R$ ou US$ (camadas em R$ ou US$); null = moeda da fonte"
+          },
+          "conversao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ppc",
+                  "cambio"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversao",
+            "description": "fator da conversão de moeda: PPC de consumo privado (padrão) ou PTAX média"
+          },
+          "pontos": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 5.0,
+            "title": "Pontos",
+            "description": "máximo de pontos por série",
+            "default": 200
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ParametrosDistribuicao"
+      },
+      "ParametrosReferencias": {
+        "properties": {
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1960.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "ano da fonte; null = mais recente"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([Rr][Oo]|[Aa][Cc]|[Aa][Mm]|[Rr][Rr]|[Pp][Aa]|[Aa][Pp]|[Tt][Oo]|[Mm][Aa]|[Pp][Ii]|[Cc][Ee]|[Rr][Nn]|[Pp][Bb]|[Pp][Ee]|[Aa][Ll]|[Ss][Ee]|[Bb][Aa]|[Mm][Gg]|[Ee][Ss]|[Rr][Jj]|[Ss][Pp]|[Pp][Rr]|[Ss][Cc]|[Rr][Ss]|[Mm][Ss]|[Mm][Tt]|[Gg][Oo]|[Dd][Ff])$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf",
+            "description": "benchmarks: acrescenta as séries da UF às do Brasil"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculino",
+                  "feminino"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "benchmarks: só as séries deste sexo (padrão: as duas; a RFB não publica ambos os sexos por faixa etária)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ParametrosReferencias"
       },
       "Participacoes": {
         "properties": {

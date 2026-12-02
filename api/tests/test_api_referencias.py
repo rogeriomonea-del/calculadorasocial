@@ -127,3 +127,15 @@ def test_erros_no_formato_unico(cliente: TestClient) -> None:
     _erro(cliente, "benchmarks", 422, "entrada_invalida", uf="XX")
     _erro(cliente, "benchmarks", 422, "entrada_invalida", sexo="total")  # a RFB não publica por faixa
     _erro(cliente, "benchmarks", 404, "sem_dados", ano=2019)
+
+
+def test_post_com_uf_e_sexo_no_corpo_responde_como_o_get_e_sem_cache(cliente: TestClient) -> None:
+    params = {"uf": "SP", "sexo": "feminino"}
+    get = cliente.get(f"{URL}/benchmarks", params=params)
+    post = cliente.post(f"{URL}/benchmarks", json=params)
+    assert get.status_code == post.status_code == 200, post.text
+    assert post.json() == get.json()
+    assert post.headers["cache-control"] == "no-store"
+    r = cliente.post(f"{URL}/eua_patrimonio", json={"uf": "SP"})
+    assert r.status_code == 422
+    assert r.json()["detalhe"]["erros"] == [{"campo": "corpo.uf", "mensagem": "não se aplica a esta camada"}]
