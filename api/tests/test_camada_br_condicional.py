@@ -38,8 +38,8 @@ def _perfil(**kw: object) -> Perfil:
 
 def test_metadados() -> None:
     assert CAMADA.id == "br_condicional"
-    # idade e sexo podem vir do recorte dos filtros: a camada cobra cada um no item quando falta
-    assert CAMADA.entradas == ("uf",)
+    assert CAMADA.entradas == ("idade", "sexo", "uf")
+    assert CAMADA.recortaveis == ("idade", "sexo")  # o recorte dos filtros pode trazer faixa e sexo
     assert CAMADA.datasets == (RDPC, PESSOAL)
 
 

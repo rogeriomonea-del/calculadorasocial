@@ -213,3 +213,5 @@ class Camada:
     entradas: tuple[str, ...]  # campos do Perfil exigidos
     datasets: tuple[str, ...]
     calcular: Callable[[Perfil, Filtros, "Dados"], ResultadoCamada]
+    # entradas que filtros.recorte pode trazer no lugar do perfil: "idade" (pela faixa_etaria) e "sexo"
+    recortaveis: tuple[str, ...] = ()

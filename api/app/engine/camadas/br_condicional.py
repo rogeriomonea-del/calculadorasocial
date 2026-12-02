@@ -76,7 +76,8 @@ CAMADA = registrar(
         titulo="Renda entre pessoas da mesma idade, sexo e UF",
         universo="entre residentes da mesma faixa etária, sexo e UF",
         unidade="R$/mês por pessoa",
-        entradas=("uf",),  # idade e sexo: do perfil ou do recorte dos filtros, cobrados no item
+        entradas=("idade", "sexo", "uf"),
+        recortaveis=("idade", "sexo"),  # a faixa etária e o sexo podem vir de filtros.recorte
         datasets=(RDPC, PESSOAL),
         calcular=_calcular,
     )

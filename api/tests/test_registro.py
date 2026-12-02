@@ -1,5 +1,6 @@
 """Registro de camadas: registrar, camadas, calcular_todas (entradas ausentes e exceções)."""
 
+import dataclasses
 import logging
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from app.engine import registro
 from app.engine.dados import Dados
 from app.engine.registro import calcular_todas, camadas, registrar
-from app.engine.tipos import Camada, Filtros, Perfil, ResultadoCamada
+from app.engine.tipos import Camada, Filtros, Perfil, Recorte, ResultadoCamada
 from app.services.release import Release
 from tests.fakes import FakeDados
 
@@ -137,3 +138,17 @@ def test_perfil_completo_no_release_real(release: Release) -> None:
             assert item.fonte is not None
             assert item.fonte.url.startswith("https://")
             assert item.conversoes
+
+
+@pytest.mark.usefixtures("registro_vazio")
+def test_recorte_dispensa_idade_e_sexo_so_nas_camadas_que_o_aceitam() -> None:
+    aceita = dataclasses.replace(_camada("a", ("idade", "sexo", "uf")), recortaveis=("idade", "sexo"))
+    registrar(aceita)
+    registrar(_camada("b", ("idade", "sexo", "uf")))
+    perfil = Perfil(uf="BA")
+    a, b = calcular_todas(perfil, Filtros(recorte=Recorte(faixa_etaria="25-34", sexo="total")), FakeDados())
+    assert a.disponivel
+    assert b.motivo == "preencha idade e sexo para ver isto"
+    # só a faixa no recorte: o sexo continua exigido do perfil
+    (a, _) = calcular_todas(perfil, Filtros(recorte=Recorte(faixa_etaria="25-34")), FakeDados())
+    assert a.motivo == "preencha sexo para ver isto"

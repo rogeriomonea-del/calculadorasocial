@@ -37,6 +37,8 @@ def registrar(camada: Camada) -> Camada:
     desconhecidas = [e for e in camada.entradas if e not in _CAMPOS]
     if desconhecidas:
         raise ValueError(f"entrada desconhecida em {camada.id}: {', '.join(desconhecidas)}")
+    if not set(camada.recortaveis) <= {"idade", "sexo"} & set(camada.entradas):
+        raise ValueError(f"recortaveis de {camada.id} devem ser idade ou sexo entre as entradas")
     _REGISTRO[camada.id] = camada
     return camada
 
@@ -56,10 +58,20 @@ def _indisponivel(c: Camada, motivo: str) -> ResultadoCamada:
     return ResultadoCamada(c.id, c.titulo, c.universo, c.unidade, (), False, motivo, ())
 
 
+def _do_recorte(filtros: Filtros) -> set[str]:
+    """Entradas do perfil que o recorte dos filtros traz: idade (pela faixa etária) e sexo."""
+    r = filtros.recorte
+    if r is None:
+        return set()
+    return {e for e, v in (("idade", r.faixa_etaria), ("sexo", r.sexo)) if v is not None}
+
+
 def calcular_todas(perfil: Perfil, filtros: Filtros, dados: Dados) -> tuple[ResultadoCamada, ...]:
     resultados = []
+    do_recorte = _do_recorte(filtros)
     for c in camadas():
-        faltando = [e for e in c.entradas if getattr(perfil, e) is None]
+        dispensadas = do_recorte.intersection(c.recortaveis)
+        faltando = [e for e in c.entradas if getattr(perfil, e) is None and e not in dispensadas]
         if faltando:
             resultados.append(_indisponivel(c, f"preencha {campos_legiveis(faltando)} para ver isto"))
             continue
