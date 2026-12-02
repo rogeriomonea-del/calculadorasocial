@@ -35,6 +35,11 @@ export interface ResultCardProps {
   avisos?: React.ReactNode;
   /** Versão destacada (HeroCard): número maior e régua de posição. */
   destaque?: boolean;
+  /**
+   * O resultado mostrado é o anterior (placeholder) enquanto o novo pedido não volta: o cartão fica
+   * esmaecido e com aria-busy, para não passar por atual.
+   */
+  atualizando?: boolean;
   className?: string;
 }
 
@@ -114,14 +119,16 @@ function Regua({ estado }: { estado: EstadoResultado }) {
  * botão "Fonte". Cobre os estados normal, cauda aberta, faixa, indisponível, erro parcial e
  * carregando.
  */
-export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos, destaque = false, className }: ResultCardProps) {
+export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos, destaque = false, atualizando = false, className }: ResultCardProps) {
   const carregando = estado.tipo === "carregando";
   return (
     <article
-      aria-busy={carregando || undefined}
+      aria-busy={carregando || atualizando || undefined}
       aria-label={titulo}
+      data-atualizando={atualizando || undefined}
       className={cn(
-        "flex flex-col",
+        "flex flex-col motion-safe:transition-opacity",
+        atualizando && "opacity-60",
         // Só o resultado principal é um cartão; os demais são blocos abertos com filete no topo.
         destaque ? "rounded-xl border border-border bg-surface p-6 sm:p-8" : "rounded-none border-t border-border pt-5",
         className,

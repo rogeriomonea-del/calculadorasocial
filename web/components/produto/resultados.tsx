@@ -114,6 +114,7 @@ export function CartaoCamada({
   itemPrincipal,
   mostrarOutros = true,
   destaque = false,
+  atualizando = false,
   className,
 }: {
   camada: CamadaComResultados;
@@ -124,6 +125,8 @@ export function CartaoCamada({
   mostrarOutros?: boolean;
   /** O resultado principal da aba (HeroCard): o único cartão, com a régua de posição. */
   destaque?: boolean;
+  /** Resultado anterior à espera do novo pedido (ver ResultCard). */
+  atualizando?: boolean;
   className?: string;
 }) {
   const item = itemPrincipal ?? camada.resultados[0];
@@ -147,6 +150,7 @@ export function CartaoCamada({
       estado={estado}
       avisos={<Avisos avisos={[...camada.avisos, ...(item?.resultado.avisos ?? [])]} extra={avisoCauda(item)} />}
       destaque={destaque}
+      atualizando={atualizando}
       className={className}
     />
   );

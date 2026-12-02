@@ -75,7 +75,7 @@ export function AbaResumo() {
       <div className="grid gap-12">
         <div className="grid max-w-3xl gap-4">
           <AvisoModoAcima modo={modo} />
-          {pc ? <CartaoCamada camada={pc} modo={modo} fonteDe={fonteDe} titulo="Sua posição principal" destaque /> : null}
+          {pc ? <CartaoCamada camada={pc} modo={modo} fonteDe={fonteDe} titulo="Sua posição principal" destaque atualizando={posicao.isPlaceholderData} /> : null}
         </div>
         {modo === "cem" ? (
           <HundredPeople
@@ -100,7 +100,7 @@ export function AbaResumo() {
               c.camada === "benchmarks" ? (
                 <BlocoReferencia key={c.camada} camada={c} fonteDe={fonteDe} />
               ) : (
-                <CartaoCamada key={c.camada} camada={c} modo={modo} fonteDe={fonteDe} />
+                <CartaoCamada key={c.camada} camada={c} modo={modo} fonteDe={fonteDe} atualizando={posicao.isPlaceholderData} />
               ),
             )}
           </div>
