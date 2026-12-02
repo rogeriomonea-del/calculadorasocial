@@ -57,3 +57,33 @@ jobs:
           --ignore=tests/test_contrato.py
       - name: Teste de contrato (schemathesis, todas as checagens)
         run: uv run pytest -q tests/test_contrato.py
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - name: Tipos da API em dia com openapi.json
+        run: pnpm gen:api:check
+      - name: Lint
+        run: pnpm lint
+      - name: Tipos
+        run: pnpm typecheck
+      - name: Testes
+        run: pnpm test
+      - name: Build
+        run: pnpm build
