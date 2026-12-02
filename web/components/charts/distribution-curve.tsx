@@ -125,6 +125,8 @@ function opcaoCurva(
                 color: CORES.textoSecundario,
                 fontSize: TAMANHO.eixo,
                 formatter: compacto ? `sem dados\nacima de P${pTopo}` : `sem dados acima de P${pTopo}`,
+                backgroundColor: CORES.superficie,
+                padding: [2, 4],
                 lineHeight: 14,
               },
               data: [[{ xAxis: ultimo.valor, yAxis: 0 }, { xAxis: max, yAxis: 100 }]],

@@ -3,7 +3,7 @@
 import { useReducedMotion } from "framer-motion";
 import * as React from "react";
 
-import { echarts, garantirTema, type EChartsType } from "@/lib/charts/echarts";
+import type { EChartsType } from "@/lib/charts/echarts";
 import { CORES } from "@/lib/charts/theme";
 import { cn } from "@/lib/utils";
 
@@ -39,26 +39,34 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
   const reduzir = useReducedMotion() ?? false;
   const [largura, setLargura] = React.useState(0);
   const registrar = useRegistrarExportacao();
+  const [pronto, setPronto] = React.useState(false);
 
   React.useEffect(() => {
     const el = elemento.current;
     if (!el) return;
-    const inst = echarts.init(el, garantirTema(), { renderer: "canvas" });
-    instancia.current = inst;
+    let vivo = true;
+    let desregistrar: (() => void) | undefined;
     setLargura(el.clientWidth);
     const observador = new ResizeObserver(() => {
       setLargura(el.clientWidth);
-      inst.resize();
+      instancia.current?.resize();
     });
     observador.observe(el);
-    const desregistrar = registrar?.(() =>
-      inst.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: CORES.superficie }),
-    );
+    // O ECharts chega num chunk próprio: a página pinta (moldura, legenda, tabela) sem esperar por ele.
+    void import("@/lib/charts/echarts").then(({ echarts, garantirTema }) => {
+      if (!vivo) return;
+      const inst = echarts.init(el, garantirTema(), { renderer: "canvas" });
+      instancia.current = inst;
+      desregistrar = registrar?.(() => inst.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: CORES.superficie }));
+      setPronto(true);
+    });
     return () => {
+      vivo = false;
       desregistrar?.();
       observador.disconnect();
-      inst.dispose();
+      instancia.current?.dispose();
       instancia.current = null;
+      setPronto(false);
     };
   }, [registrar]);
 
@@ -67,14 +75,14 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
 
   React.useEffect(() => {
     const inst = instancia.current;
-    if (!inst || largura === 0) return;
+    if (!pronto || !inst || largura === 0) return;
     const base = opcao(ctx) as Record<string, unknown>;
     inst.setOption(
       { animationDuration: 400, animationEasing: "cubicOut", ...base, animation: !reduzir && base.animation !== false },
       { notMerge: true },
     );
     inst.resize();
-  }, [opcao, ctx, reduzir, largura, alturaPx]);
+  }, [opcao, ctx, reduzir, largura, alturaPx, pronto]);
 
   return (
     <div

@@ -181,3 +181,12 @@ describe("formatação dos eixos", () => {
     expect(limiteEixo(pontos, { valor: 71051, percentil: null }, "log")).toBe(100000);
   });
 });
+
+describe("escala redonda", () => {
+  it("teto e intervalo legíveis", async () => {
+    const { escalaRedonda } = await import("@/lib/charts/dados");
+    expect(escalaRedonda(5.15)).toEqual({ max: 6, intervalo: 2 });
+    expect(escalaRedonda(19017)).toEqual({ max: 20000, intervalo: 5000 });
+    expect(escalaRedonda(0.9)).toEqual({ max: 1, intervalo: 0.2 });
+  });
+});

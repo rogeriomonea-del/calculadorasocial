@@ -35,11 +35,30 @@ export function formatarValorCompacto(valor: number, moeda: MoedaApi): string {
   return formatarMoedaCompacta(valor, codigo(moeda));
 }
 
-/** Menor número "redondo" (1, 2, 2,5, 5 × 10^k) maior ou igual ao valor: teto legível de eixo. */
-export function tetoRedondo(valor: number): number {
-  if (valor <= 0) return 1;
+/** Mantissas de teto de eixo e em quantas partes cada uma se divide em passos redondos. */
+const MANTISSAS: readonly [number, number][] = [
+  [1, 5],
+  [1.5, 3],
+  [2, 4],
+  [2.5, 5],
+  [3, 3],
+  [4, 4],
+  [5, 5],
+  [6, 3],
+  [8, 4],
+  [10, 5],
+];
+
+/** Escala de eixo legível: o menor teto "redondo" ≥ valor e um intervalo que o divide sem sobra. */
+export function escalaRedonda(valor: number): { max: number; intervalo: number } {
+  if (valor <= 0) return { max: 1, intervalo: 0.2 };
   const ordem = 10 ** Math.floor(Math.log10(valor));
-  return ([1, 2, 2.5, 5, 10].find((m) => m * ordem >= valor * (1 - 1e-12)) ?? 10) * ordem;
+  const [m, partes] = MANTISSAS.find(([m]) => m * ordem >= valor * (1 - 1e-12)) ?? [10, 5];
+  return { max: m * ordem, intervalo: (m * ordem) / partes };
+}
+
+export function tetoRedondo(valor: number): number {
+  return escalaRedonda(valor).max;
 }
 
 /** Percentil com uma casa: 78,73 → "P78,7". */

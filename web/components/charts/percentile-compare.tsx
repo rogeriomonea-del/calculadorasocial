@@ -15,7 +15,7 @@ export interface PercentileCompareProps extends PropsMoldura {
 }
 
 /** Coluna do valor com largura fixa: todos os trilhos começam e terminam no mesmo x. */
-const COLUNAS = "grid-cols-[minmax(0,1fr)_6.5rem]";
+const COLUNAS = "grid-cols-[minmax(0,1fr)_5.5rem]";
 
 function rotuloValor(l: LinhaComparacao): string {
   if (l.percentil === null) return "indisponível";
@@ -101,7 +101,8 @@ function Lista({ linhas }: { linhas: readonly LinhaComparacao[] }) {
                 <span
                   className={cn(
                     "row-span-2 self-end whitespace-nowrap text-right text-sm font-semibold tabular-nums",
-                    l.percentil === null ? "font-normal text-muted-foreground" : "text-foreground",
+                    l.percentil === null ? "text-xs font-normal text-muted-foreground" : "text-foreground",
+                    (l.caudaAberta || l.caudaInferior) && "text-xs",
                   )}
                 >
                   {rotuloValor(l)}

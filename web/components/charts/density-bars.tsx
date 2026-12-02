@@ -9,7 +9,7 @@ import {
   formatarValor,
   formatarValorCompacto,
   indiceFaixa,
-  tetoRedondo,
+  escalaRedonda,
   type FaixaDensidade,
   type MoedaApi,
   type PontoCdf,
@@ -48,7 +48,7 @@ function opcaoDensidade(
   const ultimo = pontos[pontos.length - 1];
   const pTopo = ultimo?.percentil ?? 100;
   const iUsuario = usuario ? indiceFaixa(faixas, usuario.valor) : -1;
-  const topo = tetoRedondo(Math.max(...faixas.map((f) => f.densidade)) * 1.05);
+  const { max: topo, intervalo } = escalaRedonda(Math.max(...faixas.map((f) => f.densidade)) * 1.05);
 
   return {
     grid: { left: 4, right: compacto ? 12 : 20, top: 16, bottom: 4, containLabel: true },
@@ -65,7 +65,7 @@ function opcaoDensidade(
       type: "value",
       min: 0,
       max: topo,
-      splitNumber: 3,
+      interval: intervalo,
       axisLabel: { formatter: (v: number) => formatarPorcentagem(v, 1) },
     },
     series: [
@@ -107,6 +107,8 @@ function opcaoDensidade(
                 fontSize: TAMANHO.eixo,
                 lineHeight: 14,
                 formatter: `${100 - pTopo}% acima de P${pTopo}\nsem dados`,
+                backgroundColor: CORES.superficie,
+                padding: [2, 4],
               },
               data: [[{ xAxis: ultimo.valor, yAxis: 0 }, { xAxis: max, yAxis: topo }]],
             }
