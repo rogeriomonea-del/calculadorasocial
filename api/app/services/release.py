@@ -5,10 +5,11 @@ para que dados inválidos nunca sejam servidos. As consultas são buscas em dici
 """
 
 import os
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
@@ -23,14 +24,24 @@ class ErroRelease(RuntimeError):
 
 @dataclass(frozen=True)
 class _Descricao:
-    universo: str  # pode usar {ano} e {onde}
+    universo: str  # sem recorte de sexo e faixa etária; pode usar {ano} e {onde}
     unidade: str
+    # como citar o recorte de sexo e faixa etária: pessoas ("entre homens de 35 a 44 anos residentes …") ou
+    # famílias pela idade do chefe; None = a fonte não tem esse recorte
+    recorte: Literal["pessoas", "familias"] | None = None
+    idades: str = ""  # faixa etária do universo sem recorte de idade (ex. "de 14 anos ou mais")
 
 
 _RFB_RENDA = _Descricao("entre declarantes de IRPF {onde} (ano-calendário {ano})", "R$/ano por declarante")
-_RDPC = _Descricao("entre residentes {onde}", "R$/mês por pessoa (rendimento domiciliar per capita)")
-_SCF_RENDA = _Descricao("entre famílias americanas", "US$/ano por família (renda usual antes de impostos)")
-_SCF_PATRIMONIO = _Descricao("entre famílias americanas", "US$ de patrimônio líquido por família")
+_RDPC = _Descricao(
+    "entre residentes {onde}", "R$/mês por pessoa (rendimento domiciliar per capita)", recorte="pessoas"
+)
+_SCF_RENDA = _Descricao(
+    "entre famílias americanas", "US$/ano por família (renda usual antes de impostos)", recorte="familias"
+)
+_SCF_PATRIMONIO = _Descricao(
+    "entre famílias americanas", "US$ de patrimônio líquido por família", recorte="familias"
+)
 
 # universo e unidade de cada dataset com limiares; dataset fora desta tabela falha na carga
 _DESCRICOES: dict[str, _Descricao] = {
@@ -39,6 +50,8 @@ _DESCRICOES: dict[str, _Descricao] = {
     "IBGE_PNADC_2025_PESSOAL": _Descricao(
         "entre pessoas de 14 anos ou mais residentes {onde}",
         "R$/mês por pessoa (rendimento pessoal de todas as fontes)",
+        recorte="pessoas",
+        idades="de 14 anos ou mais",
     ),
     **{
         f"RFB_CENTIS_AC2024_{c}": _RFB_RENDA
@@ -54,9 +67,7 @@ _DESCRICOES: dict[str, _Descricao] = {
     "FED_SCF_2025_MICRO_NW": _SCF_PATRIMONIO,
     "FED_SCF_2025_NW_CUT": _SCF_PATRIMONIO,
     "WB_PIP_PERCENTILES_2021PPP": _Descricao("entre residentes {onde}", "US$ PPC 2021/dia por pessoa"),
-    "WB_PIP_1000BIN_2021PPP": _Descricao(
-        "no mundo, em US$ PPC 2021 por pessoa por dia", "US$ PPC 2021/dia por pessoa"
-    ),
+    "WB_PIP_1000BIN_2021PPP": _Descricao("entre a população mundial", "US$ PPC 2021/dia por pessoa"),
 }
 
 _ONDE = {
@@ -148,6 +159,33 @@ def _onde(recorte_geo: str, pais: str | None) -> str:
     return _ONDE.get(recorte_geo, f"da UF {recorte_geo}")
 
 
+_SEXOS = {"masculino": "homens", "feminino": "mulheres", "total": "pessoas"}
+
+
+def _idades(faixa: str, contexto: str) -> str:
+    """'35-44' → 'de 35 a 44 anos', '<35' → 'com menos de 35 anos', '65+' → 'de 65 anos ou mais'."""
+    if m := re.fullmatch(r"(\d+)-(\d+)", faixa):
+        return f"de {m[1]} a {m[2]} anos"
+    if m := re.fullmatch(r"<(\d+)", faixa):
+        return f"com menos de {m[1]} anos"
+    if m := re.fullmatch(r"(\d+)\+", faixa):
+        return f"de {m[1]} anos ou mais"
+    raise ErroRelease(f"{contexto}: faixa etária sem descrição em release.py: {faixa}")
+
+
+def _universo(descricao: _Descricao, contexto: str, ano: int, onde: str, faixa_idade: str, sexo: str) -> str:
+    """Universo da distribuição, citando o recorte de sexo e faixa etária quando houver."""
+    if faixa_idade == "total" and sexo == "total":
+        return descricao.universo.format(ano=ano, onde=onde)
+    if descricao.recorte == "pessoas" and sexo in _SEXOS:
+        idades = descricao.idades if faixa_idade == "total" else _idades(faixa_idade, contexto)
+        return " ".join(p for p in ("entre", _SEXOS[sexo], idades, "residentes", onde) if p)
+    if descricao.recorte == "familias" and sexo == "total":
+        base = descricao.universo.format(ano=ano, onde=onde)
+        return f"{base} chefiadas por pessoa {_idades(faixa_idade, contexto)}"
+    raise ErroRelease(f"{contexto}: recorte de sexo/faixa etária sem descrição em release.py")
+
+
 class Release(Dados):
     DIRETORIO_PADRAO = Path(__file__).resolve().parents[3] / "data" / "release"
 
@@ -202,6 +240,12 @@ class Release(Dados):
         if descricao is None:
             raise ErroRelease(f"{dataset_id} tem limiares mas não tem universo/unidade em release.py")
         linhas.sort(key=lambda linha: linha[percentil])
+        repetidos = sorted(p for p, n in Counter(linha[percentil] for linha in linhas).items() if n > 1)
+        if repetidos:
+            raise ErroRelease(
+                f"{contexto}: percentis repetidos ({', '.join(map(str, repetidos))}); o grupo mistura mais "
+                "de uma série, e falta uma coluna na chave de agrupamento do carregador"
+            )
         locais = [linha["localizacao"] for linha in linhas]
         localizacao = locais[0] if len(set(locais)) == 1 else f"{locais[0]} … {locais[-1]}"
         fonte = Fonte(
@@ -214,7 +258,7 @@ class Release(Dados):
         try:
             self._dist[chave] = Distribuicao(
                 fonte=fonte,
-                universo=descricao.universo.format(ano=ano, onde=_onde(recorte_geo, pais)),
+                universo=_universo(descricao, contexto, ano, _onde(recorte_geo, pais), faixa_idade, sexo),
                 unidade=descricao.unidade,
                 moeda=_unico(linhas, "moeda", contexto),
                 base_preco=_unico(linhas, "base_preco", contexto),

@@ -177,6 +177,51 @@ def test_universo_de_uf_nomeia_a_uf(tmp_path: Path) -> None:
     assert d is not None and d.universo == "entre residentes da UF Bahia"
 
 
+@pytest.mark.parametrize(
+    ("dataset_id", "recorte_geo", "faixa_idade", "sexo", "universo"),
+    [
+        ("IBGE_PNADC_2025_PESSOAL", "São Paulo", "35-44", "masculino",
+         "entre homens de 35 a 44 anos residentes da UF São Paulo"),
+        ("IBGE_PNADC_2025_PESSOAL", "Brasil", "total", "feminino",
+         "entre mulheres de 14 anos ou mais residentes no Brasil"),
+        ("IBGE_PNADC_2025_PESSOAL", "Brasil", "total", "total",
+         "entre pessoas de 14 anos ou mais residentes no Brasil"),
+        ("IBGE_PNADC_2025_PESSOAL", "Brasil", "14-17", "total",
+         "entre pessoas de 14 a 17 anos residentes no Brasil"),
+        ("IBGE_PNADC_2025_RDPC", "Bahia", "65+", "feminino",
+         "entre mulheres de 65 anos ou mais residentes da UF Bahia"),
+        ("IBGE_PNADC_2025_RDPC", "Brasil", "total", "masculino", "entre homens residentes no Brasil"),
+        ("IBGE_PNADC_2025_RDPC", "Brasil", "0-17", "total",
+         "entre pessoas de 0 a 17 anos residentes no Brasil"),
+        ("IBGE_PNADC_2025_RDPC", "Brasil", "total", "total", "entre residentes no Brasil"),
+        ("FED_SCF_2025_MICRO_INC", "Estados Unidos", "35-44", "total",
+         "entre famílias americanas chefiadas por pessoa de 35 a 44 anos"),
+        ("FED_SCF_2025_MICRO_NW", "Estados Unidos", "<35", "total",
+         "entre famílias americanas chefiadas por pessoa com menos de 35 anos"),
+        ("FED_SCF_2025_MICRO_NW", "Estados Unidos", "75+", "total",
+         "entre famílias americanas chefiadas por pessoa de 75 anos ou mais"),
+        ("FED_SCF_2025_MICRO_INC", "Estados Unidos", "total", "total", "entre famílias americanas"),
+    ],
+)  # fmt: skip
+def test_universo_de_distribuicao_condicional_cita_o_recorte(
+    tmp_path: Path, dataset_id: str, recorte_geo: str, faixa_idade: str, sexo: str, universo: str
+) -> None:
+    linhas = [
+        linha_limiar(
+            dataset_id=dataset_id, recorte_geo=recorte_geo, faixa_idade=faixa_idade, sexo=sexo, variavel="v"
+        )
+    ]
+    r = Release(rs.escrever(tmp_path, linhas))
+    d = r.distribuicao(dataset_id, recorte_geo=recorte_geo, faixa_idade=faixa_idade, sexo=sexo)
+    assert d is not None and d.universo == universo
+
+
+def test_recorte_sem_descricao_falha_na_carga(tmp_path: Path) -> None:
+    rs.escrever(tmp_path, [linha_limiar(faixa_idade="35-44")])  # a RFB não tem frase para faixa etária
+    with pytest.raises(ErroRelease, match=r"RFB_CENTIS_AC2024_RB4 .*35-44/total.*recorte"):
+        Release(tmp_path)
+
+
 def test_dataset_sem_descricao_falha_na_carga(tmp_path: Path) -> None:
     rs.escrever(tmp_path, [linha_limiar(dataset_id="DESCONHECIDO")])
     with pytest.raises(ErroRelease, match="DESCONHECIDO"):
@@ -192,7 +237,19 @@ def test_distribuicao_invalida_falha_na_carga(tmp_path: Path) -> None:
 
 def test_percentil_repetido_falha_na_carga(tmp_path: Path) -> None:
     rs.escrever(tmp_path, [linha_limiar(), linha_limiar(valor=200.0)])
-    with pytest.raises(ErroRelease, match="estritamente crescentes"):
+    with pytest.raises(ErroRelease, match=r"RFB_CENTIS_AC2024_RB4 2024 .*percentis repetidos \(50\.0\)"):
+        Release(tmp_path)
+
+
+def test_duas_series_intercaladas_no_mesmo_grupo_falham_com_erro_claro(tmp_path: Path) -> None:
+    # uma coluna que distingue as séries ficou fora da chave de agrupamento: os percentis se repetem
+    linhas = [
+        linha_limiar(percentil_sup=p, valor=v, outro_recorte=serie)
+        for serie, deslocamento in (("a", 0.0), ("b", 5.0))
+        for p, v in ((10.0, 50.0 + deslocamento), (20.0, 100.0 + deslocamento))
+    ]
+    rs.escrever(tmp_path, linhas)
+    with pytest.raises(ErroRelease, match=r"percentis repetidos \(10\.0, 20\.0\).*chave de agrupamento"):
         Release(tmp_path)
 
 
@@ -224,7 +281,7 @@ def test_mundo_cdf_exposta_como_distribuicao(tmp_path: Path) -> None:
     d = r.distribuicao("WB_PIP_1000BIN_2021PPP", recorte_geo="Mundo")
     assert d is not None
     assert d.limiares == ((0.1, 0.3), (0.2, 0.5))
-    assert d.universo == "no mundo, em US$ PPC 2021 por pessoa por dia"
+    assert d.universo == "entre a população mundial"  # a unidade já diz US$ PPC 2021 por pessoa por dia
     assert d.fonte == Fonte("WB_PIP_1000BIN_2021PPP", 2025, "WB_1000BIN", "https://wb.invalido/", "year=2025")
     assert r.anos("WB_PIP_1000BIN_2021PPP", recorte_geo="Mundo") == (2025,)
 
