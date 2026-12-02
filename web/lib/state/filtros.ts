@@ -107,6 +107,15 @@ export const PARSERS_FILTROS = {
   modo: parseAsStringLiteral(MODOS).withDefault("percentil"),
 };
 
+/**
+ * Abas cujos gráficos cobrem várias ordens de grandeza (renda de declarantes, bens) abrem em escala
+ * log: só o padrão da escala muda, e "linear" passa a ir para a URL.
+ */
+export const PARSERS_ESCALA_LOG: typeof PARSERS_FILTROS = {
+  ...PARSERS_FILTROS,
+  escala: parseAsStringLiteral(ESCALAS).withDefault("log") as unknown as typeof PARSERS_FILTROS.escala,
+};
+
 export type Filtros = inferParserType<typeof PARSERS_FILTROS>;
 export type NomeFiltro = keyof Filtros;
 export const NOMES_FILTROS = Object.keys(PARSERS_FILTROS) as NomeFiltro[];

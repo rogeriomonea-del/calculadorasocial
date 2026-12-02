@@ -12,7 +12,7 @@ import {
   type PontoCdf,
 } from "@/lib/charts/dados";
 import { CORES, linhaTooltip, MARCADOR_USUARIO, padraoHachura, ROTULO_USUARIO, TAMANHO, tituloTooltip } from "@/lib/charts/theme";
-import { formatarInteiroCompacto } from "@/lib/format";
+import { formatarInteiroCompacto, formatarPercentil } from "@/lib/format";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
 import { EChart, type ContextoOpcao } from "./echart";
@@ -85,7 +85,7 @@ export function areaCauda(de: number, ate: number, topo: number, pTopo: number, 
       distance: 6,
       color: CORES.textoSecundario,
       fontSize: TAMANHO.eixo,
-      formatter: `> P${pTopo}`,
+      formatter: `> ${formatarPercentil(pTopo)}`,
     },
     data: [[{ xAxis: de, yAxis: 0 }, { xAxis: ate, yAxis: topo }]],
   };
@@ -110,7 +110,7 @@ export function marcadorCauda(x: number, y: number, pTopo: number) {
       distance: 8,
       // Numa linha acima dos rótulos P50/P90/P99 (o grid abre espaço): não cobre a curva nem eles.
       offset: [0, -26],
-      formatter: `Você · acima de P${pTopo}`,
+      formatter: `Você · acima de ${formatarPercentil(pTopo)}`,
     },
   };
 }
@@ -135,7 +135,7 @@ function opcaoCurva(
         formatter: () =>
           tituloTooltip("Você") +
           linhaTooltip("Valor", formatarValor(usuario.valor, moeda)) +
-          linhaTooltip("Posição", usuario.percentil === null ? `acima de P${pTopo}` : rotuloPercentil(usuario.percentil)),
+          linhaTooltip("Posição", usuario.percentil === null ? `acima de ${formatarPercentil(pTopo)}` : rotuloPercentil(usuario.percentil)),
       }
     : undefined;
 
@@ -226,7 +226,7 @@ export function tabelaCurva(pontos: readonly PontoCdf[], moeda: MoedaApi, unidad
     linhas: [
       ...pontos.map((p) => ({ linha: "limiar publicado", percentil: p.percentil, valor: p.valor })),
       ...(usuario
-        ? [{ linha: "você", percentil: usuario.percentil ?? `acima de P${pontos[pontos.length - 1]?.percentil ?? 99}`, valor: usuario.valor }]
+        ? [{ linha: "você", percentil: usuario.percentil ?? `acima de ${formatarPercentil(pontos[pontos.length - 1]?.percentil ?? 99)}`, valor: usuario.valor }]
         : []),
     ],
   };
@@ -285,7 +285,7 @@ export function DistributionCurve({
   const descricao = pontos?.length
     ? `Curva de distribuição acumulada: ${pontos.length} limiares de ${rotuloPercentil(pontos[0]?.percentil ?? 0)} a ${rotuloPercentil(pTopo)}` +
       (usuario
-        ? `; você está em ${usuario.percentil === null ? `acima de P${pTopo}` : rotuloPercentil(usuario.percentil)}, com ${formatarValor(usuario.valor, moeda)}.`
+        ? `; você está em ${usuario.percentil === null ? `acima de ${formatarPercentil(pTopo)}` : rotuloPercentil(usuario.percentil)}, com ${formatarValor(usuario.valor, moeda)}.`
         : ".")
     : "";
 
@@ -309,7 +309,7 @@ export function DistributionCurve({
         { rotulo: "Limiares publicados", cor: CORES.populacao, forma: "linha" },
         { rotulo: "P50, P90, P99", cor: CORES.referencia, forma: "tracejado" },
         ...(usuario ? [{ rotulo: "Você", cor: CORES.usuario, forma: "ponto" as const }] : []),
-        { rotulo: `Sem dados acima de P${pTopo}`, forma: "hachura" },
+        { rotulo: `Sem dados acima de ${formatarPercentil(pTopo)}`, forma: "hachura" },
       ]}
     >
       {pontos?.length ? (

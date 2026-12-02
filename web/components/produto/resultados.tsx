@@ -9,6 +9,7 @@ import type { components } from "@/lib/api/client";
 import { useMetadados } from "@/lib/api/hooks";
 import { formatarValor, frasePosicao, type CamadaComResultados, type Frase, type Item } from "@/lib/resumos";
 import type { ModoExibicao } from "@/lib/state/filtros";
+import { NOME_CAMPO, type CampoPerfil, type PerfilApi } from "@/lib/state/perfil";
 import { cn } from "@/lib/utils";
 
 type S = components["schemas"];
@@ -240,4 +241,18 @@ export function AvisoModoAcima({ modo }: { modo: ModoExibicao }) {
       Os resultados seguem em percentil.
     </InlineNotice>
   );
+}
+
+/**
+ * O que falta no perfil para uma camada, pelas entradas que a própria API declara em
+ * /metadados/camadas: "Preencha renda familiar mensal e pessoas na família para ver isto." ou null.
+ */
+export function useFaltaNoPerfil(camada: string | null, perfil: PerfilApi): string | null {
+  const meta = useMetadados("camadas");
+  const entradas = meta.data?.find((c) => c.id === camada)?.entradas ?? [];
+  const faltando = entradas.filter((e) => perfil[e as keyof PerfilApi] === undefined || perfil[e as keyof PerfilApi] === null);
+  if (!faltando.length) return null;
+  const nomes = faltando.map((e) => NOME_CAMPO[e as CampoPerfil] ?? e);
+  const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}` : nomes[0];
+  return `Preencha ${lista} para ver isto.`;
 }

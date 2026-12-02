@@ -9,7 +9,7 @@ import { CAMPO } from "@/components/ui/estilos";
 import { DialogTitle, Sheet, SheetContent, SheetTrigger } from "@/components/ui/overlays";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Aba, FiltroDaBarra } from "@/lib/abas";
+import { parsersDaAba, type Aba, type FiltroDaBarra } from "@/lib/abas";
 import { useMetadados } from "@/lib/api/hooks";
 import { UFS_POR_NOME } from "@/lib/data/ufs";
 import {
@@ -297,7 +297,8 @@ function EscolhaUfs({ filtros, setFiltros, empilhado }: { filtros: Filtros; setF
 
 /** Quantos filtros da aba estão fora do padrão (para o botão "Filtros" do celular). */
 function alterados(aba: Aba, filtros: Filtros): number {
-  return aba.filtros.filter((f) => filtros[f] !== FILTROS_PADRAO[f]).length;
+  const padrao = { ...FILTROS_PADRAO, escala: aba.escalaPadrao ?? FILTROS_PADRAO.escala };
+  return aba.filtros.filter((f) => filtros[f] !== padrao[f]).length;
 }
 
 /**
@@ -305,7 +306,7 @@ function alterados(aba: Aba, filtros: Filtros): number {
  * controles ficam à vista; no celular, um botão abre um sheet com os mesmos controles empilhados.
  */
 export function BarraFiltros({ aba }: { aba: Aba }) {
-  const [filtros, setFiltros] = useQueryStates(PARSERS_FILTROS, OPCOES_URL);
+  const [filtros, setFiltros] = useQueryStates(parsersDaAba(aba), OPCOES_URL);
   const desktop = useMedia(CONSULTA_DESKTOP);
   if (aba.filtros.length === 0) return null;
   if (desktop === null) return <Skeleton className="my-3 h-11 w-full max-w-md sm:h-9" />;

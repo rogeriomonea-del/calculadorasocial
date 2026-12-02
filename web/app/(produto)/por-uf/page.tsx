@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { AbaEmConstrucao } from "@/components/produto/aba-em-construcao";
+import { AbaPorUf } from "@/components/produto/aba-por-uf";
 
 export const metadata: Metadata = { title: "Por UF" };
 
 export default function PorUf() {
-  return <AbaEmConstrucao slug="por-uf" />;
+  return (
+    <Suspense>
+      <AbaPorUf />
+    </Suspense>
+  );
 }

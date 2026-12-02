@@ -105,6 +105,18 @@ export function useDistribuicao(
   });
 }
 
+/** Várias distribuições da mesma camada (ex.: uma por faixa etária), cada uma com a chave de `useDistribuicao`. */
+export function useDistribuicoes(camada: IdCamada, lista: readonly ParamsDistribuicao[]): UseQueryResult<S["Distribuicoes"], ErroApi>[] {
+  return useQueries({
+    queries: lista.map((params) => ({
+      queryKey: ["distribuicoes", camada, params],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        chamar(api.GET("/api/v1/distribuicoes/{camada}", { params: { path: { camada }, query: params }, signal })),
+      ...SEM_RETRY,
+    })),
+  }) as UseQueryResult<S["Distribuicoes"], ErroApi>[];
+}
+
 export function useConcentracao(
   camada: IdCamada,
   params: ParamsConcentracao = {},
@@ -126,15 +138,19 @@ export function useMapa(
   params: ParamsMapa,
   perfil: PerfilApi,
   filtros?: FiltrosPosicao,
+  opcoes?: { enabled?: boolean },
 ): UseQueryResult<S["MapaUsuario"], ErroApi>;
 export function useMapa(
   camada: IdCamada,
   params: ParamsMapa = {},
   perfil?: PerfilApi,
   filtros: FiltrosPosicao = {},
+  opcoes: { enabled?: boolean } = {},
 ): UseQueryResult<S["Mapa"] | S["MapaUsuario"], ErroApi> {
   const corpo = perfil ? { perfil, filtros } : null;
   return useQuery<S["Mapa"] | S["MapaUsuario"], ErroApi>({
+    // com perfil, só quando há o que posicionar (como em usePosicao)
+    enabled: (opcoes.enabled ?? true) && (!corpo || Object.keys(corpo.perfil).length > 0),
     queryKey: corpo ? ["mapa-usuario", camada, chaveDoCorpo(corpo)] : ["mapa", camada, params],
     queryFn: ({ signal }) =>
       corpo

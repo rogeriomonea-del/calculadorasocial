@@ -15,6 +15,7 @@ import {
   type PontoCdf,
 } from "@/lib/charts/dados";
 import { CORES, linhaTooltip, RAIO_BARRA_VERTICAL, tituloTooltip } from "@/lib/charts/theme";
+import { formatarPercentil } from "@/lib/format";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
 import { areaCauda, dominioX, rotuloEixoValor, type MarcadorUsuario } from "./distribution-curve";
@@ -117,7 +118,7 @@ function tabelaDensidade(faixas: readonly FaixaDensidade[], moeda: MoedaApi, uni
     ],
     linhas: [
       ...faixas.map((f) => ({ de: f.de, ate: f.ate, percentis: `P${f.pDe}–P${f.pAte}`, participacao: f.participacao })),
-      { de: faixas[faixas.length - 1]?.ate ?? null, ate: null, percentis: `acima de P${pTopo}`, participacao: 100 - pTopo },
+      { de: faixas[faixas.length - 1]?.ate ?? null, ate: null, percentis: `acima de ${formatarPercentil(pTopo)}`, participacao: 100 - pTopo },
     ],
   };
 }
@@ -152,7 +153,7 @@ export function DensityBars({ pontos, moeda = "BRL", unidade = "R$", usuario, es
       legenda={[
         ...(usuario ? [{ rotulo: "Sua faixa", cor: CORES.usuario }] : []),
         { rotulo: usuario ? "Demais faixas" : "Faixas entre limiares", cor: CORES.neutro },
-        { rotulo: `Sem dados acima de P${pTopo}`, forma: "hachura" as const },
+        { rotulo: `Sem dados acima de ${formatarPercentil(pTopo)}`, forma: "hachura" as const },
       ]}
     >
       <EChart opcao={opcao} altura={(c) => (c.compacto ? ALTURA.compacto : ALTURA.normal)} rotulo={descricao} />

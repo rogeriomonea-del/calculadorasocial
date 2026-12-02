@@ -3,7 +3,7 @@
  * barra de filtros mostra só esses). "/" é o Resumo.
  */
 
-import type { NomeFiltro } from "@/lib/state/filtros";
+import { PARSERS_ESCALA_LOG, PARSERS_FILTROS, type Escala, type NomeFiltro } from "@/lib/state/filtros";
 
 export const CAMADAS = [
   "br_populacao_pc",
@@ -31,6 +31,8 @@ export interface Aba {
   /** Camadas cujos anos o filtro "Ano" oferece (padrão: todas as da aba). */
   anosDe?: readonly IdCamada[];
   filtros: readonly FiltroDaBarra[];
+  /** Escala dos gráficos quando a URL não diz (padrão: linear). */
+  escalaPadrao?: Escala;
 }
 
 export const ABAS: readonly Aba[] = [
@@ -65,6 +67,7 @@ export const ABAS: readonly Aba[] = [
     resumo: "Posição entre declarantes de IRPF por conceito de renda, no Brasil e na UF, com zoom no topo.",
     camadas: ["br_irpf"],
     filtros: ["ano", "recorte", "conceito", "escala", "modo"],
+    escalaPadrao: "log",
   },
   {
     slug: "patrimonio",
@@ -75,6 +78,7 @@ export const ABAS: readonly Aba[] = [
     // o ano escolhido vale para os bens declarados no Brasil; o SCF e as referências têm ano próprio
     anosDe: ["br_patrimonio_fiscal"],
     filtros: ["ano", "faixa", "escala", "modo"],
+    escalaPadrao: "log",
   },
   {
     slug: "idade-e-perfil",
@@ -127,4 +131,9 @@ export function abaPorSlug(slug: string): Aba {
   const aba = ABAS.find((a) => a.slug === slug);
   if (!aba) throw new Error(`aba desconhecida: ${slug}`);
   return aba;
+}
+
+/** Os parsers dos filtros da aba (a escala pode ter outro padrão). */
+export function parsersDaAba(aba: Pick<Aba, "escalaPadrao">): typeof PARSERS_FILTROS {
+  return aba.escalaPadrao === "log" ? PARSERS_ESCALA_LOG : PARSERS_FILTROS;
 }

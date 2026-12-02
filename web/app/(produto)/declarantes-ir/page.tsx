@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { AbaEmConstrucao } from "@/components/produto/aba-em-construcao";
+import { AbaDeclarantesIr } from "@/components/produto/aba-declarantes-ir";
 
 export const metadata: Metadata = { title: "Declarantes de IR" };
 
 export default function DeclarantesIr() {
-  return <AbaEmConstrucao slug="declarantes-ir" />;
+  return (
+    <Suspense>
+      <AbaDeclarantesIr />
+    </Suspense>
+  );
 }
