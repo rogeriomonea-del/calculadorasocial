@@ -6,13 +6,14 @@ import type { TabelaDados } from "@/lib/charts/csv";
 import {
   formatarValor,
   formatarValorCompacto,
+  rotuloLimiar,
   rotuloPercentil,
   valorNoPercentil,
   type MoedaApi,
   type PontoCdf,
 } from "@/lib/charts/dados";
 import { CORES, linhaTooltip, MARCADOR_USUARIO, padraoHachura, ROTULO_USUARIO, TAMANHO, tituloTooltip } from "@/lib/charts/theme";
-import { formatarInteiroCompacto, formatarPercentil } from "@/lib/format";
+import { formatarInteiroCompacto, formatarPercentil, formatarPorcentagem } from "@/lib/format";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
 import { EChart, type ContextoOpcao } from "./echart";
@@ -241,9 +242,9 @@ export function opcaoCurva(
         z: 3,
         tooltip: {
           formatter: (p: { value: [number, number] }) =>
-            tituloTooltip(rotuloPercentil(p.value[1])) +
+            tituloTooltip(rotuloLimiar(p.value[1])) +
             linhaTooltip("Limiar", formatarValor(p.value[0], moeda)) +
-            `<div style="margin-top:4px">${Math.round(p.value[1])}% ganham até isso</div>`,
+            `<div style="margin-top:4px">${formatarPorcentagem(p.value[1], 2)} ganham até isso</div>`,
         },
         markLine: {
           symbol: "none",
@@ -292,7 +293,7 @@ export function tabelaCurva(pontos: readonly PontoCdf[], moeda: MoedaApi, unidad
   return {
     colunas: [
       { chave: "linha", rotulo: "Ponto" },
-      { chave: "percentil", rotulo: "Percentil", numerica: true, formatar: (v) => (typeof v === "number" ? rotuloPercentil(v) : String(v ?? "—")) },
+      { chave: "percentil", rotulo: "Percentil", numerica: true, formatar: (v) => (typeof v === "number" ? rotuloLimiar(v) : String(v ?? "—")) },
       { chave: "valor", rotulo: `Valor (${unidade})`, numerica: true, formatar: fmtValor },
     ],
     linhas: [

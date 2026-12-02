@@ -5,6 +5,7 @@ import * as React from "react";
 import type { TabelaDados } from "@/lib/charts/csv";
 import { rotuloPercentil, type LinhaComparacao } from "@/lib/charts/dados";
 import { CORES, TAMANHO } from "@/lib/charts/theme";
+import { formatarPercentil } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { ChartFrame, HACHURA_CSS, type PropsMoldura } from "./chart-frame";
@@ -17,11 +18,22 @@ export interface PercentileCompareProps extends PropsMoldura {
 /** Linha 1: rótulo e valor na mesma linha de base; linha 2: o trilho em largura total. */
 const COLUNAS = "grid-cols-[minmax(0,1fr)_auto]";
 
-function rotuloValor(l: LinhaComparacao): string {
+export function rotuloValor(l: LinhaComparacao): string {
   if (l.percentil === null) return "indisponível";
-  if (l.caudaAberta) return `acima de P${Math.round(l.percentil)}`;
-  if (l.caudaInferior) return `abaixo de P${Math.round(l.percentil)}`;
+  if (l.caudaAberta) return `acima de ${formatarPercentil(l.percentil)}`;
+  if (l.caudaInferior) return `abaixo de ${formatarPercentil(l.percentil)}`;
+  if (l.empate) return `entre ${formatarPercentil(l.empate[0])} e ${formatarPercentil(l.empate[1])}`;
   return rotuloPercentil(l.percentil);
+}
+
+/** O que a coluna "Observação" da tabela diz da linha. */
+function observacao(l: LinhaComparacao): string {
+  if (l.motivo) return l.motivo;
+  if (l.percentil === null) return "";
+  if (l.caudaAberta) return `acima do último limiar publicado (${formatarPercentil(l.percentil)})`;
+  if (l.caudaInferior) return `abaixo do primeiro limiar publicado (${formatarPercentil(l.percentil)})`;
+  if (l.empate) return `empate: ${formatarPercentil(l.empate[0])}–${formatarPercentil(l.empate[1])}`;
+  return "";
 }
 
 function agrupar(linhas: readonly LinhaComparacao[]) {
@@ -66,7 +78,13 @@ function desenharPng(linhas: readonly LinhaComparacao[], largura: number, fonte:
       ctx.textAlign = "left";
       ctx.fillStyle = CORES.semDado;
       ctx.fillRect(0, y + 20, trilho, 6);
-      if (l.percentil !== null) {
+      if (l.empate) {
+        const [de, ate] = l.empate;
+        ctx.fillStyle = CORES.populacaoFraca;
+        ctx.fillRect(0, y + 20, (trilho * de) / 100, 6);
+        ctx.fillStyle = CORES.usuario;
+        ctx.fillRect((trilho * de) / 100, y + 20, Math.max(2, (trilho * (ate - de)) / 100), 6);
+      } else if (l.percentil !== null) {
         const x = (trilho * Math.min(l.percentil, 100)) / 100;
         ctx.fillStyle = CORES.populacaoFraca;
         ctx.fillRect(0, y + 20, x, 6);
@@ -118,7 +136,17 @@ function Lista({ linhas }: { linhas: readonly LinhaComparacao[] }) {
                 </span>
                 {/* Trilho em largura total: população em neutro até a sua posição, você em marca. */}
                 <span aria-hidden="true" className="relative col-span-2 mb-1 mt-2 h-1.5 bg-muted">
-                  {l.percentil !== null ? (
+                  {l.empate ? (
+                    <>
+                      {/* Empate: a faixa inteira de percentis compatíveis, sem um ponto que finja precisão. */}
+                      <span className="absolute inset-y-0 left-0 bg-border" style={{ width: `${l.empate[0]}%` }} />
+                      <span
+                        data-empate=""
+                        className="absolute inset-y-0 min-w-[2px] bg-primary"
+                        style={{ left: `${l.empate[0]}%`, width: `${l.empate[1] - l.empate[0]}%` }}
+                      />
+                    </>
+                  ) : l.percentil !== null ? (
                     <>
                       <span className="absolute inset-y-0 left-0 bg-border" style={{ width: `${Math.min(l.percentil, 100)}%` }} />
                       <span
@@ -146,7 +174,7 @@ function Lista({ linhas }: { linhas: readonly LinhaComparacao[] }) {
   );
 }
 
-function tabelaComparacao(linhas: readonly LinhaComparacao[]): TabelaDados {
+export function tabelaComparacao(linhas: readonly LinhaComparacao[]): TabelaDados {
   return {
     colunas: [
       { chave: "titulo", rotulo: "Comparação" },
@@ -159,8 +187,9 @@ function tabelaComparacao(linhas: readonly LinhaComparacao[]): TabelaDados {
       titulo: l.titulo,
       recorte: l.recorte,
       ano: l.ano,
-      percentil: l.percentil === null ? null : Math.round(l.percentil * 100) / 100,
-      observacao: l.motivo ?? (l.caudaAberta ? "acima do último limiar" : l.caudaInferior ? "abaixo do primeiro limiar" : ""),
+      // O valor cru: arredondar aqui e de novo na formatação faria 25,747 virar P25,8 na tabela e P25,7 no gráfico.
+      percentil: l.percentil,
+      observacao: observacao(l),
     })),
   };
 }

@@ -68,6 +68,15 @@ export function rotuloPercentil(percentil: number): string {
   return formatarPercentil(percentil, { casas: 1 });
 }
 
+/**
+ * Percentil de um limiar publicado: uma casa, ou duas quando a fonte as tem (o topo da RFB vai de
+ * P99,91 a P99,99 e não pode virar dez linhas "P99,9"): 50 → "P50,0"; 99,9 → "P99,9"; 99,91 → "P99,91".
+ */
+export function rotuloLimiar(percentil: number): string {
+  const duasCasas = Math.round(percentil * 100) % 10 !== 0;
+  return formatarPercentil(percentil, { casas: duasCasas ? 2 : 1 });
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Distribuição (CDF) e densidade                                                              */
 /* ------------------------------------------------------------------------------------------ */
@@ -379,6 +388,11 @@ export interface LinhaComparacao {
   percentil: number | null;
   caudaAberta: boolean;
   caudaInferior: boolean;
+  /**
+   * Empate (platô): a API devolve uma faixa de percentis compatíveis [de, até] com de < até (ex.: renda
+   * zero, "entre P0 e P19"). O `percentil` é o teto da faixa, como a API o manda; a linha desenha a faixa.
+   */
+  empate?: [number, number] | null;
   motivo: string | null;
 }
 
@@ -390,17 +404,25 @@ export function linhasComparacao(resp: RespostaPosicao): LinhaComparacao[] {
   return resp.camadas.flatMap((c) =>
     c.resultados
       .filter((r) => !(r.resultado.disponivel && r.resultado.percentil === null && !r.resultado.cauda_aberta && !r.resultado.cauda_inferior))
-      .map((r, i) => ({
+      .map(({ rotulo, ano, resultado: r }, i) => ({
         id: `${c.camada}-${i}`,
         camada: c.camada,
         titulo: c.titulo,
-        recorte: r.rotulo,
+        recorte: rotulo,
         universo: c.universo,
-        ano: r.ano,
-        percentil: r.resultado.disponivel ? (r.resultado.percentil ?? (r.resultado.cauda_aberta ? 99 : r.resultado.cauda_inferior ? (r.resultado.faixa?.[1] ?? 0) : null)) : null,
-        caudaAberta: r.resultado.cauda_aberta,
-        caudaInferior: r.resultado.cauda_inferior,
-        motivo: r.resultado.disponivel ? null : (r.resultado.motivo ?? "indisponível"),
+        ano,
+        // Cauda aberta: o piso é o último limiar que a fonte publicou (P95 no Census, P99,99 na RFB), nunca um P99 fixo.
+        percentil: !r.disponivel
+          ? null
+          : r.cauda_aberta
+            ? (r.faixa?.[0] ?? null)
+            : r.cauda_inferior
+              ? (r.faixa?.[1] ?? null)
+              : r.percentil,
+        caudaAberta: r.cauda_aberta,
+        caudaInferior: r.cauda_inferior,
+        empate: r.disponivel && !r.cauda_aberta && !r.cauda_inferior && r.faixa && r.faixa[0] < r.faixa[1] ? r.faixa : null,
+        motivo: r.disponivel ? null : (r.motivo ?? "indisponível"),
       })),
   );
 }

@@ -5,6 +5,7 @@ import * as React from "react";
 import type { TabelaDados } from "@/lib/charts/csv";
 import { intervalos, rotuloPercentil, separarProjecao, type DadosSerieTemporal } from "@/lib/charts/dados";
 import { CORES, linhaTooltip, padraoHachura, PALETA_CATEGORICA, TAMANHO, tituloTooltip } from "@/lib/charts/theme";
+import { formatarPercentil } from "@/lib/format";
 
 import { ChartFrame, type ItemLegenda, type PropsMoldura } from "./chart-frame";
 import { EChart, type ContextoOpcao } from "./echart";
@@ -90,7 +91,7 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto }: ContextoOpcao) {
           series
             .map((s, k) => {
               const v = s.valores[i];
-              const texto = v == null ? "sem dado" : s.caudaAberta[i] ? `acima de P${Math.round(v)}` : rotuloPercentil(v);
+              const texto = v == null ? "sem dado" : s.caudaAberta[i] ? `acima de ${formatarPercentil(v)}` : rotuloPercentil(v);
               return linhaTooltip(nomeSerie(s.rotulo), texto, corSerie(k));
             })
             .join("")

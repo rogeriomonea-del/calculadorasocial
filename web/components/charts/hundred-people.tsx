@@ -5,6 +5,7 @@ import * as React from "react";
 import type { TabelaDados } from "@/lib/charts/csv";
 import { pessoasAbaixo, rotuloPercentil } from "@/lib/charts/dados";
 import { CORES } from "@/lib/charts/theme";
+import { formatarPercentil } from "@/lib/format";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
 import { svgParaPng, useRegistrarExportacao } from "./exportacao";
@@ -67,7 +68,7 @@ export function HundredPeople({ percentil, caudaAberta = false, estado, nota, ..
   const estadoFinal = estado ?? (percentil === undefined ? "carregando" : percentil === null ? "vazio" : "pronto");
   const abaixo = percentil == null ? 0 : pessoasAbaixo(percentil);
   const acima = 99 - abaixo;
-  const posicao = percentil == null ? "" : caudaAberta ? `acima de P${Math.round(percentil)}` : rotuloPercentil(percentil);
+  const posicao = percentil == null ? "" : caudaAberta ? `acima de ${formatarPercentil(percentil)}` : rotuloPercentil(percentil);
   const descricao = `De cada 100 pessoas, ${abaixo} ganham menos que você e ${acima} ganham mais (${posicao}).`;
   const dados: TabelaDados = {
     colunas: [
