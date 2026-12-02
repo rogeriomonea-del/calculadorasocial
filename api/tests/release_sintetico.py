@@ -1,5 +1,6 @@
 """Release mínimo em disco (parquet) para testar o carregador sem o release real."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
     "distribuicoes": {
         "dataset_id": _S,
         "orgao": _S,
+        "documento": _S,
         "url": _S,
         "localizacao": _S,
         "ano_ref": _I,
@@ -31,6 +33,7 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "base_preco": _S,
         "periodicidade": _S,
         "notas": _S,
+        "populacao_coberta": _S,
     },
     "mundo_cdf": {
         "ano": _I,
@@ -90,6 +93,7 @@ def linha_limiar(**kw: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "dataset_id": "RFB_CENTIS_AC2024_RB4",
         "orgao": "Receita Federal",
+        "documento": "Centis AC2024",
         "url": "https://rfb.invalido/",
         "localizacao": "BRV!E1",
         "ano_ref": 2024,
@@ -106,6 +110,7 @@ def linha_limiar(**kw: Any) -> dict[str, Any]:
         "base_preco": "corrente_2024",
         "periodicidade": "anual",
         "notas": None,
+        "populacao_coberta": "Declarantes DIRPF",
     }
     base.update(kw)
     return base
@@ -119,13 +124,32 @@ def _rb4_basico() -> list[dict[str, Any]]:
     ]
 
 
+def manifesto_basico() -> dict[str, Any]:
+    return {
+        "versao": "v1",
+        "gerado_em": "2026-12-02T01:44:13+00:00",
+        "tabelas": {"distribuicoes.parquet": {"linhas": 3, "sha256": "d" * 64}},
+        "linhas_por_dataset_id": {"RFB_CENTIS_AC2024_RB4": 3},
+        "fontes": {
+            "rfb.xlsx": {
+                "url": "https://rfb.invalido/",
+                "baixado_em": "2026-12-01T17:18:03+00:00",
+                "sha256": "a" * 64,
+            },
+            "distribuicoes.csv": {"caminho": "distribuicoes.csv", "sha256": "b" * 64},
+        },
+    }
+
+
 def escrever(
     raiz: Path,
     distribuicoes: list[dict[str, Any]] | None = None,
     ativo: str | None = "v1",
+    manifesto: dict[str, Any] | None = None,
+    sem_manifesto: bool = False,
     **outras: list[dict[str, Any]],
 ) -> Path:
-    """Escreve raiz/v1/*.parquet e raiz/ACTIVE; devolve raiz."""
+    """Escreve raiz/v1/*.parquet, raiz/v1/manifest.json e raiz/ACTIVE; devolve raiz."""
     pasta = raiz / "v1"
     pasta.mkdir(parents=True)
     tabelas: dict[str, list[dict[str, Any]]] = {
@@ -144,6 +168,9 @@ def escrever(
     for nome, linhas in tabelas.items():
         esquema = pa.schema(list(ESQUEMAS[nome].items()))
         pq.write_table(pa.Table.from_pylist(linhas, schema=esquema), pasta / f"{nome}.parquet")
+    if not sem_manifesto:
+        conteudo = manifesto_basico() if manifesto is None else manifesto
+        (pasta / "manifest.json").write_text(json.dumps(conteudo), encoding="utf-8")
     if ativo is not None:
         (raiz / "ACTIVE").write_text(ativo + "\n", encoding="utf-8")
     return raiz

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.engine.tipos import Fonte
-from app.services.release import ErroRelease, Release
+from app.services.release import Documento, ErroRelease, Release
 from tests import release_sintetico as rs
 from tests.release_sintetico import linha_limiar
 
@@ -437,3 +437,62 @@ def test_mundo_real_e_pip_real(release: Release) -> None:
     assert projetados == [2019, 2025, 2026]
     b = release.distribuicao("WB_PIP_PERCENTILES_2021PPP", recorte_geo="national", pais="BRA")
     assert b is not None and b.universo == "entre residentes no Brasil"
+
+
+# --- manifesto e catálogo de fontes (/metadados) --------------------------------------------
+
+
+def test_manifesto_carregado_na_construcao(tmp_path: Path) -> None:
+    r = Release(rs.escrever(tmp_path))
+    m = r.manifesto
+    assert (m.versao, m.gerado_em) == ("v1", "2026-12-02T01:44:13+00:00")
+    assert m.tabelas == {"distribuicoes.parquet": (3, "d" * 64)}
+    assert m.linhas_por_dataset_id == {"RFB_CENTIS_AC2024_RB4": 3}
+
+
+def test_manifesto_ausente_falha_na_carga(tmp_path: Path) -> None:
+    with pytest.raises(ErroRelease, match=r"manifest\.json ausente"):
+        Release(rs.escrever(tmp_path, sem_manifesto=True))
+
+
+def test_manifesto_de_outra_versao_falha_na_carga(tmp_path: Path) -> None:
+    manifesto = {**rs.manifesto_basico(), "versao": "v0"}
+    with pytest.raises(ErroRelease, match="versão"):
+        Release(rs.escrever(tmp_path, manifesto=manifesto))
+
+
+def test_catalogo_cruza_a_url_com_o_download_do_manifesto(tmp_path: Path) -> None:
+    linhas = [
+        *rs._rb4_basico(),
+        linha_limiar(dataset_id="SPE_2025_IRPF2023", estatistica="media", url="https://spe.invalido/x.pdf",
+                     orgao="SPE", documento="Relatório", periodicidade="anual", ano_ref=2023),
+    ]  # fmt: skip
+    r = Release(rs.escrever(tmp_path, linhas))
+    fontes = {f.dataset_id: f for f in r.fontes()}
+    assert list(fontes) == sorted(fontes)
+    rb4 = fontes["RFB_CENTIS_AC2024_RB4"]
+    assert rb4.anos == (2024,)
+    assert rb4.universo == "entre declarantes de IRPF no Brasil (ano-calendário 2024)"
+    assert rb4.unidade == "R$/ano por declarante"
+    assert rb4.documentos == (
+        Documento(
+            "Receita Federal", "Centis AC2024", "https://rfb.invalido/", "2026-12-01T17:18:03+00:00", "a" * 64
+        ),
+    )
+    spe = fontes["SPE_2025_IRPF2023"]
+    # sem limiares: universo da própria fonte; url fora do manifesto (transcrição de PDF) sem download
+    assert (spe.anos, spe.universo, spe.unidade) == ((2023,), "Declarantes DIRPF", "R$/ano por declarante")
+    assert spe.documentos == (Documento("SPE", "Relatório", "https://spe.invalido/x.pdf", None, None),)
+
+
+def test_catalogo_real(release: Release) -> None:
+    fontes = {f.dataset_id: f for f in release.fontes()}
+    assert {"WB_PIP_1000BIN_2021PPP", "RFB_GN_AC2024_TAB3", "IBGE_SIDRA_7438"} <= set(fontes)
+    sidra = fontes["IBGE_SIDRA_7438"]
+    assert sidra.anos == tuple(range(2012, 2026))
+    assert sidra.universo == "entre residentes por recorte geográfico"
+    (doc,) = sidra.documentos
+    assert doc.sha256 == "f06a54c2ea135cc901b4f2e51db994f5ea7f414baa3754ca463c13edabcdab74"
+    assert len(fontes["CONV_IPCA_BR"].documentos) > 1
+    assert fontes["FED_SCF_2025_NW_CUT"].documentos[0].sha256 is None  # transcrito do PDF
+    assert release.manifesto.versao == release.versao

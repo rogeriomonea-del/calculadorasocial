@@ -4,6 +4,7 @@ Tudo é lido e validado no construtor: uma distribuição que não possa ser con
 para que dados inválidos nunca sejam servidos. As consultas são buscas em dicionários.
 """
 
+import json
 import os
 import re
 from collections import Counter, defaultdict
@@ -20,6 +21,32 @@ from app.engine.tipos import Distribuicao, Fonte, Referencia
 
 class ErroRelease(RuntimeError):
     """O release não pôde ser localizado ou carregado."""
+
+
+@dataclass(frozen=True)
+class Manifesto:
+    versao: str
+    gerado_em: str
+    tabelas: dict[str, tuple[int, str]]  # arquivo -> (linhas, sha256)
+    linhas_por_dataset_id: dict[str, int]
+
+
+@dataclass(frozen=True)
+class Documento:
+    orgao: str
+    documento: str | None
+    url: str
+    baixado_em: str | None  # None quando a url não é um download do manifest (ex. transcrição de PDF)
+    sha256: str | None
+
+
+@dataclass(frozen=True)
+class FonteCatalogo:
+    dataset_id: str
+    anos: tuple[int, ...]
+    universo: str | None
+    unidade: str | None
+    documentos: tuple[Documento, ...]
 
 
 @dataclass(frozen=True)
@@ -114,9 +141,9 @@ _CHAVES_CELULA = {
 
 _COLUNAS: dict[str, list[str]] = {
     "distribuicoes": [
-        "dataset_id", "orgao", "url", "localizacao", "ano_ref", "pais", "recorte_geo", "variavel",
-        "estatistica", "percentil_sup", "faixa_idade", "sexo", "outro_recorte", "valor", "moeda",
-        "base_preco", "periodicidade", "notas",
+        "dataset_id", "orgao", "documento", "url", "localizacao", "ano_ref", "pais", "recorte_geo",
+        "variavel", "estatistica", "percentil_sup", "faixa_idade", "sexo", "outro_recorte", "valor", "moeda",
+        "base_preco", "periodicidade", "notas", "populacao_coberta",
     ],
     "mundo_cdf": [
         "ano", "percentil", "valor", "moeda", "base_preco", "dataset_id", "ano_ref", "fonte", "url",
@@ -151,6 +178,11 @@ def _unico(linhas: list[dict[str, Any]], coluna: str, contexto: str) -> Any:
             f"{contexto}: a coluna {coluna} deveria ter um único valor, tem {sorted(map(str, valores))}"
         )
     return valores.pop()
+
+
+def _so_um(valores: set[str | None]) -> str | None:
+    """O valor quando todas as linhas concordam; None quando divergem ou faltam."""
+    return next(iter(valores)) if len(valores) == 1 else None
 
 
 def _onde(recorte_geo: str, pais: str | None) -> str:
@@ -213,15 +245,41 @@ class Release(Dados):
         self._anos: dict[tuple[str, str, str | None], tuple[int, ...]] = {}
         self._ano_recente: dict[tuple[str, str, str | None, str, str, str], int] = {}
 
+        self.manifesto, downloads = self._ler_manifesto()
         distribuicoes = self._ler("distribuicoes")
+        mundo = self._ler("mundo_cdf")
+        benchmarks = self._ler("benchmarks_irpf")
         self._carregar_limiares(distribuicoes)
-        self._carregar_mundo(self._ler("mundo_cdf"))
+        self._carregar_mundo(mundo)
         self._indexar_anos()
         self._carregar_contagens(distribuicoes)
-        self._carregar_referencias(distribuicoes, self._ler("benchmarks_irpf"))
+        self._carregar_referencias(distribuicoes, benchmarks)
         self._carregar_auxiliares()
+        self._catalogo = self._montar_catalogo(downloads, distribuicoes, mundo, benchmarks)
 
     # --- carga ---------------------------------------------------------------------------
+
+    def _ler_manifesto(self) -> tuple[Manifesto, dict[str, tuple[str, str]]]:
+        """Manifesto do release e, por url baixada, (baixado_em, sha256) do arquivo original."""
+        caminho = self.pasta / "manifest.json"
+        if not caminho.is_file():
+            raise ErroRelease(f"manifest.json ausente no release '{self.versao}'")
+        try:
+            m = json.loads(caminho.read_text(encoding="utf-8"))
+            manifesto = Manifesto(
+                versao=m["versao"],
+                gerado_em=m["gerado_em"],
+                tabelas={k: (v["linhas"], v["sha256"]) for k, v in m["tabelas"].items()},
+                linhas_por_dataset_id=dict(m["linhas_por_dataset_id"]),
+            )
+            downloads = {f["url"]: (f["baixado_em"], f["sha256"]) for f in m["fontes"].values() if "url" in f}
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
+            raise ErroRelease(f"manifest.json inválido no release '{self.versao}': {e!r}") from e
+        if manifesto.versao != self.versao:
+            raise ErroRelease(
+                f"manifest.json é da versão '{manifesto.versao}', mas ACTIVE aponta '{self.versao}'"
+            )
+        return manifesto, downloads
 
     def _ler(self, tabela: str, filtro: Any = None) -> list[dict[str, Any]]:
         caminho = self.pasta / f"{tabela}.parquet"
@@ -392,7 +450,56 @@ class Release(Dados):
             },
         }
 
+    def _montar_catalogo(
+        self,
+        downloads: dict[str, tuple[str, str]],
+        distribuicoes: list[dict[str, Any]],
+        mundo: list[dict[str, Any]],
+        benchmarks: list[dict[str, Any]],
+    ) -> tuple[FonteCatalogo, ...]:
+        anos: dict[str, set[int]] = defaultdict(set)
+        docs: dict[str, set[tuple[str, str | None, str]]] = defaultdict(set)
+        populacoes: dict[str, set[str | None]] = defaultdict(set)
+        unidades: dict[str, set[str | None]] = defaultdict(set)
+        tabelas = (
+            (distribuicoes, "orgao", "documento"),
+            (mundo, "fonte", None),
+            (benchmarks, "fonte", None),
+        )
+        for linhas, orgao_col, documento_col in tabelas:
+            for linha in linhas:
+                d = linha["dataset_id"]
+                anos[d].add(linha["ano_ref"])
+                docs[d].add((linha[orgao_col], linha[documento_col] if documento_col else None, linha["url"]))
+                populacoes[d].add(linha.get("populacao_coberta"))
+                unidades[d].add(_UNIDADES_REFERENCIA.get((d, linha.get("periodicidade") or "")))
+        catalogo = []
+        for d in sorted(anos):
+            descricao = _DESCRICOES.get(d)
+            if descricao is not None:
+                universo: str | None = self._universo_catalogo(d, descricao, max(anos[d]))
+                unidade: str | None = descricao.unidade
+            else:
+                universo = _so_um(populacoes[d])
+                unidade = _so_um(unidades[d])
+            documentos = tuple(
+                Documento(orgao, documento, url, *downloads.get(url, (None, None)))
+                for orgao, documento, url in sorted(docs[d], key=lambda t: (t[2], t[0], t[1] or ""))
+            )
+            catalogo.append(FonteCatalogo(d, tuple(sorted(anos[d])), universo, unidade, documentos))
+        return tuple(catalogo)
+
+    def _universo_catalogo(self, dataset_id: str, descricao: _Descricao, ano: int) -> str:
+        """Universo sem recorte de sexo e idade; com mais de um recorte geográfico, não cita nenhum."""
+        recortes = {(k[2], k[3]) for k in self._dist if k[0] == dataset_id}
+        onde = _onde(*recortes.pop()) if len(recortes) == 1 else "por recorte geográfico"
+        return descricao.universo.format(ano=ano, onde=onde)
+
     # --- consultas -----------------------------------------------------------------------
+
+    def fontes(self) -> tuple[FonteCatalogo, ...]:
+        """Catálogo das fontes por dataset_id, em ordem de dataset_id."""
+        return self._catalogo
 
     def _pais(self, dataset_id: str, recorte_geo: str, pais: str | None) -> str | None:
         if pais is not None:
