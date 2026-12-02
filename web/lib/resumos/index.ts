@@ -742,6 +742,17 @@ export function resumoConversaoMundo(item: Item | undefined): Frase | null {
   };
 }
 
+/** Rótulos do Banco Mundial sem o jargão "bin": "média do bin de P99" → "média do P99"; "bin nacional" → "faixa nacional". */
+export function semBin(texto: string): string {
+  return texto
+    .replace(/\bdos bins de /g, "dos ")
+    .replace(/\bdo bin de /g, "do ")
+    .replace(/\bde bins? nacion(?:al|ais)\b/g, "das faixas nacionais")
+    .replace(/\bbins nacionais\b/g, "faixas nacionais")
+    .replace(/\bdo bin nacional\b/g, "da faixa nacional")
+    .replace(/\bbin nacional\b/g, "faixa nacional");
+}
+
 /** O que o resumo usa de `GET /mapa/mundo_bem_estar`. */
 export interface MapaPaises {
   rotulo_metrica: string;
@@ -768,7 +779,7 @@ export function resumoMapaMundo(mapa: MapaPaises, codigo: string | null): Frase[
     {
       tipo: "posicao",
       texto:
-        `A renda diária equivalente (${mapa.rotulo_metrica}) vai de ${formatarValor(menor.valor, mapa.moeda)} em ${nome(menor)} a ` +
+        `A renda diária equivalente (${semBin(mapa.rotulo_metrica)}) vai de ${formatarValor(menor.valor, mapa.moeda)} em ${nome(menor)} a ` +
         `${formatarValor(maior.valor, mapa.moeda)} em ${nome(maior)}, por dia por pessoa, entre os ${itens.length} países com dado (${mapa.ano}).`,
       avisos: [],
     },
@@ -809,9 +820,9 @@ export function resumoFaixasPaises(mapa: MapaFaixasPaises): Frase | null {
     tipo: "posicao",
     texto:
       `Com a mesma renda per capita, você estaria na metade de cima em ${metadeDeCima} dos ${com.length} países com resultado` +
-      (rotuloTopo ? `; em ${noTopo.length} deles, ${rotuloTopo}` : "") +
+      (rotuloTopo ? `; em ${noTopo.length} deles, ${semBin(rotuloTopo)}` : "") +
       `${ano}: cada país é comparado só com a própria distribuição.`,
-    avisos: [...mapa.avisos],
+    avisos: mapa.avisos.map(semBin),
   };
 }
 

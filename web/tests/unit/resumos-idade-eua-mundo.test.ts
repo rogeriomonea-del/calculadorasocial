@@ -148,7 +148,7 @@ describe("aba Mundo", () => {
 
   it("resumoMapaMundo: extremos e o Brasil, com os nomes como a API entrega", () => {
     expect(resumoMapaMundo(mapa, "BRA").map((f) => t(f.texto))).toEqual([
-      "A renda diária equivalente (média do bin nacional que cruza P50) vai de US$ 1,23 (PPC de 2021) em Burundi a US$ 98,10 (PPC de 2021) em LUX, por dia por pessoa, entre os 3 países com dado (2024).",
+      "A renda diária equivalente (média da faixa nacional que cruza P50) vai de US$ 1,23 (PPC de 2021) em Burundi a US$ 98,10 (PPC de 2021) em LUX, por dia por pessoa, entre os 3 países com dado (2024).",
       "Brazil: US$ 12,34 (PPC de 2021) por dia por pessoa, a 2ª maior entre os 3 países (2024).",
     ]);
   });
@@ -168,7 +168,7 @@ describe("aba Mundo", () => {
       ],
     })!;
     expect(f.texto).toBe(
-      "Com a mesma renda per capita, você estaria na metade de cima em 3 dos 4 países com resultado; em 2 deles, acima da média do bin de P99 (2024): cada país é comparado só com a própria distribuição.",
+      "Com a mesma renda per capita, você estaria na metade de cima em 3 dos 4 países com resultado; em 2 deles, acima da média do P99 (2024): cada país é comparado só com a própria distribuição.",
     );
     expect(f.avisos).toEqual(["aviso da API"]);
   });

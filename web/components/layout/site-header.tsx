@@ -23,7 +23,7 @@ export function SiteHeader() {
       <div className="flex h-14 items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-md text-sm font-semibold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold sm:min-h-0 tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <Marca />
           Calculadora social

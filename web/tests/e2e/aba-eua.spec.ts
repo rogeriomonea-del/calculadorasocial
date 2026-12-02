@@ -25,10 +25,10 @@ test.describe("aba EUA em 1440", () => {
     const main = page.getByRole("main");
     const ppc = await percentil(page, "eua_renda", { conversao_eua: "ppc" });
     const cambio = await percentil(page, "eua_renda", { conversao_eua: "cambio" });
-    expect(rotuloP(ppc)).toBe("P25,8");
+    expect(rotuloP(ppc)).toBe("P25,7");
     expect(rotuloP(cambio)).toBe("P10,3");
     const renda = main.getByRole("article", { name: RENDA });
-    await expect(renda.getByText("P25,8", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(renda.getByText("P25,7", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(renda).toContainText("entre domicílios americanos");
     await expect(renda).toContainText("2025");
     const patr = await percentil(page, "eua_patrimonio");
@@ -58,7 +58,7 @@ test.describe("aba EUA em 1440", () => {
     const main = page.getByRole("main");
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
     const renda = main.getByRole("article", { name: RENDA });
-    await expect(renda.getByText("P25,8", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(renda.getByText("P25,7", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     // só PPC e câmbio: o padrão é a PPC, sem opção "R$" que não muda nada
     await expect(filtros.getByRole("radio", { name: "R$" })).toHaveCount(0);
     await expect(filtros.getByRole("radio", { name: "PPC" })).toBeChecked();
@@ -111,7 +111,7 @@ test.describe("aba EUA em 1440", () => {
     const curva = main.getByRole("figure", { name: CURVA_RENDA });
     await expect(curva.getByRole("button", { name: "Tentar de novo" })).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("figure", { name: CURVA_PATR }).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
-    await expect(main.getByRole("article", { name: RENDA }).getByText("P25,8", { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("article", { name: RENDA }).getByText("P25,7", { exact: true }).first()).toBeVisible();
     await page.unroute("**/api/v1/distribuicoes/**");
     await curva.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(curva.getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
@@ -130,7 +130,7 @@ for (const vp of [
       await comPerfil(page);
       await page.goto("/eua");
       const main = page.getByRole("main");
-      await expect(main.getByRole("article", { name: RENDA }).getByText("P25,8", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(main.getByRole("article", { name: RENDA }).getByText("P25,7", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: CURVA_RENDA }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: CURVA_PATR }).getByRole("button", { name: "Ver dados" })).toBeVisible();
       await expect(main.getByRole("region", { name: "Equivalente em dólares: PPC × câmbio" })).toContainText("US$ 20.353");

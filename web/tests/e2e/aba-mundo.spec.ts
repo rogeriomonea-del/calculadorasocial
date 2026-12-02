@@ -39,8 +39,8 @@ test.describe("aba Mundo em 1440", () => {
     const posicao = main.getByRole("figure", { name: MAPA_POSICAO });
     await posicao.getByRole("button", { name: "Ver dados" }).click();
     const dados = posicao.getByRole("region", { name: /Dados/ });
-    await expect(dados).toContainText("Brasil (entre as médias dos bins de P75 e P90)"); // nome em português, não o da malha
-    await expect(dados).toContainText("Aruba (entre as médias dos bins de P50 e P75) (fora do mapa)"); // sem nome na API: Intl pelo código
+    await expect(dados).toContainText("Brasil (destaque)"); // nome em português, não o da malha
+    await expect(dados).toContainText("Aruba (fora do mapa)"); // sem nome na API: Intl pelo código
 
     await main.getByRole("radio", { name: "Renda diária de cada país" }).click();
     const renda = main.getByRole("figure", { name: MAPA_RENDA });

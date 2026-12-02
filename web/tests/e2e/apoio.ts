@@ -164,7 +164,7 @@ export async function posicaoNaApi(page: Page, filtros: Record<string, unknown> 
   };
 }
 
-/** "P81,5" como a interface formata (até duas casas, vírgula). */
+/** "P81,5" como a interface formata uma posição (uma casa abaixo de 99, duas a partir de 99, vírgula). */
 export function rotuloP(percentil: number): string {
-  return `P${(Math.round(percentil * 100) / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2, useGrouping: false })}`;
+  return `P${percentil.toLocaleString("pt-BR", { maximumFractionDigits: percentil >= 99 ? 2 : 1, useGrouping: false })}`;
 }

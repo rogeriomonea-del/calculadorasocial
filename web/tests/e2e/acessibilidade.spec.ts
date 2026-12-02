@@ -206,13 +206,16 @@ test.describe("reflow", () => {
 test.describe("alvos de toque do header no celular", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("links do header com ao menos 44 px de altura", async ({ page }) => {
-    await abrir(page);
+  test("links e botões do header com ao menos 44 px de altura", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("banner").getByRole("button", { name: /Buscar/ })).toBeVisible();
+    // o cabeçalho do produto não leva à vitrine interna: só a marca (Resumo) e "Buscar"
+    await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCount(0);
     const alturas = await page
-      .getByRole("navigation", { name: "Principal" })
-      .getByRole("link")
+      .getByRole("banner")
+      .locator("a, button")
       .evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetHeight));
-    expect(alturas.length).toBeGreaterThan(0);
+    expect(alturas.length).toBeGreaterThan(1);
     for (const a of alturas) expect(a).toBeGreaterThanOrEqual(44);
   });
 });

@@ -97,7 +97,7 @@ test.describe("aba Comparar em 1440", () => {
     await filtros.getByRole("radio", { name: "Se fossem 100" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ conceito: "RB1", modo: "cem" });
     await expect(pc.locator("td").nth(0)).toContainText("à frente de 81 em 100");
-    await filtros.getByRole("radio", { name: "Acima de N pessoas" }).click();
+    await filtros.getByRole("radio", { name: "Acima de N" }).click();
     await expect(main.getByText("Como contamos as pessoas")).toBeVisible();
     // declarantes da RFB (RB1): a contagem da API, não "em 100"
     await expect(ir.locator("td").nth(0)).toContainText(/à frente de [\d.,]+ (?:milhões de )?declarantes/);

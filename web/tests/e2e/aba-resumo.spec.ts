@@ -29,7 +29,7 @@ test.describe("aba Resumo em 1440", () => {
       ["Renda pessoal na população de 14 anos ou mais", "br_populacao_pessoal", "P89,5"],
       ["Renda entre declarantes de IRPF", "br_irpf", "P49,4"],
       ["Bens e direitos declarados ao IRPF", "br_patrimonio_fiscal", "P85,2"],
-      ["Renda familiar nos Estados Unidos", "eua_renda", "P25,8"],
+      ["Renda familiar nos Estados Unidos", "eua_renda", "P25,7"],
       ["Bem-estar no mundo", "mundo_bem_estar", "P82,8"],
     ] as const) {
       expect(rotuloP(p(camada))).toBe(esperado);

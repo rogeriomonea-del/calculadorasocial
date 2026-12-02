@@ -67,7 +67,7 @@ test.describe("aba Por UF em 1440", () => {
     await filtros.getByRole("radio", { name: "UF", exact: true }).click();
     await filtros.getByRole("combobox", { name: "UF do recorte" }).selectOption("RJ");
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ recorte: "uf", uf: "RJ" });
-    await expect(main.getByRole("heading", { name: "Sua posição em Rio de Janeiro" })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Sua posição no Rio de Janeiro" })).toBeVisible();
     await expect(cartao).toContainText("(Rio de Janeiro, 2025)", { timeout: 15_000 });
 
     await filtros.getByRole("radio", { name: "Comparar UFs" }).click();
