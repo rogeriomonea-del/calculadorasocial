@@ -39,7 +39,8 @@ def registrar(camada: Camada) -> Camada:
 
 
 def camadas() -> tuple[Camada, ...]:
-    return tuple(_REGISTRO.values())
+    """Camadas registradas, ordenadas por id (a ordem de importação dos módulos varia)."""
+    return tuple(sorted(_REGISTRO.values(), key=lambda c: c.id))
 
 
 def campos_legiveis(campos: list[str]) -> str:

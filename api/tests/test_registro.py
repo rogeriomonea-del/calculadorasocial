@@ -6,7 +6,16 @@ from app.engine import registro
 from app.engine.dados import Dados
 from app.engine.registro import calcular_todas, camadas, registrar
 from app.engine.tipos import Camada, Filtros, Perfil, ResultadoCamada
+from app.services.release import Release
 from tests.fakes import FakeDados
+
+CAMADAS_INICIAIS = (
+    "br_condicional",
+    "br_irpf",
+    "br_patrimonio_fiscal",
+    "br_populacao_pc",
+    "br_populacao_pessoal",
+)
 
 
 @pytest.fixture
@@ -24,11 +33,11 @@ def _camada(id_: str, entradas: tuple[str, ...] = (), erro: Exception | None = N
 
 
 @pytest.mark.usefixtures("registro_vazio")
-def test_registrar_devolve_a_camada_e_preserva_a_ordem() -> None:
+def test_registrar_devolve_a_camada_e_camadas_saem_ordenadas_por_id() -> None:
     a, b = _camada("a"), _camada("b")
-    assert registrar(a) is a
-    registrar(b)
-    assert camadas() == (a, b)
+    assert registrar(b) is b
+    registrar(a)
+    assert camadas() == (a, b)  # ordem estável, independente da ordem de importação dos módulos
 
 
 @pytest.mark.usefixtures("registro_vazio")
@@ -58,7 +67,7 @@ def test_uma_entrada_ausente() -> None:
 def test_excecao_vira_indisponivel_sem_vazar_valores_e_nao_derruba_as_outras() -> None:
     registrar(_camada("quebra", ("renda_pessoal_mensal",), ValueError("valor 98765.43 inválido")))
     registrar(_camada("ok", ("renda_pessoal_mensal",)))
-    quebra, ok = calcular_todas(Perfil(renda_pessoal_mensal=98765.43), Filtros(), FakeDados())
+    ok, quebra = calcular_todas(Perfil(renda_pessoal_mensal=98765.43), Filtros(), FakeDados())  # por id
     assert not quebra.disponivel
     assert quebra.motivo == "erro interno na camada"
     assert "98765" not in repr(quebra)
@@ -69,3 +78,39 @@ def test_excecao_vira_indisponivel_sem_vazar_valores_e_nao_derruba_as_outras() -
 def test_campo_inexistente_no_perfil_e_erro_de_programacao() -> None:
     with pytest.raises(ValueError, match="entrada desconhecida em x: renda"):
         registrar(_camada("x", ("renda",)))
+
+
+def test_camadas_iniciais_registradas_por_descoberta() -> None:
+    assert tuple(c.id for c in camadas()) == CAMADAS_INICIAIS
+
+
+def test_perfil_vazio_deixa_todas_indisponiveis_com_motivo_sem_excecao() -> None:
+    resultados = calcular_todas(Perfil(), Filtros(), FakeDados())
+    assert {r.camada for r in resultados} == {c.id for c in camadas()}
+    for r in resultados:
+        assert not r.disponivel
+        assert r.motivo is not None
+        assert r.motivo.startswith("preencha ")
+        assert r.motivo.endswith(" para ver isto")
+
+
+def test_perfil_completo_no_release_real(release: Release) -> None:
+    perfil = Perfil(
+        renda_pessoal_mensal=3000.0,
+        renda_familiar_mensal=6000.0,
+        pessoas_na_familia=3,
+        idade=40,
+        sexo="masculino",
+        uf="PE",
+        bens=250000.0,
+        dividas=0.0,
+    )
+    resultados = calcular_todas(perfil, Filtros(), release)
+    assert tuple(r.camada for r in resultados) == CAMADAS_INICIAIS
+    for r in resultados:
+        assert r.disponivel, (r.camada, r.motivo)
+        for item in r.resultados:
+            assert item.resultado.disponivel, (r.camada, item.rotulo, item.resultado.motivo)
+            assert item.fonte is not None
+            assert item.fonte.url.startswith("https://")
+            assert item.conversoes
