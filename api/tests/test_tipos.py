@@ -70,3 +70,39 @@ def test_resultado_padroes() -> None:
     assert r.percentil is None and r.faixa is None and r.rotulo is None
     assert not r.cauda_aberta and not r.cauda_inferior
     assert r.avisos == ()
+
+
+def test_referencia_guarda_campos_e_e_congelada() -> None:
+    from dataclasses import FrozenInstanceError
+
+    from app.engine.tipos import Referencia
+
+    r = Referencia(rotulo="referência", valor=10.5, unidade="R$/ano por declarante", fonte=FONTE, notas=None)
+    assert (r.rotulo, r.valor, r.unidade, r.fonte, r.notas) == (
+        "referência",
+        10.5,
+        "R$/ano por declarante",
+        FONTE,
+        None,
+    )
+    with pytest.raises(FrozenInstanceError):
+        r.valor = 1.0  # type: ignore[misc]
+
+
+def test_protocolo_dados_declara_os_metodos_do_plano() -> None:
+    from app.engine.dados import Dados
+
+    metodos = {
+        "distribuicao",
+        "anos",
+        "indice_ipca_anual",
+        "indice_ipca_mensal",
+        "ipca_mais_recente",
+        "ppc",
+        "cambio_anual",
+        "contagem",
+        "celula_disponivel",
+        "benchmark",
+        "uf",
+    }
+    assert metodos <= set(vars(Dados))

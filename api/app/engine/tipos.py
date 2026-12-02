@@ -54,3 +54,14 @@ class Resultado:
     rotulo: str | None = None  # "acima de P99,99", "abaixo de P5", "entre P5 e P84"
     motivo: str | None = None  # obrigatório quando disponivel=False
     avisos: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Referencia:
+    """Valor de referência (média, mediana): mostrado ao lado do resultado, nunca como percentil."""
+
+    rotulo: str
+    valor: float | None  # None quando a fonte suprime o dado
+    unidade: str
+    fonte: Fonte
+    notas: str | None
