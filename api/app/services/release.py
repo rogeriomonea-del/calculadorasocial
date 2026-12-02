@@ -107,7 +107,7 @@ _COLUNAS: dict[str, list[str]] = {
     ],
     "mundo_cdf": [
         "ano", "percentil", "valor", "moeda", "base_preco", "dataset_id", "ano_ref", "fonte", "url",
-        "localizacao",
+        "localizacao", "projecao",
     ],
     "ipca_anual": ["ano", "indice_medio", "completo"],
     "ipca_indice": ["ano", "mes", "numero_indice"],
@@ -257,6 +257,7 @@ class Release(Dados):
             )
         for chave, linhas in grupos.items():
             self._registrar(chave, linhas, "percentil", "fonte")
+        self._projetados = {(MUNDO, linha["ano"]) for linha in mundo if linha["projecao"]}
 
     def _indexar_anos(self) -> None:
         anos: dict[tuple[str, str, str | None], set[int]] = defaultdict(set)
@@ -386,6 +387,9 @@ class Release(Dados):
         self, dataset_id: str, *, recorte_geo: str = "Brasil", pais: str | None = None
     ) -> tuple[int, ...]:
         return self._anos.get((dataset_id, recorte_geo, self._pais(dataset_id, recorte_geo, pais)), ())
+
+    def projecao(self, dataset_id: str, ano: int) -> bool:
+        return (dataset_id, ano) in self._projetados
 
     def indice_ipca_anual(self, ano: int) -> float | None:
         return self._ipca_anual.get(ano)

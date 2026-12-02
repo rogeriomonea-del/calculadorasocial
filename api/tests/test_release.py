@@ -216,6 +216,7 @@ def test_mundo_cdf_exposta_como_distribuicao(tmp_path: Path) -> None:
             "fonte": "WB_1000BIN",
             "url": "https://wb.invalido/",
             "localizacao": "year=2025",
+            "projecao": False,
         }
         for p, v in [(0.2, 0.5), (0.1, 0.3)]
     ]
@@ -232,10 +233,23 @@ def _mundo(**kw: object) -> dict[str, object]:
     linha: dict[str, object] = {
         "ano": 2025, "percentil": 0.1, "valor": 0.3, "moeda": "USD_PPP2021", "base_preco": "PPP_2021",
         "dataset_id": "WB_PIP_1000BIN_2021PPP", "ano_ref": 2025, "fonte": "WB_1000BIN",
-        "url": "https://wb.invalido/", "localizacao": "year=2025",
+        "url": "https://wb.invalido/", "localizacao": "year=2025", "projecao": False,
     }  # fmt: skip
     linha.update(kw)
     return linha
+
+
+def test_projecao_marca_os_anos_projetados_do_mundo(tmp_path: Path) -> None:
+    mundo = [
+        _mundo(ano=2024, ano_ref=2024),
+        _mundo(ano=2025, ano_ref=2025, projecao=True),
+        _mundo(ano=2025, ano_ref=2025, projecao=True, percentil=0.2, valor=0.5),
+    ]
+    r = Release(rs.escrever(tmp_path, mundo_cdf=mundo))
+    assert not r.projecao("WB_PIP_1000BIN_2021PPP", 2024)
+    assert r.projecao("WB_PIP_1000BIN_2021PPP", 2025)
+    assert not r.projecao("WB_PIP_1000BIN_2021PPP", 1900)
+    assert not r.projecao("RFB_CENTIS_AC2024_RB4", 2024)
 
 
 def _referencia(**kw: object) -> dict[str, object]:
@@ -359,5 +373,8 @@ def test_benchmark(release: Release) -> None:
 def test_mundo_real_e_pip_real(release: Release) -> None:
     m = release.distribuicao("WB_PIP_1000BIN_2021PPP", ano=2025, recorte_geo="Mundo")
     assert m is not None and m.limiares[-1] == (99.9, 373.0592264839042) and len(m.limiares) == 999
+    # 2025 e 2026 são nowcast; 2019 é projeção (série 1990-2026 do 1000-bin)
+    projetados = [a for a in range(2019, 2027) if release.projecao("WB_PIP_1000BIN_2021PPP", a)]
+    assert projetados == [2019, 2025, 2026]
     b = release.distribuicao("WB_PIP_PERCENTILES_2021PPP", recorte_geo="national", pais="BRA")
     assert b is not None and b.universo == "entre residentes no Brasil"

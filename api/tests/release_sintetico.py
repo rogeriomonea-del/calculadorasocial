@@ -43,6 +43,7 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "fonte": _S,
         "url": _S,
         "localizacao": _S,
+        "projecao": _B,
     },
     "ipca_anual": {"ano": _I, "indice_medio": _F, "completo": _B},
     "ipca_indice": {"ano": _I, "mes": _I, "numero_indice": _F},

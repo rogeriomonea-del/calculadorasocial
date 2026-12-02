@@ -24,6 +24,9 @@ class Dados(Protocol):
     ) -> tuple[int, ...]:
         """Anos disponíveis, em ordem crescente."""
 
+    def projecao(self, dataset_id: str, ano: int) -> bool:
+        """True se o ano do dataset é projeção ou nowcast (só a tabela do mundo marca isso)."""
+
     def indice_ipca_anual(self, ano: int) -> float | None:
         """Índice médio do ano; None se o ano estiver incompleto ou ausente."""
 
