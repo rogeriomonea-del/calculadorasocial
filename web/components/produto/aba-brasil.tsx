@@ -256,7 +256,7 @@ export function AbaBrasil() {
 
       {filtros.modo === "cem" ? (
         <HundredPeople
-          titulo={`Se os residentes de ${rotuloCurva} fossem 100 pessoas`}
+          titulo={`Se os residentes fossem 100 pessoas — ${rotuloCurva}`}
           subtitulo={itemCurva?.ano ? `${unidadeTexto} · ${itemCurva.ano}` : undefined}
           estado={!idCamada ? "vazio" : carregando ? "carregando" : undefined}
           percentil={

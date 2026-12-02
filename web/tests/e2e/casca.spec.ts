@@ -1,124 +1,20 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-const PASTA = resolve(__dirname, "../../../docs/screenshots/fase-5");
-
-/** Perfil de referência da fase 5. */
-const PERFIL = {
-  rendaFamiliar: "10000",
-  rendaPessoal: "6000",
-  pessoas: "3",
-  idade: "35",
-  bens: "800000",
-  dividas: "100000",
-};
-
-/** Valores digitados que nunca podem aparecer numa URL (como número cru, com ou sem casas). */
-const VALORES_PROIBIDOS = [PERFIL.rendaFamiliar, PERFIL.rendaPessoal, PERFIL.bens, PERFIL.dividas];
-const CAMPOS_PROIBIDOS = [
-  "renda_familiar_mensal",
-  "renda_pessoal_mensal",
-  "pessoas_na_familia",
-  "idade",
-  "bens",
-  "dividas",
-  "perfil",
-];
-
-const ABAS = [
-  ["/", "Resumo"],
-  ["/brasil", "Brasil"],
-  ["/por-uf", "Por UF"],
-  ["/declarantes-ir", "Declarantes de IR"],
-  ["/patrimonio", "Patrimônio"],
-  ["/idade-e-perfil", "Idade e perfil"],
-  ["/eua", "EUA"],
-  ["/mundo", "Mundo"],
-  ["/comparar", "Comparar"],
-  ["/metodologia", "Metodologia e fontes"],
-] as const;
-
-/** Falha se a query string de alguma URL trouxer um valor ou um campo do perfil. */
-function valoresNaUrl(url: string): string[] {
-  const u = new URL(url);
-  const achados: string[] = [];
-  for (const [chave, valor] of u.searchParams) {
-    if (CAMPOS_PROIBIDOS.includes(chave)) achados.push(`${chave} em ${u.pathname}`);
-    const numero = valor.replace(/[.,]0+$/, "");
-    if (VALORES_PROIBIDOS.some((v) => numero === v || valor.includes(v))) achados.push(`${chave}=${valor} em ${u.pathname}`);
-  }
-  return achados;
-}
-
-function vigiarRequisicoes(page: Page) {
-  const vazamentos: string[] = [];
-  const posts: Request[] = [];
-  page.on("request", (req) => {
-    vazamentos.push(...valoresNaUrl(req.url()));
-    if (req.method() === "POST" && req.url().includes("/api/v1/")) posts.push(req);
-  });
-  page.on("framenavigated", (frame) => vazamentos.push(...valoresNaUrl(frame.url())));
-  return { vazamentos, posts };
-}
-
-/** Preenche o perfil de referência dentro do escopo (painel lateral ou sheet). */
-async function preencherPerfil(page: Page, escopo: Locator) {
-  await escopo.getByLabel("Renda familiar mensal").fill(PERFIL.rendaFamiliar);
-  await escopo.getByLabel("Sua renda pessoal mensal").fill(PERFIL.rendaPessoal);
-  await escopo.getByRole("button", { name: "Informar pessoas na família" }).click();
-  const pessoas = escopo.getByRole("spinbutton", { name: "Pessoas na família" });
-  await expect(pessoas).toBeFocused();
-  await pessoas.fill(PERFIL.pessoas);
-  await pessoas.press("Enter");
-  await escopo.getByRole("button", { name: "Informar idade" }).click();
-  const idade = escopo.getByLabel("Idade em anos");
-  await expect(idade).toBeFocused();
-  await idade.fill(PERFIL.idade);
-  await idade.press("Enter");
-  await expect(escopo.getByRole("slider", { name: "Idade" })).toHaveAttribute("aria-valuenow", PERFIL.idade);
-  await escopo.getByRole("radio", { name: "Masculino" }).click();
-  await escopo.getByRole("button", { name: /UF onde mora/ }).click();
-  await page.getByPlaceholder("Busque por nome ou sigla").fill("São Paulo");
-  await page.keyboard.press("Enter");
-  await expect(escopo.getByRole("button", { name: /UF onde mora/ })).toContainText("São Paulo");
-  await escopo.getByLabel("Bens e direitos").fill(PERFIL.bens);
-  await escopo.getByLabel("Dívidas").fill(PERFIL.dividas);
-}
-
-/** Para o screenshot: tira o foco e rola o painel (sheet ou lateral) e a página para o topo. */
-async function topoSemFoco(page: Page, painel: string) {
-  await page.evaluate((seletor) => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    document.querySelectorAll(seletor).forEach((el) => el.scrollTo(0, 0));
-    window.scrollTo(0, 0);
-  }, painel);
-}
-
-function filtrosDaUrl(page: Page): Record<string, string> {
-  return Object.fromEntries(new URL(page.url()).searchParams);
-}
-
-async function semRolagemHorizontal(page: Page) {
-  const larguras = await page.evaluate(() => ({
-    documento: document.documentElement.scrollWidth,
-    janela: window.innerWidth,
-  }));
-  expect(larguras.documento, "rolagem horizontal").toBeLessThanOrEqual(larguras.janela);
-}
-
-async function semViolacoesAxe(page: Page, contexto: string) {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const resumo = r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
-  expect(resumo, `violações axe em ${contexto}`).toEqual([]);
-}
-
-async function esperarCamadas(page: Page, comResumo = true) {
-  if (comResumo) await expect(page.getByText(/\d de 9 camadas com resultado/)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("list").filter({ hasText: "Com resultado" }).first()).toBeVisible({ timeout: 15_000 });
-}
+import {
+  ABAS,
+  ABAS_PRONTAS,
+  esperarCamadas,
+  filtrosDaUrl,
+  PASTA,
+  preencherPerfil,
+  semRolagemHorizontal,
+  semViolacoesAxe,
+  topoSemFoco,
+  vigiarRequisicoes,
+} from "./apoio";
 
 test.describe("casca em 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
@@ -128,8 +24,7 @@ test.describe("casca em 1440", () => {
     await page.goto("/");
     const painel = page.getByRole("complementary", { name: "Seu perfil", exact: true });
     await preencherPerfil(page, painel);
-    await esperarCamadas(page);
-    await expect(painel.getByText("9 de 9 camadas com resultado")).toBeVisible();
+    await expect(painel.getByText("9 de 9 camadas com resultado")).toBeVisible({ timeout: 15_000 });
 
     // A posição foi pedida por POST, com os valores no corpo.
     expect(vigia.posts.some((r) => r.url().endsWith("/api/v1/posicao") && (r.postData() ?? "").includes('"renda_familiar_mensal":10000'))).toBe(true);
@@ -146,7 +41,9 @@ test.describe("casca em 1440", () => {
       await expect(page).toHaveURL(new RegExp(`${caminho === "/" ? "/$" : `${caminho}$`}`));
       await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
       await expect(nav.getByRole("link", { name: titulo, exact: true })).toHaveAttribute("aria-current", "page");
-      await expect(page.getByText("Em construção")).toBeVisible();
+      // Resumo, Brasil e Metodologia já são páginas reais; as demais seguem em construção.
+      if (ABAS_PRONTAS.includes(caminho)) await expect(page.getByText("Em construção")).toHaveCount(0);
+      else await expect(page.getByText("Em construção")).toBeVisible();
       // o foco continua na aba aberta, e o próximo Tab vai para a seguinte
       await nav.getByRole("link", { name: titulo, exact: true }).focus();
     }
@@ -158,7 +55,7 @@ test.describe("casca em 1440", () => {
 
   test("recarregar mantém o perfil (sessionStorage) e a URL não leva valores", async ({ page }) => {
     const vigia = vigiarRequisicoes(page);
-    await page.goto("/brasil");
+    await page.goto("/por-uf");
     const painel = page.getByRole("complementary", { name: "Seu perfil", exact: true });
     await preencherPerfil(page, painel);
     await esperarCamadas(page);
@@ -238,7 +135,7 @@ test.describe("casca em 1440", () => {
 
     await page.unroute("**/api/v1/**");
     await alerta.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(page.getByText("Em construção")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Sua posição na população" })).toBeVisible({ timeout: 15_000 });
     await expect(alerta).toHaveCount(0);
     await expect(painel.getByLabel("Renda familiar mensal")).toHaveValue("10.000");
   });
@@ -275,7 +172,7 @@ for (const vp of [
 
     test("perfil preenchido, aba em construção: axe A/AA, sem rolagem horizontal, screenshot", async ({ page }) => {
       mkdirSync(PASTA, { recursive: true });
-      await page.goto("/brasil");
+      await page.goto("/por-uf");
       if (vp.width < 1024) {
         await page.getByRole("button", { name: "Preencher" }).click();
         const sheet = page.getByRole("dialog", { name: "Seu perfil" });
@@ -297,7 +194,7 @@ for (const vp of [
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => window.scrollTo(0, 0));
       await semRolagemHorizontal(page);
-      await semViolacoesAxe(page, `/brasil em ${vp.width}`);
+      await semViolacoesAxe(page, `/por-uf em ${vp.width}`);
       await topoSemFoco(page, "aside");
       await page.screenshot({ path: resolve(PASTA, `casca-${vp.width}.png`), animations: "disabled" });
 
