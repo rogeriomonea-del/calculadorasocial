@@ -130,3 +130,23 @@ def test_parametro_invalido_422(cliente: TestClient, caminho: str, params: Any, 
     codigo = "entrada_incompativel" if caminho == "br_patrimonio_fiscal" else "entrada_invalida"
     corpo = _erro(cliente, caminho, 422, codigo, **params)
     assert [e["campo"] for e in corpo["detalhe"]["erros"]] == [campo]
+
+
+def test_moeda_base_e_unidades_separadas(cliente: TestClient, release: Release) -> None:
+    somas = [
+        linha
+        for linha in pq.read_table(release.pasta / "distribuicoes.parquet").to_pylist()
+        if linha["dataset_id"] == "RFB_CENTIS_AC2024_RB4" and linha["estatistica"] == "soma"
+    ]
+    corpo = _ok(cliente, "br_irpf")
+    assert corpo["moeda"] == somas[0]["moeda"] == "BRL"
+    assert corpo["base_preco"] == somas[0]["base_preco"]
+    rb4 = release.somas("RFB_CENTIS_AC2024_RB4")
+    assert rb4 is not None and corpo["unidade_valores"] == rb4.unidade
+    assert corpo["unidade_participacoes"] == "%"
+    assert "unidade" not in corpo
+    bens = _ok(cliente, "br_patrimonio_fiscal")
+    assert bens["moeda"] == "BRL" and bens["base_preco"] and bens["unidade_participacoes"] == "%"
+    vazio = _ok(cliente, "eua_renda")
+    assert (vazio["moeda"], vazio["base_preco"], vazio["unidade_valores"]) == (None, None, None)
+    assert vazio["unidade_participacoes"] == "%"

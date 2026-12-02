@@ -1,5 +1,7 @@
 """GET /concentracao/{camada}: curva de Lorenz e participações a partir das somas por faixa publicadas."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.comum import ANO_MINIMO, ConceitoIR, Fonte
@@ -32,7 +34,12 @@ class Concentracao(BaseModel):
     disponivel: bool = Field(description="false quando a fonte da camada não publica somas por faixa")
     motivo: str | None = Field(description="por que não está disponível")
     universo: str | None = Field(description="população da curva (em bens: só declarantes com bens > 0)")
-    unidade: str | None = Field(description="unidade do valor somado")
+    moeda: str | None = Field(description="moeda do valor somado")
+    base_preco: str | None = Field(description="base de preço do valor somado")
+    unidade_valores: str | None = Field(description="unidade do valor somado (monetário)")
+    unidade_participacoes: Literal["%"] = Field(
+        description="unidade de lorenz e participacoes: % da população e % do total"
+    )
     ano: int | None = Field(description="ano da fonte")
     lorenz: list[PontoLorenz] = Field(description="de (0, 0) a (100, 100), uma faixa publicada por ponto")
     participacoes: Participacoes | None

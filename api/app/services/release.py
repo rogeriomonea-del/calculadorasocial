@@ -64,6 +64,8 @@ class Somas:
     fonte: Fonte
     universo: str
     unidade: str
+    moeda: str
+    base_preco: str
     faixas: tuple[FaixaSomada, ...]
 
 
@@ -430,8 +432,10 @@ class Release(Dados):
 
     def _indexar_anos(self) -> None:
         anos: dict[tuple[str, str, str | None], set[int]] = defaultdict(set)
+        self._recortes: set[tuple[str, str, str | None, str, str]] = set()
         for dataset_id, ano, recorte_geo, pais, variavel, faixa_idade, sexo in self._dist:
             anos[(dataset_id, recorte_geo, pais)].add(ano)
+            self._recortes.add((dataset_id, recorte_geo, pais, faixa_idade, sexo))
             chave = (dataset_id, recorte_geo, pais, variavel, faixa_idade, sexo)
             self._ano_recente[chave] = max(ano, self._ano_recente.get(chave, ano))
         self._anos = {k: tuple(sorted(v)) for k, v in anos.items()}
@@ -505,6 +509,8 @@ class Release(Dados):
                 ),
                 universo=descricao.universo.format(ano=ano, onde=_ONDE["Brasil"]),
                 unidade=descricao.unidade,
+                moeda=_unico(linhas, "moeda", contexto),
+                base_preco=_unico(linhas, "base_preco", contexto),
                 faixas=tuple(faixas),
             )
 
@@ -728,6 +734,19 @@ class Release(Dados):
         self, dataset_id: str, *, recorte_geo: str = "Brasil", pais: str | None = None
     ) -> tuple[int, ...]:
         return self._anos.get((dataset_id, recorte_geo, self._pais(dataset_id, recorte_geo, pais)), ())
+
+    def tem_recorte(
+        self,
+        dataset_id: str,
+        *,
+        recorte_geo: str = "Brasil",
+        pais: str | None = None,
+        faixa_idade: str = "total",
+        sexo: str = "total",
+    ) -> bool:
+        """Se há distribuição do dataset neste recorte em algum ano."""
+        pais = self._pais(dataset_id, recorte_geo, pais)
+        return (dataset_id, recorte_geo, pais, faixa_idade, sexo) in self._recortes
 
     def projecao(self, dataset_id: str, ano: int) -> bool:
         return (dataset_id, ano) in self._projetados

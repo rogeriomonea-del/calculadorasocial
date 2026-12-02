@@ -198,6 +198,11 @@ def _camada(camada: str) -> Camada:
 def mapa_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: Filtros) -> MapaUsuario:
     if camada.id == MUNDO_BEM_ESTAR:
         return _paises_usuario(release, camada, perfil, filtros)
+    if filtros.ano is not None:  # como no GET: ano sem dados em nenhuma UF é 404, não 27 itens vazios
+        cfg = MAPAS_UF[camada.id]
+        recortes = [sigla if cfg.por_sigla else nome for _, sigla, nome in release.ufs()]
+        if not any(filtros.ano in release.anos(cfg.dataset_id, recorte_geo=r) for r in recortes):
+            raise ErroAPI("sem_dados", "sem dados neste ano para esta camada", 404, camada=camada.id)
     itens = []
     avisos: dict[str, None] = {}
     for codigo, sigla, nome in release.ufs():

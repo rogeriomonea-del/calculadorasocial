@@ -55,6 +55,7 @@ class _Alvo:
     sexo: str = "total"
     ano: int | None = None
     celula: str | None = None  # tabela de células (pnadc_celulas, scf_celulas) a conferir antes
+    de_parametro: bool = False  # recorte pedido em uf, sexo ou faixa_etaria (não a série geral da camada)
 
 
 def distribuicoes(release: Release, camada: str, consulta: Consulta) -> Distribuicoes:
@@ -65,7 +66,13 @@ def distribuicoes(release: Release, camada: str, consulta: Consulta) -> Distribu
 def _distribuicoes(release: Release, versao: str, camada: str, consulta: Consulta) -> Distribuicoes:
     series: list[Serie] = []
     indisponiveis: list[SerieIndisponivel] = []
-    for alvo in _alvos(release, camada, consulta):
+    alvos = _alvos(release, camada, consulta)
+    pedidos = [a for a in alvos if isinstance(a, _Alvo) and a.de_parametro]
+    if pedidos and not any(_existe(release, a) for a in pedidos):
+        # a faixa etária, o sexo ou a UF não existe em nenhuma série da camada (em nenhum ano)
+        mensagem = "faixa etária, sexo ou UF sem nenhuma série nesta camada"
+        raise ErroAPI("recorte_inexistente", mensagem, 404, camada=camada)
+    for alvo in alvos:
         if isinstance(alvo, SerieIndisponivel):
             indisponiveis.append(alvo)
             continue
@@ -84,6 +91,16 @@ def _distribuicoes(release: Release, versao: str, camada: str, consulta: Consult
     return Distribuicoes(camada=camada, series=series, indisponiveis=indisponiveis)
 
 
+def _existe(release: Release, alvo: _Alvo) -> bool:
+    return release.tem_recorte(
+        alvo.dataset_id,
+        recorte_geo=alvo.recorte_geo,
+        pais=alvo.pais,
+        faixa_idade=alvo.faixa_idade,
+        sexo=alvo.sexo,
+    )
+
+
 def _alvos(release: Release, camada: str, c: Consulta) -> list[_Alvo | SerieIndisponivel]:
     ano = c.ano
     uf = release.uf(c.uf) if c.uf is not None else None
@@ -92,7 +109,7 @@ def _alvos(release: Release, camada: str, c: Consulta) -> list[_Alvo | SerieIndi
         ds = "IBGE_SIDRA_7438" if camada == "br_populacao_pc" else "IBGE_PNADC_2025_PESSOAL"
         alvos: list[_Alvo | SerieIndisponivel] = [_Alvo("Brasil", ds, ano=ano)]
         if nome_uf is not None:
-            alvos.append(_Alvo(nome_uf, ds, recorte_geo=nome_uf, ano=ano))
+            alvos.append(_Alvo(nome_uf, ds, recorte_geo=nome_uf, ano=ano, de_parametro=True))
         return alvos
     if camada == "br_condicional":
         assert nome_uf is not None and c.sexo is not None and c.faixa_etaria is not None
@@ -100,16 +117,18 @@ def _alvos(release: Release, camada: str, c: Consulta) -> list[_Alvo | SerieIndi
         sufixo = f"{c.faixa_etaria} anos, {c.sexo}, {nome_uf}"
         return [
             _Alvo(f"renda domiciliar per capita — {sufixo}", "IBGE_PNADC_2025_RDPC", ano=ano,
-                  celula="pnadc_celulas", **recorte),
+                  celula="pnadc_celulas", de_parametro=True, **recorte),
             _Alvo(f"renda pessoal — {sufixo}", "IBGE_PNADC_2025_PESSOAL", ano=ano, celula="pnadc_celulas",
-                  **recorte),
+                  de_parametro=True, **recorte),
         ]  # fmt: skip
     if camada == "br_irpf":
         conceito = c.conceito or "RB4"
         alvos = [_Alvo("Brasil", f"RFB_CENTIS_AC2024_{conceito}", ano=ano)]
         if nome_uf is not None and c.uf is not None:
             if conceito == "RB4":
-                alvos.append(_Alvo(nome_uf, "RFB_CENTIS_AC2024_RB4_UF", recorte_geo=c.uf, ano=ano))
+                alvos.append(
+                    _Alvo(nome_uf, "RFB_CENTIS_AC2024_RB4_UF", recorte_geo=c.uf, ano=ano, de_parametro=True)
+                )
             else:
                 alvos.append(SerieIndisponivel(rotulo=nome_uf, motivo="a RFB só publica UFs no conceito RB4"))
         return alvos
@@ -123,7 +142,15 @@ def _alvos(release: Release, camada: str, c: Consulta) -> list[_Alvo | SerieIndi
         if c.faixa_etaria is not None:
             rotulo = f"{_EUA}, faixa etária {c.faixa_etaria}"
             alvos.append(
-                _Alvo(rotulo, ds, recorte_geo=_EUA, faixa_idade=c.faixa_etaria, ano=ano, celula="scf_celulas")
+                _Alvo(
+                    rotulo,
+                    ds,
+                    recorte_geo=_EUA,
+                    faixa_idade=c.faixa_etaria,
+                    ano=ano,
+                    celula="scf_celulas",
+                    de_parametro=True,
+                )
             )
         return alvos
     if camada == "mundo_bem_estar":

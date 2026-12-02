@@ -397,3 +397,15 @@ def test_post_mundo_marca_tem_geometria(cliente: TestClient, release: Release) -
         assert item["rotulo"] == (item["nome"] or item["codigo"])
     corpo_uf = {"perfil": {"renda_familiar_mensal": 3000, "pessoas_na_familia": 2}}
     assert all(i["tem_geometria"] is None for i in _post(cliente, "br_populacao_pc", corpo_uf)["itens"])
+
+
+def test_post_com_ano_sem_dados_da_404_como_o_get(cliente: TestClient) -> None:
+    perfil = {"renda_familiar_mensal": 3000, "pessoas_na_familia": 2}
+    for camada in ("br_populacao_pc", "mundo_bem_estar"):
+        get = _get(cliente, camada, 404, ano=1985 if camada == "mundo_bem_estar" else 2011)
+        _formato_de_erro(get, "sem_dados")
+    for camada, ano in (("br_populacao_pc", 2011), ("mundo_bem_estar", 1985)):
+        corpo = _post(cliente, camada, {"perfil": perfil, "filtros": {"ano": ano}}, 404)
+        _formato_de_erro(corpo, "sem_dados")
+        assert corpo["camada"] == camada
+    assert _post(cliente, "br_populacao_pc", {"perfil": perfil, "filtros": {"ano": 2015}})["ano"] == 2015

@@ -1311,7 +1311,7 @@
             "title": "Universo",
             "description": "população da curva (em bens: só declarantes com bens > 0)"
           },
-          "unidade": {
+          "moeda": {
             "anyOf": [
               {
                 "type": "string"
@@ -1320,8 +1320,38 @@
                 "type": "null"
               }
             ],
-            "title": "Unidade",
-            "description": "unidade do valor somado"
+            "title": "Moeda",
+            "description": "moeda do valor somado"
+          },
+          "base_preco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Preco",
+            "description": "base de preço do valor somado"
+          },
+          "unidade_valores": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Valores",
+            "description": "unidade do valor somado (monetário)"
+          },
+          "unidade_participacoes": {
+            "type": "string",
+            "const": "%",
+            "title": "Unidade Participacoes",
+            "description": "unidade de lorenz e participacoes: % da população e % do total"
           },
           "ano": {
             "anyOf": [
@@ -1382,7 +1412,10 @@
           "disponivel",
           "motivo",
           "universo",
-          "unidade",
+          "moeda",
+          "base_preco",
+          "unidade_valores",
+          "unidade_participacoes",
           "ano",
           "lorenz",
           "participacoes",

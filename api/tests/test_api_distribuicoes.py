@@ -163,3 +163,24 @@ def test_parametro_invalido_422(cliente: TestClient, camada: str, params: Any, c
         cliente, camada, 422, "entrada_incompativel" if incompativel else "entrada_invalida", **params
     )
     assert [e["campo"] for e in corpo["detalhe"]["erros"]] == [campo]
+
+
+# ---------- recorte inexistente na camada: 404 em vez de 200 com a série em "indisponiveis" ----------
+
+
+@pytest.mark.parametrize(
+    ("camada", "params"),
+    [
+        ("eua_patrimonio", {"faixa_etaria": "99-120"}),
+        ("br_condicional", {"uf": "SP", "sexo": "masculino", "faixa_etaria": "99-120"}),
+    ],
+)
+def test_faixa_etaria_inexistente_na_camada_da_404(cliente: TestClient, camada: str, params: Any) -> None:
+    corpo = _erro(cliente, camada, 404, "recorte_inexistente", **params)
+    assert corpo["camada"] == camada and corpo["detalhe"] is None
+    assert "99-120" not in corpo["mensagem"]
+
+
+def test_recorte_que_existe_em_uma_das_series_segue_com_indisponiveis(cliente: TestClient) -> None:
+    corpo = _ok(cliente, "br_condicional", uf="SP", sexo="feminino", faixa_etaria="0-17")
+    assert len(corpo["series"]) == 1 and len(corpo["indisponiveis"]) == 1

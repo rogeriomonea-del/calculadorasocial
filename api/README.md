@@ -66,7 +66,8 @@ Valores do perfil só trafegam no corpo de POST: nunca na query, no log ou em me
     dão `deve ser um número finito`; o ano de `data_referencia` vai de 1980 ao ano corrente do release.
   - `422 entrada_incompativel`: o pedido é válido no schema, mas não na camada pedida (ex.: `uf` em
     `eua_renda`, ou falta uma entrada que a camada exige). `camada` vem preenchida.
-  - `404`: camada inexistente ou sem dados.
+  - `404`: camada inexistente ou sem dados; também ano sem dados em `POST /mapa` (como no GET) e
+    faixa etária, sexo ou UF sem nenhuma série na camada em `/distribuicoes` (`recorte_inexistente`).
   - `413 corpo_grande`: corpo acima de 16 KiB (pelo `Content-Length` e pelo que é lido, em chunked).
   - `429`: limite de requisições.
   - `500 erro_interno`: exceção não tratada. Ela é contida dentro do log e do CORS (a resposta leva
