@@ -10,7 +10,7 @@ import { PercentileCompare } from "@/components/charts/percentile-compare";
 import { EmptyState, InlineNotice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
-import { useDistribuicao, usePosicao, usePosicoes } from "@/lib/api/hooks";
+import { useDistribuicao, usePosicao, usePosicoes, type FiltrosPosicao } from "@/lib/api/hooks";
 import { pontosCdf, type LinhaComparacao } from "@/lib/charts/dados";
 import { formatarContagem, formatarInteiro } from "@/lib/format";
 import { frasePosicao, partesRotuloCondicional, resumoCicloDeVida, type CamadaComResultados, type Frase, type Item } from "@/lib/resumos";
@@ -83,12 +83,16 @@ export function AbaIdadePerfil() {
   const semPerfil = hidratado && Object.keys(corpoPerfil).length === 0;
   const ativo = hidratado && !semPerfil;
 
-  // Faixa e sexo escolhidos nos filtros entram no perfil enviado: a API escolhe a faixa pela idade.
+  // Faixa e sexo escolhidos nos filtros vão à API como recorte direto (`filtros.recorte`), no lugar dos do perfil.
   const faixa: FaixaPnadc | null = (FAIXAS_PNADC as readonly string[]).includes(filtros.faixa ?? "") ? (filtros.faixa as FaixaPnadc) : null;
-  const semIdade: PerfilApi = React.useMemo(() => (ativo ? { ...corpoPerfil, ...(filtros.sexo ? { sexo: filtros.sexo } : {}) } : {}), [ativo, corpoPerfil, filtros.sexo]);
-  const corpoEscolhido: PerfilApi = React.useMemo(() => (faixa && ativo ? { ...semIdade, idade: idadeDaFaixaPnadc(faixa) } : semIdade), [faixa, ativo, semIdade]);
+  const corpoEscolhido: PerfilApi = ativo ? corpoPerfil : {};
+  const filtrosEscolhidos: FiltrosPosicao = React.useMemo(
+    () => (faixa || filtros.sexo ? { recorte: { ...(faixa ? { faixa_etaria: faixa } : {}), ...(filtros.sexo ? { sexo: filtros.sexo } : {}) } } : {}),
+    [faixa, filtros.sexo],
+  );
+  const filtrosSexo: FiltrosPosicao = React.useMemo(() => (filtros.sexo ? { recorte: { sexo: filtros.sexo } } : {}), [filtros.sexo]);
 
-  const escolhido = usePosicao(corpoEscolhido, {});
+  const escolhido = usePosicao(corpoEscolhido, filtrosEscolhidos);
   const cond = escolhido.data?.camadas.find((c) => c.camada === "br_condicional");
   const bench = escolhido.data?.camadas.find((c) => c.camada === "benchmarks");
   const referencias: CamadaComResultados | undefined = bench
@@ -99,10 +103,11 @@ export function AbaIdadePerfil() {
   const item = medida ? itemDaMedida(cond, medida.prefixo) : undefined;
   const faixaDoItem = item ? (partesRotuloCondicional(item.rotulo)?.faixa ?? null) : null;
 
-  // Ciclo de vida: o mesmo perfil (e a mesma renda) em cada faixa etária da PNADC, mesmo sexo e UF.
+  // Ciclo de vida: o mesmo perfil (e a mesma renda) em cada faixa etária da PNADC, mesmo sexo e UF. A idade no
+  // início de cada faixa deixa a API escolher a faixa de cada medida (14 anos é 0-17 na per capita e 14-17 na pessoal).
   const corposCiclo = React.useMemo(
-    () => FAIXAS_PNADC.map((f) => ({ perfil: ativo ? { ...semIdade, idade: idadeDaFaixaPnadc(f) } : {}, filtros: {} })),
-    [ativo, semIdade],
+    () => FAIXAS_PNADC.map((f) => ({ perfil: ativo ? { ...corpoPerfil, idade: idadeDaFaixaPnadc(f) } : {}, filtros: filtrosSexo })),
+    [ativo, corpoPerfil, filtrosSexo],
   );
   const ciclo = usePosicoes(corposCiclo);
   const camadasCiclo = ciclo.map((q) => q.data?.camadas.find((c) => c.camada === "br_condicional"));
@@ -124,7 +129,7 @@ export function AbaIdadePerfil() {
         : "carregando";
 
   // Distribuição da célula (faixa × sexo × UF) do resultado escolhido, com o marcador.
-  const sexoCelula = corpoEscolhido.sexo;
+  const sexoCelula = filtros.sexo ?? corpoEscolhido.sexo;
   const celula = item?.resultado.disponivel && faixaDoItem && sexoCelula && corpoEscolhido.uf ? { faixa_etaria: faixaDoItem, sexo: sexoCelula, uf: corpoEscolhido.uf } : null;
   const dist = useDistribuicao("br_condicional", { ...(celula ?? {}), pontos: 200 }, { enabled: !!celula });
   const serie = dist.data?.series.find((s) => s.rotulo === item?.rotulo);
@@ -164,7 +169,10 @@ export function AbaIdadePerfil() {
           <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarCatalogo} />
           {faixa || filtros.sexo ? (
             <InlineNotice titulo="Perfil hipotético">
-              {`Os filtros trocam ${[faixa ? "a faixa etária" : null, filtros.sexo ? "o sexo" : null].filter(Boolean).join(" e ")} do seu perfil: os números abaixo são os de uma pessoa com a mesma renda e UF${faixa ? `, de ${rotuloFaixa(faixa)}` : ""}${filtros.sexo ? `, do sexo ${filtros.sexo}` : ""}.`}
+              {filtros.sexo === "total"
+                ? `Os filtros trocam ${faixa ? "a faixa etária e o sexo" : "o sexo"} do seu perfil: os números abaixo comparam a mesma renda com homens e mulheres juntos${faixa ? ` de ${rotuloFaixa(faixa)}` : " da sua faixa etária"}, na mesma UF.`
+                : `Os filtros trocam ${[faixa ? "a faixa etária" : null, filtros.sexo ? "o sexo" : null].filter(Boolean).join(" e ")} do seu perfil: os números abaixo são os de uma pessoa com a mesma renda e UF${faixa ? `, de ${rotuloFaixa(faixa)}` : ""}${filtros.sexo ? `, do sexo ${filtros.sexo}` : ""}.`}
+              {" As médias de referência da Receita continuam as da idade e do sexo do seu perfil."}
             </InlineNotice>
           ) : null}
         </div>

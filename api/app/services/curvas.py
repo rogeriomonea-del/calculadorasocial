@@ -114,7 +114,8 @@ def _alvos(release: Release, camada: str, c: Consulta) -> list[_Alvo | SerieIndi
     if camada == "br_condicional":
         assert nome_uf is not None and c.sexo is not None and c.faixa_etaria is not None
         recorte = {"recorte_geo": nome_uf, "faixa_idade": c.faixa_etaria, "sexo": c.sexo}
-        sufixo = f"{c.faixa_etaria} anos, {c.sexo}, {nome_uf}"
+        sexo = "ambos os sexos" if c.sexo == "total" else c.sexo  # o mesmo rótulo de /posicao
+        sufixo = f"{c.faixa_etaria} anos, {sexo}, {nome_uf}"
         return [
             _Alvo(f"renda domiciliar per capita — {sufixo}", "IBGE_PNADC_2025_RDPC", ano=ano,
                   celula="pnadc_celulas", de_parametro=True, **recorte),

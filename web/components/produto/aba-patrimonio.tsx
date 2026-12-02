@@ -59,7 +59,9 @@ export function AbaPatrimonio() {
 
   // O ano escolhido vale para os bens declarados no Brasil; o SCF (2025) e as referências vão sem ano.
   const comAno = usePosicao(base, filtros.ano === null ? {} : { ano: filtros.ano });
-  const semAno = usePosicao(base, {});
+  // A faixa do SCF escolhida no filtro vai como recorte direto: a posição sai nela, não na da idade do perfil.
+  const faixaFiltro = (FAIXAS_SCF as readonly string[]).includes(filtros.faixa ?? "") ? (filtros.faixa as FaixaScf) : null;
+  const semAno = usePosicao(base, faixaFiltro ? { recorte: { faixa_etaria: faixaFiltro } } : {});
   const fiscal = comAno.data?.camadas.find((c) => c.camada === "br_patrimonio_fiscal");
   const eua = semAno.data?.camadas.find((c) => c.camada === "eua_patrimonio");
   const bench = semAno.data?.camadas.find((c) => c.camada === "benchmarks");
@@ -77,7 +79,7 @@ export function AbaPatrimonio() {
 
   const medianas = useMedianasScf();
   const faixaPerfil: FaixaScf | null = perfil.idade === null ? null : faixaScfDaIdade(perfil.idade);
-  const faixaEscolhida = (FAIXAS_SCF as readonly string[]).includes(filtros.faixa ?? "") ? (filtros.faixa as FaixaScf) : faixaPerfil;
+  const faixaEscolhida = faixaFiltro ?? faixaPerfil;
   const itemEuaTodas = eua?.resultados[0];
   const liquidoUsd = itemEuaTodas?.resultado.disponivel ? itemEuaTodas.valor_usado : null;
   const itensIdade: ItemRanking[] | undefined = medianas.every((m) => m.q.data || m.q.error)

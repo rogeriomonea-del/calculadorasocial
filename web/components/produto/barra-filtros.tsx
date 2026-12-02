@@ -223,10 +223,11 @@ function ControleFiltro({
           valor={filtros.sexo ?? "todos"}
           onValorChange={(v) => void setFiltros({ sexo: v === "todos" ? null : (v as Filtros["sexo"]) })}
           opcoes={[
-            // A API só tem a distribuição conjunta com o sexo de cada pessoa: sem escolha, vale o do perfil.
+            // Sem escolha, vale o sexo do perfil; "Ambos" é a célula publicada com homens e mulheres.
             { valor: "todos", rotulo: "O do perfil" },
             { valor: "feminino", rotulo: "Feminino" },
             { valor: "masculino", rotulo: "Masculino" },
+            { valor: "total", rotulo: "Ambos" },
           ]}
         />
       );

@@ -184,3 +184,11 @@ def test_faixa_etaria_inexistente_na_camada_da_404(cliente: TestClient, camada: 
 def test_recorte_que_existe_em_uma_das_series_segue_com_indisponiveis(cliente: TestClient) -> None:
     corpo = _ok(cliente, "br_condicional", uf="SP", sexo="feminino", faixa_etaria="0-17")
     assert len(corpo["series"]) == 1 and len(corpo["indisponiveis"]) == 1
+
+
+def test_br_condicional_ambos_os_sexos_com_o_rotulo_da_posicao(cliente: TestClient) -> None:
+    corpo = _ok(cliente, "br_condicional", uf="SP", sexo="total", faixa_etaria="35-44")
+    rotulos = [s["rotulo"] for s in corpo["series"]]
+    sufixo = "35-44 anos, ambos os sexos, São Paulo"
+    assert rotulos == [f"renda domiciliar per capita — {sufixo}", f"renda pessoal — {sufixo}"]
+    assert corpo["series"][0]["universo"].startswith("entre pessoas de 35 a 44 anos")

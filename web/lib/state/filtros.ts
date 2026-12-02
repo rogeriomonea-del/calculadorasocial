@@ -19,7 +19,8 @@ import { UFS } from "@/lib/data/ufs";
 export const RECORTES = ["br", "uf", "comparar"] as const;
 export const UNIDADES = ["per-capita", "domiciliar", "pessoal"] as const;
 export const CONCEITOS_IR = ["RTB", "RB1", "RB2", "RB3", "RB4", "RB5", "RB6", "RB7", "RB8", "RB9", "RB10"] as const;
-export const SEXOS_FILTRO = ["masculino", "feminino"] as const;
+/** "total" = ambos os sexos: a célula publicada da PNADC com homens e mulheres (`filtros.recorte.sexo`). */
+export const SEXOS_FILTRO = ["masculino", "feminino", "total"] as const;
 export const MOEDAS = ["brl", "usd-ppc", "usd-cambio"] as const;
 export const ESCALAS = ["linear", "log"] as const;
 export const MODOS = ["percentil", "acima", "cem"] as const;

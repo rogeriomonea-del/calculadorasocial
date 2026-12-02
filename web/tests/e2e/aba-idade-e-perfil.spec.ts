@@ -12,8 +12,8 @@ const CICLO = "Sua posição ao longo do ciclo de vida";
 const CURVA = "Distribuição da renda na sua célula (faixa etária, sexo e UF)";
 
 /** Percentil condicional do perfil de referência (com idade/sexo trocados) direto na API. */
-async function condicional(page: Page, medida: string, perfil: Partial<typeof PERFIL_SESSAO> = {}) {
-  const r = await page.request.post("/api/v1/posicao", { data: { perfil: { ...PERFIL_SESSAO, escolaridade: undefined, ...perfil }, filtros: {} } });
+async function condicional(page: Page, medida: string, perfil: Partial<typeof PERFIL_SESSAO> = {}, filtros: Record<string, unknown> = {}) {
+  const r = await page.request.post("/api/v1/posicao", { data: { perfil: { ...PERFIL_SESSAO, escolaridade: undefined, ...perfil }, filtros } });
   expect(r.ok()).toBe(true);
   const api = (await r.json()) as { camadas: { camada: string; resultados: { rotulo: string; resultado: { percentil: number } }[] }[] };
   const item = api.camadas.find((c) => c.camada === "br_condicional")!.resultados.find((i) => i.rotulo.startsWith(medida))!;
@@ -86,14 +86,18 @@ test.describe("aba Idade e perfil em 1440", () => {
     await filtros.getByRole("radio", { name: "Per capita" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({});
 
-    const p45 = await condicional(page, "renda domiciliar per capita", { idade: 45 });
+    // A faixa escolhida vai como recorte direto (filtros.recorte.faixa_etaria), não como uma idade inventada.
+    const p45 = await condicional(page, "renda domiciliar per capita", {}, { recorte: { faixa_etaria: "45-54" } });
+    expect(p45.rotulo).toBe("renda domiciliar per capita — 45-54 anos, masculino, São Paulo");
     await filtros.getByRole("combobox", { name: "Faixa etária" }).selectOption("45-54");
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ faixa: "45-54" });
     await expect(pc.getByText(rotuloP(p45.percentil), { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(pc).toContainText("45-54 anos, masculino, São Paulo");
     await expect(main.getByText("Perfil hipotético")).toBeVisible();
     await expect(main.getByRole("figure", { name: CICLO })).toContainText("45 a 54 anos (a escolhida)");
-    await expect(main.getByRole("article", { name: REFERENCIA })).toContainText("41-50 anos");
+    // as referências da Receita seguem o perfil (31-40 anos), e o aviso diz isso
+    await expect(main.getByRole("article", { name: REFERENCIA })).toContainText("31-40 anos");
+    await expect(main.getByText("As médias de referência da Receita continuam as da idade e do sexo do seu perfil.")).toBeVisible();
     await filtros.getByRole("combobox", { name: "Faixa etária" }).selectOption("");
 
     const fem = await condicional(page, "renda domiciliar per capita", { sexo: "feminino" });
@@ -101,7 +105,21 @@ test.describe("aba Idade e perfil em 1440", () => {
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ sexo: "feminino" });
     await expect(pc.getByText(rotuloP(fem.percentil), { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(pc).toContainText("35-44 anos, feminino, São Paulo");
-    await expect(main.getByRole("article", { name: REFERENCIA })).toContainText("feminino");
+    await expect(main.getByRole("article", { name: REFERENCIA })).toContainText("31-40 anos, masculino");
+    await filtros.getByRole("radio", { name: "O do perfil" }).click();
+    await expect.poll(() => filtrosDaUrl(page)).toEqual({});
+
+    // Ambos os sexos: a célula publicada da PNADC com homens e mulheres, pedida com recorte.sexo = "total".
+    const ambos = await condicional(page, "renda domiciliar per capita", {}, { recorte: { sexo: "total" } });
+    expect(ambos.rotulo).toBe("renda domiciliar per capita — 35-44 anos, ambos os sexos, São Paulo");
+    expect(ambos.percentil).not.toBe(p.percentil);
+    await filtros.getByRole("radio", { name: "Ambos" }).click();
+    await expect.poll(() => filtrosDaUrl(page)).toEqual({ sexo: "total" });
+    await expect(pc.getByText(rotuloP(ambos.percentil), { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(pc).toContainText("35-44 anos, ambos os sexos, São Paulo");
+    await expect(main.getByText("homens e mulheres juntos da sua faixa etária")).toBeVisible();
+    await expect(main.getByRole("figure", { name: CURVA })).toContainText("entre pessoas de 35 a 44 anos residentes da UF São Paulo", { timeout: 15_000 });
+    await expect(main.getByRole("figure", { name: CICLO })).toContainText("ambos os sexos, São Paulo");
     await filtros.getByRole("radio", { name: "O do perfil" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({});
 
