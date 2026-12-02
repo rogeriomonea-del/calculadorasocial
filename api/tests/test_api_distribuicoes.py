@@ -153,7 +153,7 @@ def test_combinacao_sem_dados_404(cliente: TestClient, camada: str, params: Any)
         ("br_populacao_pc", {"pontos": 4}, "query.pontos"),
         ("br_populacao_pc", {"pontos": 1001}, "query.pontos"),
         ("br_populacao_pc", {"ano": 2999}, "query.ano"),
-        ("br_populacao_pc", {"cor": "azul"}, "query.cor"),
+        ("br_populacao_pc", {"cor": "azul"}, "query"),  # desconhecido: só o caminho do pai
         ("mundo_bem_estar", {"pais": "ARG"}, "query.pais"),
     ],
 )

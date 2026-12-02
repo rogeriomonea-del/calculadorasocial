@@ -7,7 +7,7 @@ from app.erros import rejeitar
 from app.schemas.erro import RESPOSTAS_CORPO, RESPOSTAS_ERRO, Erro
 from app.schemas.serie import Limiares, ParametrosSerie, PedidoSerie, SerieUsuario
 from app.services import series
-from app.validacao import erro_de_uf, erros_de_entradas, exigir_camada, percentil_da_metrica
+from app.validacao import erro_de_data, erro_de_uf, erros_de_entradas, exigir_camada, percentil_da_metrica
 
 router = APIRouter(tags=["serie"])
 
@@ -49,6 +49,13 @@ def serie_usuario(camada: str, pedido: PedidoSerie, release: ReleaseCarregado) -
     """Posição do perfil em cada ano da camada, com o valor deflacionado usado em cada um."""
     registrada = exigir_camada(camada)
     series.exigir_serie(camada)
-    invalidos = [e for e in (erro_de_uf(pedido.perfil.uf, release, "perfil.uf"),) if e is not None]
+    invalidos = [
+        e
+        for e in (
+            erro_de_uf(pedido.perfil.uf, release, "perfil.uf"),
+            erro_de_data(pedido.filtros.data_referencia, release, "filtros.data_referencia"),
+        )
+        if e is not None
+    ]
     rejeitar(camada, invalidos, erros_de_entradas(registrada, pedido.perfil))
     return series.serie_usuario(release, registrada, pedido.perfil, pedido.filtros)

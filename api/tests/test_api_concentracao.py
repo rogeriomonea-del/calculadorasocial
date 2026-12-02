@@ -122,7 +122,7 @@ def test_combinacao_sem_dados_404(cliente: TestClient) -> None:
         ("br_irpf", {"conceito": "RB11"}, "query.conceito"),
         ("br_irpf", {"ano": 1959}, "query.ano"),
         ("br_irpf", {"ano": 2999}, "query.ano"),
-        ("br_irpf", {"cor": "azul"}, "query.cor"),
+        ("br_irpf", {"cor": "azul"}, "query"),  # desconhecido: só o caminho do pai
     ],
 )
 def test_parametro_invalido_422(cliente: TestClient, caminho: str, params: Any, campo: str) -> None:

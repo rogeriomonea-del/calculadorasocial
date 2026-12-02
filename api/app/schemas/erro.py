@@ -3,6 +3,18 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
+class ErroDeCampo(BaseModel):
+    campo: str = Field(
+        description='caminho do campo, ex. "perfil.idade" ou "query.ano"; o do objeto pai '
+        "quando a chave é desconhecida (o nome enviado não é repetido)"
+    )
+    mensagem: str = Field(description="o problema, em português, sem o valor enviado")
+
+
+class DetalheErro(BaseModel):
+    erros: list[ErroDeCampo] = Field(description="um item por problema encontrado na entrada")
+
+
 class Erro(BaseModel):
     """Formato único de erro para todo 4xx e 5xx.
 
@@ -12,8 +24,9 @@ class Erro(BaseModel):
 
     codigo: str = Field(description="identificador estável do erro, ex. entrada_invalida")
     mensagem: str = Field(description="mensagem em português, sem os valores enviados")
-    detalhe: dict[str, Any] | None = Field(
-        description="em entrada_invalida: {erros: [{campo, mensagem}]}; null nos demais"
+    detalhe: DetalheErro | None = Field(
+        description="em entrada_invalida e entrada_incompativel (422): {erros: [{campo, mensagem}]}; "
+        "null nos demais"
     )
     camada: str | None = Field(description="camada a que o erro se refere, quando houver")
 

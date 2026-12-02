@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.engine import tipos as motor
 from app.schemas.comum import (
     ANO_MINIMO,
+    ANO_MINIMO_REFERENCIA,
     PADRAO_UF,
     ConceitoIR,
     ResultadoCamada,
@@ -48,8 +49,12 @@ class Perfil(motor.Perfil):
 class Filtros(motor.Filtros):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    data_referencia: tuple[int, Annotated[int, Field(ge=1, le=12)]] | None = Field(
-        default=None, description="[ano, mês] em que os valores do perfil estão; null = mais recente"
+    data_referencia: (
+        tuple[Annotated[int, Field(ge=ANO_MINIMO_REFERENCIA)], Annotated[int, Field(ge=1, le=12)]] | None
+    ) = Field(
+        default=None,
+        description="[ano, mês] em que os valores do perfil estão; null = mais recente; ano de 1980 até o "
+        "ano corrente do release",
     )
     ano: int | None = Field(
         default=None,

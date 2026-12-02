@@ -12,6 +12,7 @@ from app.config import Config
 from app.main import create_app
 from app.routers import posicao
 from app.services.release import Release
+from app.validacao import ano_corrente
 
 FORMATO = {"codigo", "mensagem", "detalhe", "camada"}
 URL = "/api/v1/posicao"
@@ -43,7 +44,7 @@ CASOS_422 = [
     ),
     ("pessoas demais", {"perfil": {"pessoas_na_familia": 31}}, "31", "perfil.pessoas_na_familia"),
     ("UF inexistente", {"perfil": {"uf": "QX"}}, "QX", "perfil.uf"),
-    ("campo desconhecido", {"perfil": {"apelido": "Zebedeu Quintanilha"}}, "Zebedeu", "perfil.apelido"),
+    ("campo desconhecido", {"perfil": {"apelido": "Zebedeu Quintanilha"}}, "Zebedeu", "perfil"),
     ("sexo inválido", {"perfil": {"sexo": "Xyzzyplugh"}}, "Xyzzyplugh", "perfil.sexo"),
     ("tipo errado", {"perfil": {"idade": "Qwertyuiop"}}, "Qwertyuiop", "perfil.idade"),
 ]
@@ -67,7 +68,7 @@ def test_mensagens_em_portugues(cliente: TestClient) -> None:
     assert mensagens == {
         "perfil.renda_pessoal_mensal": "deve ser maior ou igual a 0",
         "perfil.uf": "deve ser um texto",
-        "perfil.apelido": "campo desconhecido",
+        "perfil": "campo desconhecido",
     }
 
 
@@ -222,3 +223,88 @@ def test_escolaridade_tem_no_maximo_40_caracteres(cliente: TestClient) -> None:
         {"campo": "perfil.escolaridade", "mensagem": "deve ter no máximo 40 caracteres"}
     ]
     assert "QQQ" not in json.dumps(erro)
+
+
+# ---------- campo desconhecido sem o nome da chave; NaN e Infinity; ano de data_referencia ----------
+
+
+@pytest.mark.parametrize(
+    ("metodo", "url", "corpo", "campo"),
+    [
+        ("POST", URL, {"perfil": {"xyzSegredoChave": 1, "outraChaveQwerty": 2}}, "perfil"),
+        ("POST", URL, {"perfil": {}, "filtros": {"xyzSegredoChave": 1}}, "filtros"),
+        ("POST", URL, {"perfil": {}, "xyzSegredoChave": 1}, "corpo"),
+        ("GET", "/api/v1/distribuicoes/br_irpf?xyzSegredoChave=1", None, "query"),
+    ],
+)
+def test_campo_desconhecido_nao_repete_o_nome_da_chave(
+    cliente: TestClient, metodo: str, url: str, corpo: Any, campo: str
+) -> None:
+    r = cliente.request(metodo, url, json=corpo)
+    erro = _erro(r, 422, "entrada_invalida")
+    assert erro["detalhe"]["erros"] == [{"campo": campo, "mensagem": "campo desconhecido"}]
+    assert "xyzSegredo" not in r.text and "Qwerty" not in r.text
+
+
+@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity"])
+@pytest.mark.parametrize(
+    ("modelo", "campo"),
+    [
+        ('{"perfil": {"renda_pessoal_mensal": %s}}', "perfil.renda_pessoal_mensal"),
+        ('{"perfil": {"bens": %s}}', "perfil.bens"),
+        ('{"perfil": {"idade": %s}}', "perfil.idade"),
+        ('{"perfil": {}, "filtros": {"ano": %s}}', "filtros.ano"),
+        # o validador de número estrito da data roda na lista inteira
+        ('{"perfil": {}, "filtros": {"data_referencia": [%s, 1]}}', "filtros.data_referencia"),
+    ],
+)
+def test_nan_e_infinito_sao_numero_nao_finito(
+    cliente: TestClient, literal: str, modelo: str, campo: str
+) -> None:
+    r = cliente.post(URL, content=modelo % literal, headers=JSON)
+    erro = _erro(r, 422, "entrada_invalida")
+    assert erro["detalhe"]["erros"] == [{"campo": campo, "mensagem": "deve ser um número finito"}]
+
+
+@pytest.mark.parametrize("rota", [URL, "/api/v1/mapa/br_populacao_pc", "/api/v1/serie/br_populacao_pc"])
+def test_ano_de_data_referencia_entre_1980_e_o_ano_corrente(
+    cliente: TestClient, release: Release, rota: str
+) -> None:
+    perfil = {"renda_familiar_mensal": 3000, "pessoas_na_familia": 2}
+    corrente = ano_corrente(release)
+
+    def post(data: list[int]) -> Any:
+        return cliente.post(rota, json={"perfil": perfil, "filtros": {"data_referencia": data}})
+
+    assert post([1980, 1]).status_code == 200
+    assert post([corrente, 1]).status_code == 200
+    for data, mensagem in (
+        ([1979, 12], "deve ser maior ou igual a 1980"),
+        ([corrente + 1, 1], f"deve ser menor ou igual a {corrente}"),
+    ):
+        erro = _erro(post(data), 422, "entrada_invalida")
+        assert erro["detalhe"]["erros"] == [{"campo": "filtros.data_referencia.0", "mensagem": mensagem}]
+
+
+def test_openapi_publica_os_limites_do_ano_de_data_referencia(release: Release) -> None:
+    esquemas = create_app(release).openapi()["components"]["schemas"]
+    for nome in ("Filtros", "FiltrosSerie"):
+        (data,) = [
+            s for s in esquemas[nome]["properties"]["data_referencia"]["anyOf"] if s.get("type") == "array"
+        ]
+        assert data["prefixItems"][0] == {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": ano_corrente(release),
+        }
+
+
+def test_openapi_descreve_o_detalhe_do_erro(release: Release) -> None:
+    esquemas = create_app(release).openapi()["components"]["schemas"]
+    detalhe = esquemas["Erro"]["properties"]["detalhe"]
+    assert {"type": "null"} in detalhe["anyOf"]
+    (ref,) = [s["$ref"] for s in detalhe["anyOf"] if "$ref" in s]
+    lista = esquemas[ref.rsplit("/", 1)[-1]]["properties"]["erros"]
+    assert lista["type"] == "array"
+    item = esquemas[lista["items"]["$ref"].rsplit("/", 1)[-1]]
+    assert set(item["properties"]) == {"campo", "mensagem"} and set(item["required"]) == {"campo", "mensagem"}

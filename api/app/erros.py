@@ -109,6 +109,7 @@ def _mensagem(erro: dict[str, Any]) -> str:
 
 
 def _campo(loc: tuple[int | str, ...]) -> str:
+    """Caminho do campo sem o "body" inicial; "corpo" para o próprio corpo (ex. chave desconhecida nele)."""
     partes = [str(p) for p in loc]
     if partes and partes[0] == "body":
         partes = partes[1:]
@@ -120,9 +121,18 @@ async def _erro_api(_: Request, exc: Exception) -> JSONResponse:
     return _resposta(exc.status, exc.codigo, exc.mensagem, exc.detalhe, exc.camada)
 
 
+def _erro_de_campo(erro: dict[str, Any]) -> dict[str, str]:
+    loc = tuple(erro["loc"])
+    if erro["type"] == "extra_forbidden":
+        # o nome da chave desconhecida é texto do usuário: só o caminho do objeto em que ela veio
+        loc = loc[:-1]
+    return {"campo": _campo(loc), "mensagem": _mensagem(erro)}
+
+
 async def _validacao(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
-    erros = [{"campo": _campo(tuple(e["loc"])), "mensagem": _mensagem(e)} for e in exc.errors()]
+    erros = [_erro_de_campo(e) for e in exc.errors()]
+    erros = [dict(t) for t in dict.fromkeys(tuple(e.items()) for e in erros)]  # sem repetidos, em ordem
     e = entrada_invalida(erros)
     return _resposta(e.status, e.codigo, e.mensagem, e.detalhe)
 

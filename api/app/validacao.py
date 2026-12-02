@@ -20,6 +20,11 @@ def erro_de_ano(ano: int | None, release: Release, campo: str) -> dict[str, str]
     return None
 
 
+def erro_de_data(data: tuple[int, int] | None, release: Release, campo: str) -> dict[str, str] | None:
+    """O ano de data_referencia ([ano, mês]) até o ano corrente do release; o piso (1980) está no schema."""
+    return None if data is None else erro_de_ano(data[0], release, f"{campo}.0")
+
+
 def erro_de_uf(uf: str | None, release: Release, campo: str) -> dict[str, str] | None:
     if uf is not None and release.uf(uf) is None:
         return {"campo": campo, "mensagem": "UF inexistente"}

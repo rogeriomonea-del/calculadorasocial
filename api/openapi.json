@@ -1391,6 +1391,23 @@
         ],
         "title": "Concentracao"
       },
+      "DetalheErro": {
+        "properties": {
+          "erros": {
+            "items": {
+              "$ref": "#/components/schemas/ErroDeCampo"
+            },
+            "type": "array",
+            "title": "Erros",
+            "description": "um item por problema encontrado na entrada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "erros"
+        ],
+        "title": "DetalheErro"
+      },
       "Distribuicoes": {
         "properties": {
           "camada": {
@@ -1493,15 +1510,13 @@
           "detalhe": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/DetalheErro"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Detalhe",
-            "description": "em entrada_invalida: {erros: [{campo, mensagem}]}; null nos demais"
+            "description": "em entrada_invalida e entrada_incompativel (422): {erros: [{campo, mensagem}]}; null nos demais"
           },
           "camada": {
             "anyOf": [
@@ -1525,6 +1540,26 @@
         ],
         "title": "Erro",
         "description": "Formato único de erro para todo 4xx e 5xx.\n\nSem exemplo no OpenAPI: o FastAPI tira os null dos exemplos, e todo exemplo de erro tem detalhe ou\ncamada null, o que o deixaria fora do próprio schema (os dois campos são obrigatórios)."
+      },
+      "ErroDeCampo": {
+        "properties": {
+          "campo": {
+            "type": "string",
+            "title": "Campo",
+            "description": "caminho do campo, ex. \"perfil.idade\" ou \"query.ano\"; o do objeto pai quando a chave é desconhecida (o nome enviado não é repetido)"
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem",
+            "description": "o problema, em português, sem o valor enviado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campo",
+          "mensagem"
+        ],
+        "title": "ErroDeCampo"
       },
       "Filtros": {
         "properties": {
@@ -1574,7 +1609,9 @@
               {
                 "prefixItems": [
                   {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 1980.0,
+                    "maximum": 2026
                   },
                   {
                     "type": "integer",
@@ -1591,7 +1628,7 @@
               }
             ],
             "title": "Data Referencia",
-            "description": "[ano, mês] em que os valores do perfil estão; null = mais recente"
+            "description": "[ano, mês] em que os valores do perfil estão; null = mais recente; ano de 1980 até o ano corrente do release"
           }
         },
         "additionalProperties": false,
@@ -1637,7 +1674,9 @@
               {
                 "prefixItems": [
                   {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 1980.0,
+                    "maximum": 2026
                   },
                   {
                     "type": "integer",
@@ -1654,7 +1693,7 @@
               }
             ],
             "title": "Data Referencia",
-            "description": "[ano, mês] em que os valores do perfil estão; null = mais recente"
+            "description": "[ano, mês] em que os valores do perfil estão; null = mais recente; ano de 1980 até o ano corrente do release"
           }
         },
         "additionalProperties": false,

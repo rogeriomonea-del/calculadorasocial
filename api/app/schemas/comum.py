@@ -1,5 +1,6 @@
 """Saída dos tipos do motor (Fonte, Resultado, ItemResultado, ResultadoCamada) com cada campo descrito."""
 
+import math
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -7,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.engine import tipos as motor
 
 ANO_MINIMO = 1960
+ANO_MINIMO_REFERENCIA = 1980  # data_referencia: o IPCA do release começa em 01/1980
 
 # as 27 UFs em ordem de código IBGE; um teste confere com a tabela ufs do release
 UFS = (
@@ -24,18 +26,26 @@ PADRAO_METRICA_SERIE = f"^{PADRAO_PERCENTIL}$"
 PADRAO_METRICA_MAPA = f"^({PADRAO_PERCENTIL}|media|media_bin_p(10|25|50|75|90|99))$"
 
 
+def _finito(v: object) -> None:
+    # o JSON do FastAPI aceita NaN, Infinity e -Infinity, que nenhum limite (ge/le) recusa com clareza
+    if isinstance(v, float) and not math.isfinite(v):
+        raise ValueError("deve ser um número finito")
+
+
 def so_numero(v: object) -> object:
     # validadores "before": número e inteiro como no JSON Schema (3.0 é inteiro; true e "3" não são números),
     # que o modo lax do Pydantic aceitaria. Ficam fora do tipo: um BeforeValidator no Annotated faz o
     # Pydantic publicar ge/le crus no schema em vez de minimum/maximum
     if isinstance(v, bool | str):
         raise ValueError("deve ser um número")
+    _finito(v)
     return v
 
 
 def so_inteiro(v: object) -> object:
     if isinstance(v, bool | str):
         raise ValueError("deve ser um número inteiro")
+    _finito(v)
     return v
 
 

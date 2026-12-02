@@ -7,7 +7,14 @@ from app.erros import rejeitar
 from app.schemas.erro import RESPOSTAS_CORPO, RESPOSTAS_ERRO, Erro
 from app.schemas.mapa import Mapa, MapaUsuario, ParametrosMapa, PedidoMapa
 from app.services import mapas
-from app.validacao import erro_de_ano, erro_de_uf, erros_de_entradas, exigir_camada, percentil_da_metrica
+from app.validacao import (
+    erro_de_ano,
+    erro_de_data,
+    erro_de_uf,
+    erros_de_entradas,
+    exigir_camada,
+    percentil_da_metrica,
+)
 
 router = APIRouter(tags=["mapa"])
 
@@ -55,6 +62,7 @@ def mapa_usuario(camada: str, pedido: PedidoMapa, release: ReleaseCarregado) -> 
         for e in (
             erro_de_uf(pedido.perfil.uf, release, "perfil.uf"),
             erro_de_ano(pedido.filtros.ano, release, "filtros.ano"),
+            erro_de_data(pedido.filtros.data_referencia, release, "filtros.data_referencia"),
         )
         if e is not None
     ]

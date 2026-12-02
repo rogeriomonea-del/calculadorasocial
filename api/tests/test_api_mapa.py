@@ -146,14 +146,14 @@ def test_get_mundo_media_em_ano_de_projecao_avisa(cliente: TestClient, release: 
         ("br_irpf", {"conceito": "RTB"}, "query.conceito"),
         ("br_populacao_pc", {"conceito": "RB4"}, "query.conceito"),
         ("br_populacao_pc", {"ano": 2999}, "query.ano"),
-        ("br_populacao_pc", {"uf": "SP"}, "query.uf"),
+        ("br_populacao_pc", {"uf": "SP"}, "query"),  # parâmetro desconhecido: só o caminho do pai
     ],
 )
 def test_get_parametros_invalidos_dao_422(
     cliente: TestClient, camada: str, params: dict[str, Any], campo: str
 ) -> None:
     # válido no schema mas não nesta camada → entrada_incompativel; violação do schema → entrada_invalida
-    invalido = params.get("metrica") == "x50" or campo in ("query.ano", "query.uf")
+    invalido = params.get("metrica") == "x50" or campo in ("query.ano", "query")
     corpo = _get(cliente, camada, 422, **params)
     _formato_de_erro(corpo, "entrada_invalida" if invalido else "entrada_incompativel")
     assert campo in [e["campo"] for e in corpo["detalhe"]["erros"]]
@@ -304,14 +304,14 @@ def test_post_mundo_sem_ipca_da_data_de_referencia_volta_itens_indisponiveis(cli
         "mundo_bem_estar",
         {
             "perfil": {"renda_familiar_mensal": 900, "pessoas_na_familia": 4},
-            "filtros": {"data_referencia": [1900, 1]},
+            "filtros": {"data_referencia": [2026, 12]},  # o IPCA do release vai até 10/2026
         },
     )
     assert len(corpo["itens"]) == 218
     for item in corpo["itens"]:
         assert item["valor_usado"] is None and item["conversoes"] == []
         assert item["resultado"]["disponivel"] is False
-        assert item["resultado"]["motivo"] == "IPCA de 01/1900 indisponível"
+        assert item["resultado"]["motivo"] == "IPCA de 12/2026 indisponível"
 
 
 # ---------- isolamento: uma UF ou um país que falha não derruba o mapa ----------

@@ -56,7 +56,10 @@ Valores do perfil só trafegam no corpo de POST: nunca na query, no log ou em me
 - **Cache.** Os GET de dados levam `ETag` forte e `Cache-Control: public, max-age=3600`;
   `If-None-Match` responde 304. POST e `/saude` levam `no-store`.
 - **Erros.** Todo 4xx e 5xx tem a forma `{codigo, mensagem, detalhe, camada}`.
-  - `422 entrada_invalida`: o pedido viola o schema publicado.
+  - `422 entrada_invalida`: o pedido viola o schema publicado. `detalhe` é `{erros: [{campo, mensagem}]}`;
+    nenhuma mensagem repete o valor enviado, e uma chave desconhecida vem como `campo desconhecido` no
+    caminho do objeto em que veio (`perfil`, `query`, `corpo`), sem o nome enviado. `NaN` e `Infinity`
+    dão `deve ser um número finito`; o ano de `data_referencia` vai de 1980 ao ano corrente do release.
   - `422 entrada_incompativel`: o pedido é válido no schema, mas não na camada pedida (ex.: `uf` em
     `eua_renda`, ou falta uma entrada que a camada exige). `camada` vem preenchida.
   - `404`: camada inexistente ou sem dados.

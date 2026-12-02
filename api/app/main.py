@@ -105,8 +105,9 @@ def create_app(release: Release | None = None, config: Config | None = None) -> 
 def _publicar_teto_do_ano(app: FastAPI) -> None:
     """Põe no OpenAPI o teto de `ano` (ano corrente do release), que só se conhece com o release carregado.
 
-    Sem ele, o schema prometeria aceitar anos que a API recusa com 422. Vale para filtros.ano (Filtros) e
-    para os parâmetros de query `ano`; sem release, o OpenAPI sai sem teto (e a API responde 503).
+    Sem ele, o schema prometeria aceitar anos que a API recusa com 422. Vale para filtros.ano (Filtros), para
+    o ano de filtros.data_referencia (Filtros e FiltrosSerie) e para os parâmetros de query `ano`; sem
+    release, o OpenAPI sai sem teto (e a API responde 503).
     """
     gerar = app.openapi
 
@@ -117,7 +118,14 @@ def _publicar_teto_do_ano(app: FastAPI) -> None:
         release: Release | None = app.state.release
         if release is not None:
             teto = ano_corrente(release)
-            esquemas = [doc["components"]["schemas"]["Filtros"]["properties"]["ano"]]
+            componentes = doc["components"]["schemas"]
+            esquemas = [componentes["Filtros"]["properties"]["ano"]]
+            esquemas += [
+                alternativa["prefixItems"][0]
+                for nome in ("Filtros", "FiltrosSerie")
+                for alternativa in componentes[nome]["properties"]["data_referencia"]["anyOf"]
+                if alternativa.get("type") == "array"
+            ]
             esquemas += [
                 p["schema"]
                 for ops in doc["paths"].values()

@@ -159,7 +159,7 @@ def test_get_mundo_interpola_e_marca_projecao(cliente: TestClient, release: Rele
         ("br_populacao_pc", {"uf": "ZZ"}, "query.uf"),
         ("br_populacao_pc", {"metrica": "media"}, "query.metrica"),
         ("br_populacao_pc", {"metrica": "p150"}, "query.metrica"),
-        ("br_populacao_pc", {"conceito": "RB4"}, "query.conceito"),
+        ("br_populacao_pc", {"conceito": "RB4"}, "query"),  # desconhecido em /serie: só o caminho do pai
     ],
 )
 def test_get_parametros_invalidos_dao_422(
