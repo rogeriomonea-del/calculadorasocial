@@ -63,8 +63,8 @@ describe("detector de cor crua", () => {
   );
 });
 
-describe("components/ e app/ não usam cor crua", () => {
-  for (const pasta of ["components", "app"]) {
+describe("components/, app/ e lib/charts/ não usam cor crua", () => {
+  for (const pasta of ["components", "app", "lib/charts"]) {
     it(pasta, () => {
       const violacoes = arquivos(join(RAIZ, pasta)).flatMap((arquivo) =>
         encontrarCoresCruas(readFileSync(arquivo, "utf8")).map((v) => `${relative(RAIZ, arquivo)}:${v}`),
