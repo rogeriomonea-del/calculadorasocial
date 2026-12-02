@@ -124,7 +124,7 @@
       "url": "https://api.worldbank.org/v2/country/BRA;USA/indicator/PA.NUS.PRVT.PP?format=json&per_page=500"
     }
   },
-  "gerado_em": "2026-12-02T01:44:13+00:00",
+  "gerado_em": "2026-12-02T07:02:07+00:00",
   "linhas_por_dataset_id": {
     "BCB_SGS_3694": 83,
     "BCB_SGS_433": 609,
@@ -197,11 +197,11 @@
     },
     "mundo_cdf.parquet": {
       "linhas": 36963,
-      "sha256": "47768e61c0271b01158f15dfe2ff2f7ca56fbeee1e9f287e3110a686ee762d43"
+      "sha256": "fe46b804a66570de6514129640ce7e88e0d7a9ffc9934fa014fbbd824dd75e06"
     },
     "mundo_paises.parquet": {
       "linhas": 8066,
-      "sha256": "973ab18854c7e8203b776872cb80cf488a37aa4083e8865e3e9581fbd28a56ff"
+      "sha256": "3df1659055276e9c0c2ca07dc3391c6c9055b205eaf49041dae651e646c9ae28"
     },
     "pnadc_celulas.parquet": {
       "linhas": 1344,

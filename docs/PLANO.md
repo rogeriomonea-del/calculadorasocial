@@ -4,7 +4,7 @@
 
 **Especificação:** `PROMPT_CLAUDE_CODE.md` (seções 0 a 11). Este plano não a repete; registra o que o reconhecimento encontrou, as decisões que dependem de você e como cada fase será executada.
 
-**Estado:** Fase 2 concluída em 2026-12-02, aguardando o Portão 2. Motor em `api/app/engine/` (plano em `docs/planos/fase-2.md`); release `2026-12-01` em `data/release/`.
+**Estado:** Fase 3 concluída em 2026-12-02, aguardando o Portão 3. API em `api/app/` (plano em `docs/planos/fase-3.md`, contrato em `api/openapi.json`); release `2026-12-01` em `data/release/`.
 
 ---
 
