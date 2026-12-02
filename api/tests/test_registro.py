@@ -15,6 +15,7 @@ CAMADAS_INICIAIS = (
     "br_patrimonio_fiscal",
     "br_populacao_pc",
     "br_populacao_pessoal",
+    "eua_renda",
 )
 
 
