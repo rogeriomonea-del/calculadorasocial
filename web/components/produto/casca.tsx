@@ -33,12 +33,38 @@ function useApiFora() {
   return { fora, tentando, tentarDeNovo };
 }
 
+/**
+ * O foco por teclado e as âncoras param abaixo do header e da barra fixa (WCAG 2.4.11): o
+ * `scroll-padding-top` do html acompanha a altura real da barra, que muda com a aba, a largura e o
+ * tamanho da fonte. Sem a barra montada, vale o do CSS (só o header).
+ */
+function useFolgaDaBarra(barra: React.RefObject<HTMLElement>) {
+  React.useEffect(() => {
+    const el = barra.current;
+    if (!el) return;
+    const html = document.documentElement;
+    const atualizar = () => {
+      const topo = parseFloat(getComputedStyle(el).top) || 0;
+      html.style.scrollPaddingTop = `${Math.ceil(topo + el.offsetHeight) + 16}px`;
+    };
+    atualizar();
+    const observador = new ResizeObserver(atualizar);
+    observador.observe(el);
+    return () => {
+      observador.disconnect();
+      html.style.removeProperty("scroll-padding-top");
+    };
+  }, [barra]);
+}
+
 function Conteudo({ children }: { children: React.ReactNode }) {
   const aba = abaDoCaminho(usePathname());
   const { fora, tentando, tentarDeNovo } = useApiFora();
+  const barra = React.useRef<HTMLDivElement>(null);
+  useFolgaDaBarra(barra);
   return (
     <div className="min-w-0 flex-1">
-      <div className="sticky top-14 z-20 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
+      <div ref={barra} className="sticky top-14 z-20 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
         <React.Suspense fallback={<Skeleton className="my-1.5 h-8 w-full" />}>
           <NavAbas className="-mx-4 border-b-0 sm:-mx-6 lg:-mx-8 lg:px-4" />
           <div className="flex items-center gap-3 lg:items-end">

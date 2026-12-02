@@ -64,7 +64,8 @@
 
   html {
     -webkit-text-size-adjust: 100%;
-    /* O header fixo tem 56 px: o foco por teclado e as âncoras param abaixo dele (WCAG 2.4.11). */
+    /* O header fixo tem 56 px: o foco por teclado e as âncoras param abaixo dele (WCAG 2.4.11). Nas
+       páginas do produto, a casca soma a altura da barra fixa de abas e filtros (casca.tsx). */
     scroll-padding-top: 4.5rem;
     text-rendering: optimizeLegibility;
   }
