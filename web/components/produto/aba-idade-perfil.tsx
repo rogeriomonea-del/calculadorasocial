@@ -31,20 +31,6 @@ const MEDIDAS = {
 const SEM_DOMICILIAR =
   "A PNAD Contínua por idade, sexo e UF chega à calculadora como renda domiciliar per capita e renda pessoal, sem a renda domiciliar total. Escolha “Per capita” ou “Pessoal” na unidade de renda.";
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Idade e perfil
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        A sua renda entre pessoas da mesma faixa etária, sexo e UF (microdados da PNAD Contínua, IBGE) e, à parte, as médias que a
-        Receita Federal publica por idade e sexo, que são referências e não posições.
-      </p>
-    </header>
-  );
-}
-
 /** A faixa dos Grandes Números que a API usou nas médias do perfil, lida do rótulo dela ("…, 31-40 anos, masculino"). */
 function faixaGnDoRotulo(rotulos: readonly string[], faixas: readonly string[]): string | null {
   return faixas.find((f) => rotulos.some((r) => r.includes(`, ${f.endsWith("+") ? `${f.slice(0, -1)} anos ou mais` : `${f} anos`},`))) ?? null;
@@ -184,7 +170,6 @@ export function AbaIdadePerfil() {
   if (semPerfil) {
     return (
       <section aria-labelledby="titulo-aba" className="grid gap-8">
-        <Cabecalho />
         <EmptyState
           icone={<UserRound />}
           titulo="Preencha o perfil para ver a sua posição por idade e sexo"
@@ -200,7 +185,6 @@ export function AbaIdadePerfil() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <div className="grid gap-4">
-        <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <AvisoModoAcima modo={filtros.modo} />
           {faixa || filtros.sexo ? (

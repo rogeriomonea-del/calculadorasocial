@@ -30,20 +30,6 @@ const TITULO_TOPO = "Zoom do topo: de P99 a P99,99";
 // A concentração por centis só existe para o Brasil: no recorte de UF, o gráfico continua sendo o do Brasil.
 const TITULO_LORENZ = "Concentração da renda entre declarantes (curva de Lorenz) — Brasil";
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Declarantes de IR
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        A sua renda entre quem declarou o Imposto de Renda Pessoa Física em 2025 (ano-calendário 2024), pelos centis publicados pela
-        Receita Federal. A Receita ordena os declarantes de 11 jeitos diferentes, um por conceito de renda.
-      </p>
-    </header>
-  );
-}
-
 /** O conceito escolhido explicado: a definição da Receita e a mesma em linguagem simples. */
 function ExplicacaoConceito({ conceito }: { conceito: keyof typeof CONCEITOS_IR_INFO }) {
   const info = CONCEITOS_IR_INFO[conceito];
@@ -167,7 +153,6 @@ export function AbaDeclarantesIr() {
   if (semPerfil) {
     return (
       <section aria-labelledby="titulo-aba" className="grid gap-8">
-        <Cabecalho />
         <EmptyState
           icone={<UserRound />}
           titulo="Preencha o perfil para ver a sua posição entre os declarantes"
@@ -182,7 +167,6 @@ export function AbaDeclarantesIr() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <div className="grid gap-4">
-        <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <InlineNotice titulo="O universo são os declarantes, não a população">
             Quem entra na comparação são as pessoas que entregaram a declaração do IRPF, não todos os residentes. Para a posição na

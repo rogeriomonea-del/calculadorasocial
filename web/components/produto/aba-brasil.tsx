@@ -30,20 +30,6 @@ type S = components["schemas"];
 const ALVOS = [75, 90, 99] as const;
 const TITULO_CURVA = "Curva de distribuição";
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Brasil
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        A sua renda entre os residentes do Brasil (PNAD Contínua, IBGE): per capita, dividindo a renda da família pelas pessoas, e pessoal,
-        entre quem tem 14 anos ou mais.
-      </p>
-    </header>
-  );
-}
-
 export function AbaBrasil() {
   const [filtros, setFiltros] = useQueryStates(PARSERS_FILTROS, OPCOES_URL);
   const { perfil, hidratado } = usePerfil();
@@ -192,7 +178,6 @@ export function AbaBrasil() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <div className="grid gap-4">
-        <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           {semPerfil ? (
             <InlineNotice titulo="Preencha a renda para se ver na curva">

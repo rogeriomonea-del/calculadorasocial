@@ -559,15 +559,6 @@ export function AbaComparar() {
 
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-8">
-      <header className="max-w-3xl">
-        <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Comparar
-        </h1>
-        <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-          Até três cenários lado a lado — o seu perfil de hoje e dois derivados dele — com a posição de cada um calculada pela API e a
-          diferença de percentil em cada camada.
-        </p>
-      </header>
       <div className="grid max-w-3xl gap-4">
         <AvisoModoAcima modo={modo} />
       </div>

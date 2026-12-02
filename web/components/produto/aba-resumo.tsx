@@ -18,20 +18,6 @@ import { AvisoModoAcima, BlocoReferencia, CartaoCamada, TextoResumo, useFontes }
 
 const GRADE = "grid gap-x-8 gap-y-10 sm:grid-cols-2 2xl:grid-cols-3";
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Resumo
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        A sua posição em cada distribuição oficial. Cada número compara você com um grupo diferente — residentes, declarantes de IR,
-        famílias americanas, o mundo —, com o universo e o ano ao lado.
-      </p>
-    </header>
-  );
-}
-
 function Carregando() {
   return (
     <div className="grid gap-10" role="status" aria-label="Calculando a sua posição">
@@ -132,7 +118,6 @@ export function AbaResumo() {
 
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-8">
-      <Cabecalho />
       {corpo}
     </section>
   );

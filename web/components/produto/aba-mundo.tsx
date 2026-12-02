@@ -29,20 +29,6 @@ type Metrica = "posicao" | "renda";
 const LIMITES_FAIXAS = [10, 25, 50, 75, 90, 99] as const;
 const BRASIL = "BRA";
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Mundo
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        A sua renda per capita, em dólares por dia pela paridade de poder de compra de 2021, entre as pessoas do mundo e de cada país
-        (Banco Mundial, Plataforma de Pobreza e Desigualdade).
-      </p>
-    </header>
-  );
-}
-
 /** O valor em dólares com que a API posicionou a renda, e os passos da conversão, como a API os descreve. */
 function ValorEmDolares({ item }: { item: Item }) {
   if (!item.resultado.disponivel || item.valor_usado === null) return null;
@@ -136,7 +122,6 @@ export function AbaMundo() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <div className="grid gap-4">
-        <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <AvisoModoAcima modo={filtros.modo} />
         </div>

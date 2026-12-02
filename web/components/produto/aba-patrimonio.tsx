@@ -21,20 +21,6 @@ import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 import { estadoDoErro } from "./recorte";
 import { AvisoModoAcima, BlocoReferencia, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Patrimônio
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        Os seus bens entre os bens declarados ao Imposto de Renda (Receita Federal) e, à parte, o seu patrimônio líquido entre as famílias
-        americanas (Survey of Consumer Finances, Federal Reserve).
-      </p>
-    </header>
-  );
-}
-
 /** Mediana publicada do patrimônio líquido em cada faixa etária do SCF: uma chamada a /referencias. */
 function useMedianasScf() {
   const q = useReferencias("eua_patrimonio");
@@ -114,7 +100,6 @@ export function AbaPatrimonio() {
   if (semPerfil) {
     return (
       <section aria-labelledby="titulo-aba" className="grid gap-8">
-        <Cabecalho />
         <EmptyState
           icone={<UserRound />}
           titulo="Preencha o perfil para ver a sua posição em patrimônio"
@@ -129,7 +114,6 @@ export function AbaPatrimonio() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <div className="grid gap-4">
-        <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <InlineNotice motivo="dado-antigo" titulo={`Bens declarados ao IRPF${anoBens ? ` em ${anoBens}` : ""}: valor fiscal`}>
             A Receita publicou os bens por centis até o ano-calendário 2021. São os valores declarados ao fisco, que podem ficar longe do

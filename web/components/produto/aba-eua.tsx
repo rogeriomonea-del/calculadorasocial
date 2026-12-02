@@ -25,20 +25,6 @@ type Conversao = "ppc" | "cambio";
 
 const NOME_CONVERSAO: Record<Conversao, string> = { ppc: "Pela PPC", cambio: "Pelo câmbio" };
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        EUA
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        A sua renda familiar entre os domicílios americanos (Census Bureau) e o seu patrimônio líquido entre as famílias americanas
-        (Survey of Consumer Finances, Federal Reserve), em dólares pela paridade de poder de compra (PPC) ou pelo câmbio.
-      </p>
-    </header>
-  );
-}
-
 function camadaDe(resp: S["RespostaPosicao"] | undefined, id: string): (CamadaComResultados & { unidade: string }) | undefined {
   return resp?.camadas.find((c) => c.camada === id);
 }
@@ -147,7 +133,6 @@ export function AbaEua() {
   if (semPerfil) {
     return (
       <section aria-labelledby="titulo-aba" className="grid gap-8">
-        <Cabecalho />
         <EmptyState
           icone={<UserRound />}
           titulo="Preencha o perfil para ver a sua posição nos EUA"
@@ -162,7 +147,6 @@ export function AbaEua() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <div className="grid gap-4">
-        <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <InlineNotice motivo="conversao" titulo="Domicílio e ano, em dólares">
             {`A renda americana é medida em ${unidadeRenda}: a sua renda familiar mensal entra vezes 12, e o domicílio inteiro conta como uma unidade, sem dividir por pessoa. O patrimônio é o da família, em dólares.`}

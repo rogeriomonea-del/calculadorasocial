@@ -40,20 +40,6 @@ function ufDestaque(filtros: Filtros, ufDoPerfil: string | null): string | null 
   return ufDoPerfil;
 }
 
-function Cabecalho() {
-  return (
-    <header className="max-w-3xl">
-      <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Por UF
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        As 27 UFs lado a lado: o P50 de cada uma e, com o seu perfil, a posição que a mesma renda teria entre os residentes de cada
-        UF (PNAD Contínua, IBGE). Cada UF é comparada só com a própria distribuição.
-      </p>
-    </header>
-  );
-}
-
 export function AbaPorUf() {
   const [filtros, setFiltros] = useQueryStates(PARSERS_FILTROS, OPCOES_URL);
   const { perfil, hidratado } = usePerfil();
@@ -132,7 +118,6 @@ export function AbaPorUf() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <div className="grid gap-4">
-        <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <AvisoModoAcima modo={filtros.modo} />
           {!idCamada ? <InlineNotice titulo={textoUnidadeSemDados.titulo}>{textoUnidadeSemDados.descricao}</InlineNotice> : null}
