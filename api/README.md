@@ -55,6 +55,9 @@ Valores do perfil só trafegam no corpo de POST: nunca na query, no log ou em me
     `eua_renda`, ou falta uma entrada que a camada exige). `camada` vem preenchida.
   - `404`: camada inexistente ou sem dados.
   - `429`: limite de requisições.
+  - `500 erro_interno`: exceção não tratada. Ela é contida dentro do log e do CORS (a resposta leva
+    `X-Request-ID` e os cabeçalhos de CORS) e não chega ao servidor; o log registra só o tipo da exceção e
+    a rota-modelo, nunca a mensagem nem o traceback.
   - `503`: release não carregado.
 
 ## Log de acesso

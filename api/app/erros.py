@@ -3,7 +3,6 @@
 Nenhum handler ecoa valores enviados pelo usuário nem a mensagem de uma exceção: o perfil é dado privado.
 """
 
-import logging
 import re
 from typing import Any
 
@@ -12,8 +11,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.routing import compile_path
-
-_log = logging.getLogger("app.api")
 
 
 class ErroAPI(Exception):
@@ -169,14 +166,8 @@ def metodos_da_rota(estado: Any, caminho: str) -> list[str]:
     return []
 
 
-async def _generico(request: Request, exc: Exception) -> JSONResponse:
-    # só o tipo: a mensagem e o traceback podem conter valores do perfil
-    _log.error("erro interno em %s %s: %s", request.method, request.url.path, type(exc).__name__)
-    return _resposta(500, "erro_interno", "erro interno no servidor")
-
-
 def instalar_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ErroAPI, _erro_api)
     app.add_exception_handler(RequestValidationError, _validacao)
     app.add_exception_handler(StarletteHTTPException, _http)
-    app.add_exception_handler(Exception, _generico)
+    # Exception (500) fica com middleware.CapturaDeErros, dentro do log e do CORS

@@ -1,12 +1,16 @@
 """Erros em formato único {codigo, mensagem, detalhe, camada}, sem ecoar valores enviados."""
 
 import json
+import logging
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import Config
+from app.main import create_app
 from app.routers import posicao
+from app.services.release import Release
 
 FORMATO = {"codigo", "mensagem", "detalhe", "camada"}
 URL = "/api/v1/posicao"
@@ -109,3 +113,32 @@ def test_openapi_descreve_o_erro_e_os_resultados(cliente: TestClient) -> None:
     respostas = esquema["paths"][URL]["post"]["responses"]
     assert json.dumps(respostas["422"]).count("#/components/schemas/Erro") == 1
     assert "HTTPValidationError" not in componentes
+
+
+def test_500_sai_da_app_com_cors_e_id_sem_relancar_nem_logar_o_valor(
+    release: Release, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A exceção é contida dentro do log e do CORS: nada escapa da app (o servidor não loga o traceback)."""
+    caplog.set_level(logging.DEBUG)
+
+    def explode(*_: object) -> Any:
+        raise RuntimeError("renda 55555.5 vazou")
+
+    monkeypatch.setattr(posicao, "calcular_todas", explode)
+    origem = "https://a.exemplo"
+    app = create_app(release, Config(rate_limit=0, cors_origins=(origem,)))
+    with TestClient(app, raise_server_exceptions=True) as c:
+        r = c.post(URL, json={"perfil": {"renda_pessoal_mensal": 55555.5}}, headers={"Origin": origem})
+    erro = _erro(r, 500, "erro_interno")
+    assert erro["detalhe"] is None and erro["camada"] is None
+    assert "55555" not in r.text and "vazou" not in r.text
+    assert r.headers["access-control-allow-origin"] == origem
+    assert len(r.headers["x-request-id"]) == 32
+    assert r.headers["cache-control"] == "no-store"
+    textos = [
+        f"{x.name} {x.getMessage()} {x.args!r} {x.exc_text or ''} {x.exc_info!r}" for x in caplog.records
+    ]
+    assert all("55555.5" not in t for t in textos)
+    (registro,) = [x for x in caplog.records if x.name == "app.api"]
+    assert registro.getMessage() == "erro interno em POST /api/v1/posicao: RuntimeError"
+    assert registro.exc_info is None

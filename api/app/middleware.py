@@ -1,4 +1,4 @@
-"""Middlewares: cache HTTP (ETag), rate limit por IP e log de acesso.
+"""Middlewares: cache HTTP (ETag), rate limit por IP, log de acesso e captura de exceções.
 
 Cache HTTP: ETag forte e Cache-Control público nos GET de dados; no-store em POST e em /saude.
 
@@ -142,12 +142,66 @@ class LimiteDeRequisicoes:
         await resposta(scope, receive, send)
 
 
+def rota_modelo(scope: Scope, prefixo: str) -> str | None:
+    """O modelo da rota que casou (/api/v1/mapa/{camada}); None fora das rotas da API.
+
+    O FastAPI põe em scope["route"] a rota do APIRouter, com o caminho relativo a ele; todos os routers
+    entram com o mesmo prefixo, que é recomposto aqui.
+    """
+    rota = scope.get("route")
+    return f"{prefixo}{rota.path}" if isinstance(rota, APIRoute) else None
+
+
+class CapturaDeErros:
+    """Exceção não tratada → 500 no formato único, sem relançar (ASGI puro, logo acima das rotas).
+
+    Fica dentro do log de acesso e do CORS, então o 500 sai com X-Request-ID e com os cabeçalhos de CORS.
+    O handler de Exception do Starlette mora no ServerErrorMiddleware, por fora de tudo, e relança a
+    exceção depois de responder: o servidor (uvicorn) registraria o traceback com a mensagem, que pode
+    conter valores do perfil. Aqui o log leva só o tipo da exceção e a rota-modelo.
+    """
+
+    def __init__(self, app: ASGIApp, *, logger: logging.Logger, prefixo: str) -> None:
+        self.app = app
+        self.logger = logger
+        self.prefixo = prefixo
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        iniciada = False
+
+        async def enviar(mensagem: Message) -> None:
+            nonlocal iniciada
+            if mensagem["type"] == "http.response.start":
+                iniciada = True
+            await send(mensagem)
+
+        try:
+            await self.app(scope, receive, enviar)
+        except Exception as e:
+            rota = rota_modelo(scope, self.prefixo)
+            self.logger.error("erro interno em %s %s: %s", scope["method"], rota, type(e).__name__)
+            if iniciada:  # a resposta já começou: não há como trocar o status; a conexão fecha incompleta
+                return
+            resposta = JSONResponse(
+                {
+                    "codigo": "erro_interno",
+                    "mensagem": "erro interno no servidor",
+                    "detalhe": None,
+                    "camada": None,
+                },
+                status_code=500,
+                headers={"Cache-Control": SEM_CACHE},
+            )
+            await resposta(scope, receive, send)
+
+
 class LogDeAcesso:
     """Uma linha JSON por requisição: método, rota-modelo, status, duração e id (também em X-Request-ID).
 
     Nunca registra a query string, o corpo nem o caminho concreto: só o modelo da rota (/mapa/{camada}).
-    O FastAPI põe em scope["route"] a rota do APIRouter, com o caminho relativo a ele; todos os routers
-    entram com o mesmo prefixo, que é recomposto aqui.
     """
 
     def __init__(self, app: ASGIApp, *, logger: logging.Logger, prefixo: str) -> None:
@@ -173,10 +227,9 @@ class LogDeAcesso:
         try:
             await self.app(scope, receive, enviar)
         finally:
-            rota = scope.get("route")
             registro = {
                 "metodo": scope["method"],
-                "rota": f"{self.prefixo}{rota.path}" if isinstance(rota, APIRoute) else None,
+                "rota": rota_modelo(scope, self.prefixo),
                 "status": status,
                 "duracao_ms": round((time.perf_counter() - inicio) * 1000, 3),
                 "id_requisicao": id_requisicao,
