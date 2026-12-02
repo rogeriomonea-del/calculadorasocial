@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { Paleta } from "@/components/produto/paleta";
 import { cn } from "@/lib/utils";
 
 const ITENS = [
@@ -29,7 +30,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="flex h-14 items-center gap-6 px-4 sm:px-6">
+      <div className="flex h-14 items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Link
           href="/"
           className="flex items-center gap-2 rounded-md text-sm font-semibold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -59,6 +60,8 @@ export function SiteHeader() {
             );
           })}
         </nav>
+        {/* A /_design tem a sua própria paleta de demonstração (com o mesmo atalho). */}
+        {pathname.startsWith("/_design") ? null : <Paleta />}
       </div>
     </header>
   );

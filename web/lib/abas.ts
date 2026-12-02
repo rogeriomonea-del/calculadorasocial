@@ -25,7 +25,7 @@ export interface Aba {
   slug: string;
   caminho: string;
   titulo: string;
-  /** O que a aba vai mostrar, numa linha (usado no estado "em construção"). */
+  /** O que a aba mostra, numa linha (usado na paleta de comandos). */
   resumo: string;
   camadas: readonly IdCamada[];
   /** Camadas cujos anos o filtro "Ano" oferece (padrão: todas as da aba). */
@@ -122,7 +122,8 @@ export const ABAS: readonly Aba[] = [
     titulo: "Comparar",
     resumo: "Até 3 cenários lado a lado, com a diferença de percentil em cada camada.",
     camadas: CAMADAS,
-    filtros: ["modo"],
+    // o conceito de IR muda a camada de declarantes em todos os cenários
+    filtros: ["conceito", "modo"],
   },
   {
     slug: "metodologia",

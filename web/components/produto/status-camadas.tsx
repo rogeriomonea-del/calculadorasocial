@@ -1,11 +1,7 @@
 "use client";
 
-import { Check, CircleDashed } from "lucide-react";
-
 import { InlineNotice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { IdCamada } from "@/lib/abas";
-import { useMetadados } from "@/lib/api/hooks";
 import { usePosicaoDoPerfil } from "@/lib/state/perfil-contexto";
 import { cn } from "@/lib/utils";
 
@@ -53,46 +49,5 @@ export function ResumoCamadas({ className }: { className?: string }) {
         </ul>
       ) : null}
     </div>
-  );
-}
-
-/** As camadas de uma aba, cada uma com o universo e se há resultado para o perfil (ou o que falta). */
-export function ListaCamadas({ camadas }: { camadas: readonly IdCamada[] }) {
-  const posicao = usePosicaoDoPerfil();
-  const meta = useMetadados("camadas");
-  if (camadas.length === 0) return null;
-  if (!posicao.vazio && !posicao.data) {
-    return (
-      <div role="status" className="grid gap-3" aria-busy="true" aria-label="Carregando as camadas">
-        {camadas.map((c) => (
-          <Skeleton key={c} className="h-11 w-full max-w-xl" />
-        ))}
-      </div>
-    );
-  }
-  const porId = new Map((posicao.vazio ? [] : (posicao.data?.camadas ?? [])).map((c) => [c.camada, c]));
-  const titulos = new Map((meta.data ?? []).map((c) => [c.id, c.titulo]));
-  return (
-    <ul className="grid max-w-2xl gap-4">
-      {camadas.map((id) => {
-        const c = porId.get(id);
-        const com = !!c?.disponivel;
-        return (
-          <li key={id} className="flex items-start gap-3">
-            {com ? (
-              <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-            ) : (
-              <CircleDashed aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            )}
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">{c?.titulo ?? titulos.get(id) ?? id}</p>
-              <p className="text-sm text-muted-foreground">
-                {c ? (com ? `Com resultado — ${c.universo}.` : frase(c.motivo ?? "indisponível")) : "Preencha o perfil para ver isto."}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

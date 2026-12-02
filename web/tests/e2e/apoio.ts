@@ -42,18 +42,6 @@ export const ABAS = [
   ["/metodologia", "Metodologia e fontes"],
 ] as const;
 
-/** Abas que já são páginas reais (as outras mostram "Em construção"). */
-export const ABAS_PRONTAS: readonly string[] = [
-  "/",
-  "/brasil",
-  "/por-uf",
-  "/declarantes-ir",
-  "/patrimonio",
-  "/idade-e-perfil",
-  "/eua",
-  "/mundo",
-  "/metodologia",
-];
 
 /** Falha se a query string de alguma URL trouxer um valor ou um campo do perfil. */
 export function valoresNaUrl(url: string): string[] {
@@ -129,9 +117,10 @@ export async function semViolacoesAxe(page: Page, contexto: string) {
   expect(resumo, `violações axe em ${contexto}`).toEqual([]);
 }
 
-export async function esperarCamadas(page: Page, comResumo = true) {
+/** Espera a aba Comparar calcular os cenários (e, no desktop, o resumo de camadas do painel). */
+export async function esperarComparacao(page: Page, comResumo = true) {
   if (comResumo) await expect(page.getByText(/\d de 9 camadas com resultado/)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("list").filter({ hasText: "Com resultado" }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Posição e diferença por camada" })).toBeVisible({ timeout: 15_000 });
 }
 
 

@@ -43,6 +43,12 @@ function maiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+/** Aviso ou motivo da API como frase, como a tela os mostra: inicial maiúscula e ponto final. */
+function frase(texto: string): string {
+  const t = maiuscula(texto);
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
+
 /** O perfil como foi informado, só os campos preenchidos. */
 export function linhasDoPerfil(perfil: Perfil): { rotulo: string; valor: string }[] {
   const linhas: { rotulo: string; valor: string }[] = [];
@@ -83,13 +89,13 @@ export function montarRelatorio(
     geradoEm: geradoEm.toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short", timeZone: "America/Sao_Paulo" }),
     release,
     perfil: linhasDoPerfil(perfil),
-    resumo: resumoGeral(camadas, "percentil").map((f) => ({ texto: f.texto, avisos: [...new Set(f.avisos)] })),
+    resumo: resumoGeral(camadas, "percentil").map((f) => ({ texto: f.texto, avisos: [...new Set(f.avisos.map(frase))] })),
     camadas: camadas.map((c) => ({
       titulo: c.titulo,
       universo: c.universo,
-      motivo: c.disponivel ? null : (c.motivo ?? "indisponível"),
+      motivo: c.disponivel ? null : frase(c.motivo ?? "indisponível"),
       linhas: c.disponivel ? c.resultados.map((item) => linha(c, item)) : [],
-      avisos: [...new Set([...c.avisos, ...c.resultados.flatMap((i) => i.resultado.avisos)])],
+      avisos: [...new Set([...c.avisos, ...c.resultados.flatMap((i) => i.resultado.avisos)].map(frase))],
     })),
     notas: [
       "Cada camada compara você com um universo diferente, no ano indicado: os percentis não se somam nem formam uma média.",

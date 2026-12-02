@@ -111,8 +111,36 @@ function BlocoRelease() {
   );
 }
 
+/**
+ * `#fonte-<dataset_id>` (da paleta de comandos) leva à linha da fonte: rola até ela e a foca, na
+ * lista do celular ou na tabela, a que estiver à vista.
+ */
+function useIrParaFonte(pronto: boolean) {
+  React.useEffect(() => {
+    if (!pronto) return;
+    function irParaFonte() {
+      const m = /^#fonte-(.+)$/.exec(window.location.hash);
+      if (!m) return;
+      const id = decodeURIComponent(m[1]!);
+      const alvo = [...document.querySelectorAll<HTMLElement>("[data-fonte]")].find((el) => el.dataset.fonte === id && el.offsetParent !== null);
+      alvo?.scrollIntoView({ block: "center" });
+      alvo?.focus({ preventScroll: true });
+    }
+    // depois do roteador gravar a URL e da paleta devolver o foco ao fechar
+    const t = window.setTimeout(irParaFonte, 150);
+    window.addEventListener("hashchange", irParaFonte);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("hashchange", irParaFonte);
+    };
+  }, [pronto]);
+}
+
+const ALVO_FONTE = "outline-none focus:bg-surface-raised";
+
 function TabelaFontes() {
   const fontes = useMetadados("fontes");
+  useIrParaFonte(!!fontes.data);
   if (fontes.error) {
     return (
       <ErrorState
@@ -143,7 +171,7 @@ function TabelaFontes() {
       {/* Celular: uma ficha por fonte; da largura média em diante, a tabela. */}
       <ul className="grid gap-0 md:hidden">
         {linhas.map(({ f, d, chave }) => (
-          <li key={chave} className="grid gap-1 border-b border-border py-3 text-sm">
+          <li key={chave} data-fonte={f.dataset_id} tabIndex={-1} className={cn("grid gap-1 border-b border-border py-3 text-sm", ALVO_FONTE)}>
             <p className="font-medium text-foreground">{d.orgao}</p>
             {d.documento ? <p className="text-foreground-soft">{d.documento}</p> : null}
             <p className="text-xs text-muted-foreground">
@@ -181,7 +209,7 @@ function TabelaFontes() {
           </thead>
           <tbody>
             {linhas.map(({ f, d, chave }) => (
-              <tr key={chave} className="border-b border-border align-top">
+              <tr key={chave} data-fonte={f.dataset_id} tabIndex={-1} className={cn("border-b border-border align-top", ALVO_FONTE)}>
                 <td className="py-2.5 pr-4 text-foreground">{d.orgao}</td>
                 <td className="py-2.5 pr-4 text-foreground-soft">{d.documento ?? "—"}</td>
                 <td className="break-all py-2.5 pr-4 font-mono text-2xs text-foreground-soft">{f.dataset_id}</td>

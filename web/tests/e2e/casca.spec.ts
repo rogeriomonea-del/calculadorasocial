@@ -5,8 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   ABAS,
-  ABAS_PRONTAS,
-  esperarCamadas,
+  esperarComparacao,
   filtrosDaUrl,
   PASTA,
   preencherPerfil,
@@ -41,9 +40,9 @@ test.describe("casca em 1440", () => {
       await expect(page).toHaveURL(new RegExp(`${caminho === "/" ? "/$" : `${caminho}$`}`));
       await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
       await expect(nav.getByRole("link", { name: titulo, exact: true })).toHaveAttribute("aria-current", "page");
-      // As abas prontas são páginas reais; as demais seguem em construção.
-      if (ABAS_PRONTAS.includes(caminho)) await expect(page.getByText("Em construção")).toHaveCount(0);
-      else await expect(page.getByText("Em construção")).toBeVisible();
+      // Todas as abas são páginas reais, com o resumo em texto calculado sobre o perfil.
+      await expect(page.getByText("Em construção")).toHaveCount(0);
+      await expect(page.getByRole("main").getByRole("region", { name: "Em resumo" })).toBeVisible({ timeout: 15_000 });
       // o foco continua na aba aberta, e o próximo Tab vai para a seguinte
       await nav.getByRole("link", { name: titulo, exact: true }).focus();
     }
@@ -58,7 +57,7 @@ test.describe("casca em 1440", () => {
     await page.goto("/comparar");
     const painel = page.getByRole("complementary", { name: "Seu perfil", exact: true });
     await preencherPerfil(page, painel);
-    await esperarCamadas(page);
+    await esperarComparacao(page);
     await page.reload();
     await expect(painel.getByLabel("Renda familiar mensal")).toHaveValue("10.000");
     await expect(painel.getByLabel("Sua renda pessoal mensal")).toHaveValue("6.000");
@@ -172,7 +171,7 @@ for (const vp of [
   test.describe(`acessibilidade e screenshots em ${vp.width}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.escala, reducedMotion: "reduce" });
 
-    test("perfil preenchido, aba em construção: axe A/AA, sem rolagem horizontal, screenshot", async ({ page }) => {
+    test("perfil preenchido na aba Comparar: axe A/AA, sem rolagem horizontal, screenshot", async ({ page }) => {
       mkdirSync(PASTA, { recursive: true });
       await page.goto("/comparar");
       if (vp.width < 1024) {
@@ -192,7 +191,7 @@ for (const vp of [
       } else {
         await preencherPerfil(page, page.getByRole("complementary", { name: "Seu perfil", exact: true }));
       }
-      await esperarCamadas(page, vp.width >= 1024);
+      await esperarComparacao(page, vp.width >= 1024);
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => window.scrollTo(0, 0));
       await semRolagemHorizontal(page);

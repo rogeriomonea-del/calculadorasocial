@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { AbaEmConstrucao } from "@/components/produto/aba-em-construcao";
+import { AbaComparar } from "@/components/produto/aba-comparar";
 
 export const metadata: Metadata = { title: "Comparar" };
 
 export default function Comparar() {
-  return <AbaEmConstrucao slug="comparar" />;
+  return (
+    <Suspense>
+      <AbaComparar />
+    </Suspense>
+  );
 }

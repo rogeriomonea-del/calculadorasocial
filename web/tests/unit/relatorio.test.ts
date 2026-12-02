@@ -25,7 +25,7 @@ describe("relatório em PDF", () => {
     const ref = rel.camadas.find((c) => c.linhas.some((l) => l.posicao.includes("referência")));
     expect(ref).toBeDefined();
     // aviso do dado de 2021 junto da camada de bens
-    expect(rel.camadas.flatMap((c) => c.avisos).some((a) => /2021/.test(a))).toBe(true);
+    expect(rel.camadas.flatMap((c) => c.avisos)).toContain("Dado de 2021, valor fiscal declarado.");
     expect(rel.geradoEm).toMatch(/2 de dezembro de 2026/);
   });
 

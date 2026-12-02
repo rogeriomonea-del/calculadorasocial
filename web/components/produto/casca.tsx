@@ -11,6 +11,7 @@ import { useMetadados } from "@/lib/api/hooks";
 import { PerfilProvider, usePosicaoDoPerfil } from "@/lib/state/perfil-contexto";
 import { CONSULTA_DESKTOP, useMedia } from "@/lib/use-media";
 
+import { BarraAcoes } from "./barra-acoes";
 import { BarraFiltros } from "./barra-filtros";
 import { NavAbas } from "./nav-abas";
 import { PainelPerfilLateral, PainelPerfilMovel } from "./painel-perfil";
@@ -39,7 +40,12 @@ function Conteudo({ children }: { children: React.ReactNode }) {
       <div className="sticky top-14 z-20 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
         <React.Suspense fallback={<Skeleton className="my-1.5 h-8 w-full" />}>
           <NavAbas className="-mx-4 border-b-0 sm:-mx-6 lg:-mx-8 lg:px-4" />
-          <BarraFiltros aba={aba} />
+          <div className="flex items-center gap-3 lg:items-end">
+            <div className="min-w-0 flex-1">
+              <BarraFiltros aba={aba} />
+            </div>
+            <BarraAcoes />
+          </div>
         </React.Suspense>
       </div>
       <main id="conteudo" tabIndex={-1} className="px-4 pb-28 pt-8 outline-none sm:px-6 lg:px-8 lg:pb-16">
