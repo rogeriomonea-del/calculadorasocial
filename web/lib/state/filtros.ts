@@ -1,0 +1,113 @@
+/**
+ * Filtros da página, na URL (nuqs). A URL carrega só filtros — nunca valores digitados no perfil.
+ * Valores padrão não aparecem na URL (`clearOnDefault`), e valor inválido na URL cai no padrão.
+ *
+ * A aba é o caminho (`/brasil`, `/por-uf`…), não um parâmetro: `hrefDaAba` monta caminho + filtros.
+ */
+
+import {
+  createLoader,
+  createParser,
+  createSerializer,
+  parseAsInteger,
+  parseAsStringLiteral,
+  type inferParserType,
+} from "nuqs";
+
+import { UFS } from "@/lib/data/ufs";
+
+export const RECORTES = ["br", "uf", "comparar"] as const;
+export const UNIDADES = ["per-capita", "domiciliar", "pessoal"] as const;
+export const CONCEITOS_IR = ["RTB", "RB1", "RB2", "RB3", "RB4", "RB5", "RB6", "RB7", "RB8", "RB9", "RB10"] as const;
+export const SEXOS_FILTRO = ["masculino", "feminino"] as const;
+export const MOEDAS = ["brl", "usd-ppc", "usd-cambio"] as const;
+export const ESCALAS = ["linear", "log"] as const;
+export const MODOS = ["percentil", "acima", "cem"] as const;
+
+export type Recorte = (typeof RECORTES)[number];
+export type UnidadeRenda = (typeof UNIDADES)[number];
+export type ConceitoIR = (typeof CONCEITOS_IR)[number];
+export type MoedaFiltro = (typeof MOEDAS)[number];
+export type Escala = (typeof ESCALAS)[number];
+export type ModoExibicao = (typeof MODOS)[number];
+
+export const ANO_MIN = 1960;
+export const ANO_MAX = 2100;
+export const MAX_UFS_COMPARADAS = 3;
+
+/** Faixa etária como as fontes a escrevem: "35-44", "<35", "65+". Até 8 caracteres (limite da API). */
+const PADRAO_FAIXA = /^(?:\d{1,3}-\d{1,3}|<\d{1,3}|\d{1,3}\+)$/;
+const SIGLAS = new Set(UFS.map((u) => u.sigla));
+
+const parseAsFaixa = createParser({
+  parse: (v: string) => (v.length <= 8 && PADRAO_FAIXA.test(v) ? v : null),
+  serialize: (v: string) => v,
+});
+
+const parseAsUf = createParser({
+  parse: (v: string) => (SIGLAS.has(v.toUpperCase()) ? v.toUpperCase() : null),
+  serialize: (v: string) => v,
+});
+
+/** Até três UFs distintas, separadas por vírgula; siglas inválidas são descartadas. */
+const parseAsUfs = createParser<string[]>({
+  parse: (v: string) => {
+    const lista = [...new Set(v.split(",").map((s) => s.trim().toUpperCase()).filter((s) => SIGLAS.has(s)))];
+    return lista.length ? lista.slice(0, MAX_UFS_COMPARADAS) : null;
+  },
+  serialize: (v: string[]) => v.join(","),
+  eq: (a, b) => a.length === b.length && a.every((s, i) => s === b[i]),
+});
+
+const parseAsAno = createParser({
+  parse: (v: string) => {
+    const n = parseAsInteger.parse(v);
+    return n !== null && n >= ANO_MIN && n <= ANO_MAX ? n : null;
+  },
+  serialize: (v: number) => String(v),
+});
+
+/** Parsers dos filtros. Os sem `withDefault` valem `null` quando ausentes (= "o padrão da camada"). */
+export const PARSERS_FILTROS = {
+  ano: parseAsAno,
+  recorte: parseAsStringLiteral(RECORTES).withDefault("br"),
+  uf: parseAsUf,
+  ufs: parseAsUfs.withDefault([]),
+  unidade: parseAsStringLiteral(UNIDADES).withDefault("per-capita"),
+  conceito: parseAsStringLiteral(CONCEITOS_IR).withDefault("RB4"),
+  faixa: parseAsFaixa,
+  sexo: parseAsStringLiteral(SEXOS_FILTRO),
+  moeda: parseAsStringLiteral(MOEDAS).withDefault("brl"),
+  escala: parseAsStringLiteral(ESCALAS).withDefault("linear"),
+  modo: parseAsStringLiteral(MODOS).withDefault("percentil"),
+};
+
+export type Filtros = inferParserType<typeof PARSERS_FILTROS>;
+export type NomeFiltro = keyof Filtros;
+export const NOMES_FILTROS = Object.keys(PARSERS_FILTROS) as NomeFiltro[];
+
+/** Opções comuns a `useQueryStates` e ao serializador: padrões somem da URL. */
+export const OPCOES_URL = { clearOnDefault: true, history: "replace", scroll: false } as const;
+
+/** Lê os filtros de uma query string (ou URLSearchParams); chaves desconhecidas são ignoradas. */
+export const lerFiltros = createLoader(PARSERS_FILTROS);
+
+/** Query string (com "?", ou "" se tudo no padrão) dos filtros dados, sem os padrões. */
+export const serializarFiltros = createSerializer(PARSERS_FILTROS, { clearOnDefault: true });
+
+export const FILTROS_PADRAO: Filtros = lerFiltros("");
+
+/** Caminho da aba com os filtros atuais: `hrefDaAba("/brasil", { ano: 2024 })` → "/brasil?ano=2024". */
+export function hrefDaAba(caminho: string, filtros: Partial<Filtros>): string {
+  return serializarFiltros(caminho, filtros);
+}
+
+/** Conversão PPC/câmbio que a API usa nas camadas dos EUA. */
+export function conversaoEua(moeda: MoedaFiltro): "ppc" | "cambio" {
+  return moeda === "usd-cambio" ? "cambio" : "ppc";
+}
+
+/** O ano escolhido, se a aba tem dados nele; senão `null` (= o mais recente). */
+export function anoValido(ano: number | null, disponiveis: readonly number[]): number | null {
+  return ano !== null && disponiveis.includes(ano) ? ano : null;
+}

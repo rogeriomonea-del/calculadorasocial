@@ -1,0 +1,126 @@
+/**
+ * As 10 abas do produto: caminho, título, camadas da API que cada uma mostra e os filtros que usa (a
+ * barra de filtros mostra só esses). "/" é o Resumo.
+ */
+
+import type { NomeFiltro } from "@/lib/state/filtros";
+
+export const CAMADAS = [
+  "br_populacao_pc",
+  "br_populacao_pessoal",
+  "br_condicional",
+  "br_irpf",
+  "br_patrimonio_fiscal",
+  "eua_renda",
+  "eua_patrimonio",
+  "mundo_bem_estar",
+  "benchmarks",
+] as const;
+export type IdCamada = (typeof CAMADAS)[number];
+
+/** Filtros que aparecem na barra (uf e ufs vêm junto do recorte). */
+export type FiltroDaBarra = Exclude<NomeFiltro, "uf" | "ufs">;
+
+export interface Aba {
+  slug: string;
+  caminho: string;
+  titulo: string;
+  /** O que a aba vai mostrar, numa linha (usado no estado "em construção"). */
+  resumo: string;
+  camadas: readonly IdCamada[];
+  filtros: readonly FiltroDaBarra[];
+}
+
+export const ABAS: readonly Aba[] = [
+  {
+    slug: "resumo",
+    caminho: "/",
+    titulo: "Resumo",
+    resumo: "A sua posição principal e um cartão por camada, com o universo e o ano de cada uma.",
+    camadas: CAMADAS,
+    filtros: ["modo"],
+  },
+  {
+    slug: "brasil",
+    caminho: "/brasil",
+    titulo: "Brasil",
+    resumo: "Renda per capita e pessoal na população, curva de distribuição, Lorenz e série de 2012 a 2025.",
+    camadas: ["br_populacao_pc", "br_populacao_pessoal"],
+    filtros: ["ano", "recorte", "unidade", "escala", "modo"],
+  },
+  {
+    slug: "por-uf",
+    caminho: "/por-uf",
+    titulo: "Por UF",
+    resumo: "Mapa e ranking das UFs, e até 3 UFs lado a lado.",
+    camadas: ["br_populacao_pc", "br_populacao_pessoal"],
+    filtros: ["ano", "recorte", "unidade", "modo"],
+  },
+  {
+    slug: "declarantes-ir",
+    caminho: "/declarantes-ir",
+    titulo: "Declarantes de IR",
+    resumo: "Posição entre declarantes de IRPF por conceito de renda, no Brasil e na UF, com zoom no topo.",
+    camadas: ["br_irpf"],
+    filtros: ["ano", "recorte", "conceito", "escala", "modo"],
+  },
+  {
+    slug: "patrimonio",
+    caminho: "/patrimonio",
+    titulo: "Patrimônio",
+    resumo: "Bens declarados ao IRPF (2021), patrimônio líquido e dívidas, e a comparação com os EUA por idade.",
+    camadas: ["br_patrimonio_fiscal", "eua_patrimonio", "benchmarks"],
+    filtros: ["ano", "faixa", "escala", "modo"],
+  },
+  {
+    slug: "idade-e-perfil",
+    caminho: "/idade-e-perfil",
+    titulo: "Idade e perfil",
+    resumo: "Posição entre pessoas da mesma idade, sexo e UF, e valores de referência por idade.",
+    camadas: ["br_condicional", "benchmarks"],
+    filtros: ["unidade", "faixa", "sexo", "modo"],
+  },
+  {
+    slug: "eua",
+    caminho: "/eua",
+    titulo: "EUA",
+    resumo: "Renda domiciliar e patrimônio entre famílias americanas, em dólares por PPC ou câmbio.",
+    camadas: ["eua_renda", "eua_patrimonio"],
+    filtros: ["ano", "moeda", "escala", "modo"],
+  },
+  {
+    slug: "mundo",
+    caminho: "/mundo",
+    titulo: "Mundo",
+    resumo: "Percentil global de bem-estar, mapa-múndi e a curva mundial com o seu marcador.",
+    camadas: ["mundo_bem_estar"],
+    filtros: ["ano", "escala", "modo"],
+  },
+  {
+    slug: "comparar",
+    caminho: "/comparar",
+    titulo: "Comparar",
+    resumo: "Até 3 cenários lado a lado, com a diferença de percentil em cada camada.",
+    camadas: CAMADAS,
+    filtros: ["modo"],
+  },
+  {
+    slug: "metodologia",
+    caminho: "/metodologia",
+    titulo: "Metodologia e fontes",
+    resumo: "As fontes de cada número, a versão do release, as regras de cálculo e as correções conhecidas.",
+    camadas: [],
+    filtros: [],
+  },
+];
+
+export function abaDoCaminho(caminho: string): Aba {
+  const limpo = caminho.replace(/\/+$/, "") || "/";
+  return ABAS.find((a) => a.caminho === limpo) ?? ABAS[0]!;
+}
+
+export function abaPorSlug(slug: string): Aba {
+  const aba = ABAS.find((a) => a.slug === slug);
+  if (!aba) throw new Error(`aba desconhecida: ${slug}`);
+  return aba;
+}
