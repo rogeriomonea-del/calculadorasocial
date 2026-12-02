@@ -5,13 +5,14 @@ mapa, o mesmo que /posicao devolveria com aquela UF. No mundo não há distribui
 bin de mundo_paises: o perfil cai numa faixa entre elas, nunca num percentil exato.
 """
 
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 
 from app.engine.camadas._comum import Indisponivel
 from app.engine.camadas.mundo_bem_estar import _ano_mundo
 from app.engine.percentil import _p
-from app.engine.registro import camadas
+from app.engine.registro import ERRO_INTERNO, camadas
 from app.engine.tipos import Camada, Filtros, Perfil, Resultado
 from app.engine.tipos import Fonte as FonteMotor
 from app.erros import ErroAPI, entrada_incompativel
@@ -41,6 +42,7 @@ MAPAS_UF = {
 MUNDO_BEM_ESTAR = "mundo_bem_estar"
 CAMADAS_COM_MAPA = frozenset({*MAPAS_UF, MUNDO_BEM_ESTAR})
 
+_log = logging.getLogger("app.engine")
 _ITEM_UF = 1  # nas camadas brasileiras, resultados = (Brasil, UF)
 _UNIVERSO_PAISES = "entre residentes de cada país"
 _AVISO_BIN = "o valor de cada país é a média do bin nacional de 0,1% que cruza o percentil, não o limiar"
@@ -213,10 +215,16 @@ def mapa_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: Filt
     itens = []
     avisos: dict[str, None] = {}
     for codigo, sigla, nome in release.ufs():
-        rc = camada.calcular(perfil.model_copy(update={"uf": sigla}), filtros, release)
-        avisos |= dict.fromkeys(rc.avisos)
-        item = ItemResultado.model_validate(rc.resultados[_ITEM_UF]).model_dump()
         local = {"rotulo": nome, "codigo": codigo, "sigla": sigla, "nome": nome}
+        try:
+            rc = camada.calcular(perfil.model_copy(update={"uf": sigla}), filtros, release)
+            item = ItemResultado.model_validate(rc.resultados[_ITEM_UF]).model_dump()
+        except Exception as e:
+            # cada UF isolada: a falha de uma não derruba o mapa; no log, só a camada, a UF e o tipo
+            _log.error("camada %s falhou na UF %s com %s", camada.id, sigla, type(e).__name__)
+            itens.append(ItemMapaUsuario.model_validate(_item_com_erro() | local))
+            continue
+        avisos |= dict.fromkeys(rc.avisos)
         itens.append(ItemMapaUsuario.model_validate(item | local))
     return MapaUsuario(
         camada=camada.id,
@@ -228,6 +236,19 @@ def mapa_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: Filt
         itens=itens,
         avisos=list(avisos),
     )
+
+
+def _item_com_erro() -> dict[str, object]:
+    """Campos de ItemResultado para um recorte cujo cálculo levantou exceção."""
+    return {
+        "valor_usado": None,
+        "resultado": ResultadoSaida.model_validate(Resultado(disponivel=False, motivo=ERRO_INTERNO)),
+        "fonte": None,
+        "ano": None,
+        "moeda": None,
+        "base_preco": None,
+        "conversoes": [],
+    }
 
 
 def _faixa(valor: float, pais: Pais) -> Resultado:
@@ -257,11 +278,17 @@ def _paises_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: F
     itens = []
     conversoes: tuple[str, ...] = ()
     for pais in paises:
+        local = {"rotulo": pais.nome, "codigo": pais.codigo, "sigla": None, "nome": pais.nome}
         if base is None or base.valor_usado is None:  # a conversão falhou (ex. IPCA da data de referência)
             resultado = Resultado(disponivel=False, motivo=rc.motivo or "sem dados")
             valor = None
         else:
-            resultado = _faixa(base.valor_usado, pais)
+            try:
+                resultado = _faixa(base.valor_usado, pais)
+            except Exception as e:
+                _log.error("camada %s falhou no país %s com %s", camada.id, pais.codigo, type(e).__name__)
+                itens.append(ItemMapaUsuario.model_validate(_item_com_erro() | local))
+                continue
             valor, conversoes = base.valor_usado, base.conversoes
         itens.append(
             ItemMapaUsuario(

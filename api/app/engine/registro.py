@@ -15,6 +15,7 @@ __all__ = ["Camada", "calcular_todas", "camadas", "registrar"]
 
 _REGISTRO: dict[str, Camada] = {}
 _log = logging.getLogger("app.engine")
+ERRO_INTERNO = "erro interno na camada"  # motivo de um cálculo que levantou exceção (também em services/)
 
 # nome legível de cada campo do Perfil, para "preencha <campo> para ver isto"
 _CAMPOS = {
@@ -67,7 +68,7 @@ def calcular_todas(perfil: Perfil, filtros: Filtros, dados: Dados) -> tuple[Resu
         except Exception as e:
             # a mensagem da exceção (e o traceback) pode conter valores do usuário: só o id e o tipo
             _log.error("camada %s falhou com %s", c.id, type(e).__name__)
-            resultados.append(_indisponivel(c, "erro interno na camada"))
+            resultados.append(_indisponivel(c, ERRO_INTERNO))
     return tuple(resultados)
 
 

@@ -5,18 +5,21 @@ ponto traz os mesmos itens de /posicao. Em br_populacao_pc a série usa a SIDRA 
 renda deflacionada pelo IPCA; ela é conferida com a SIDRA 7526, que o IBGE já publica a preços de 2025.
 """
 
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 
 from app.engine.conversoes import deflacionar
 from app.engine.percentil import _p, inverso
+from app.engine.registro import ERRO_INTERNO
 from app.engine.tipos import Camada, Distribuicao, Filtros, Perfil
 from app.erros import ErroAPI
 from app.schemas.comum import Fonte, ItemResultado
 from app.schemas.serie import Limiares, PontoLimiar, PontoSerieUsuario, SerieLimiar, SerieUsuario
 from app.services.release import ANO_BASE_7526, MUNDO, Release
 
+_log = logging.getLogger("app.engine")
 SIDRA_7438 = "IBGE_SIDRA_7438"
 LIMITE_7526 = 0.02  # diferença relativa acima da qual a série avisa
 
@@ -130,14 +133,26 @@ def serie_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: Fil
     cfg = SERIES[camada.id]
     pontos = []
     for ano in release.anos(cfg.dataset_id, recorte_geo=cfg.recorte_geo):
-        rc = camada.calcular(perfil, filtros.model_copy(update={"ano": ano}), release)
+        projecao = release.projecao(cfg.dataset_id, ano)
+        try:
+            rc = camada.calcular(perfil, filtros.model_copy(update={"ano": ano}), release)
+            itens = [ItemResultado.model_validate(i) for i in rc.resultados]
+        except Exception as e:
+            # cada ano isolado: a falha de um não derruba a série; no log, só a camada, o ano e o tipo
+            _log.error("camada %s falhou no ano %s com %s", camada.id, ano, type(e).__name__)
+            pontos.append(
+                PontoSerieUsuario(
+                    ano=ano, projecao=projecao, disponivel=False, motivo=ERRO_INTERNO, itens=[], avisos=[]
+                )
+            )
+            continue
         pontos.append(
             PontoSerieUsuario(
                 ano=ano,
-                projecao=release.projecao(cfg.dataset_id, ano),
+                projecao=projecao,
                 disponivel=rc.disponivel,
                 motivo=rc.motivo,
-                itens=[ItemResultado.model_validate(i) for i in rc.resultados],
+                itens=itens,
                 avisos=list(rc.avisos),
             )
         )

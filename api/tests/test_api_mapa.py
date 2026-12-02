@@ -1,6 +1,7 @@
 """GET e POST /api/v1/mapa/{camada}: limiar por UF ou país (público) e a posição do perfil em cada UF."""
 
 import math
+from dataclasses import replace
 from functools import cache
 from itertools import pairwise
 from pathlib import Path
@@ -10,6 +11,8 @@ import pyarrow.parquet as pq
 import pytest
 from fastapi.testclient import TestClient
 
+from app import validacao
+from app.services import mapas
 from app.services.release import Release
 
 URL = "/api/v1/mapa"
@@ -309,3 +312,55 @@ def test_post_mundo_sem_ipca_da_data_de_referencia_volta_itens_indisponiveis(cli
         assert item["valor_usado"] is None and item["conversoes"] == []
         assert item["resultado"]["disponivel"] is False
         assert item["resultado"]["motivo"] == "IPCA de 01/1900 indisponível"
+
+
+# ---------- isolamento: uma UF ou um país que falha não derruba o mapa ----------
+
+
+def _falhar_quando(monkeypatch: pytest.MonkeyPatch, camada: str, condicao: Any) -> None:
+    """Troca a camada registrada (como a rota a encontra) por uma que levanta quando condicao(...)."""
+    original = next(c for c in validacao.camadas() if c.id == camada)
+
+    def calcular(perfil: Any, filtros: Any, dados: Any) -> Any:
+        if condicao(perfil, filtros):
+            raise RuntimeError("renda 31415.9 vazou")
+        return original.calcular(perfil, filtros, dados)
+
+    trocada = replace(original, calcular=calcular)
+    monkeypatch.setattr(validacao, "camadas", lambda: (trocada,))
+
+
+def test_post_uf_que_falha_vira_item_indisponivel_dentro_do_200(
+    cliente: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _falhar_quando(monkeypatch, "br_populacao_pc", lambda perfil, _: perfil.uf == "BA")
+    corpo = {"perfil": {"renda_familiar_mensal": 31415.9, "pessoas_na_familia": 2}}
+    itens = {i["sigla"]: i for i in _post(cliente, "br_populacao_pc", corpo)["itens"]}
+    assert len(itens) == 27
+    ba = itens.pop("BA")
+    assert ba["resultado"]["disponivel"] is False
+    assert ba["resultado"]["motivo"] == "erro interno na camada"
+    assert ba["nome"] == "Bahia" and ba["valor_usado"] is None and ba["fonte"] is None
+    assert all(i["resultado"]["disponivel"] for i in itens.values())
+    assert "31415" not in caplog.text and "RuntimeError" in caplog.text
+
+
+def test_post_pais_que_falha_vira_item_indisponivel_dentro_do_200(
+    cliente: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    original = mapas._faixa
+
+    def faixa(valor: float, pais: Any) -> Any:
+        if pais.codigo == "BRA":
+            raise RuntimeError(f"valor {valor} vazou")
+        return original(valor, pais)
+
+    monkeypatch.setattr(mapas, "_faixa", faixa)
+    corpo = {"perfil": {"renda_familiar_mensal": 27182.8, "pessoas_na_familia": 1}}
+    itens = {i["codigo"]: i for i in _post(cliente, "mundo_bem_estar", corpo)["itens"]}
+    bra = itens.pop("BRA")
+    assert bra["resultado"]["disponivel"] is False
+    assert bra["resultado"]["motivo"] == "erro interno na camada"
+    assert bra["valor_usado"] is None
+    assert all(i["resultado"]["disponivel"] for i in itens.values())
+    assert "27182" not in caplog.text and "RuntimeError" in caplog.text

@@ -1,6 +1,7 @@
 """GET e POST /api/v1/serie/{camada}: limiar ano a ano (público) e o perfil em cada ano, com a 7526."""
 
 import math
+from dataclasses import replace
 from functools import cache
 from itertools import pairwise
 from pathlib import Path
@@ -10,6 +11,7 @@ import pyarrow.parquet as pq
 import pytest
 from fastapi.testclient import TestClient
 
+from app import validacao
 from app.services.release import Release
 
 URL = "/api/v1/serie"
@@ -295,3 +297,23 @@ def test_post_rejeita_ano_e_entrada_faltando_sem_ecoar_valores(cliente: TestClie
     corpo = _post(cliente, "br_populacao_pc", {"perfil": {"renda_familiar_mensal": 76543.21}}, 422)
     assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"perfil.pessoas_na_familia"}
     assert "76543" not in str(corpo)
+
+
+def test_post_ano_que_falha_vira_ponto_indisponivel_dentro_do_200(
+    cliente: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    original = next(c for c in validacao.camadas() if c.id == "br_populacao_pc")
+
+    def calcular(perfil: Any, filtros: Any, dados: Any) -> Any:
+        if filtros.ano == 2020:
+            raise RuntimeError("renda 31415.9 vazou")
+        return original.calcular(perfil, filtros, dados)
+
+    monkeypatch.setattr(validacao, "camadas", lambda: (replace(original, calcular=calcular),))
+    corpo = {"perfil": {"renda_familiar_mensal": 31415.9, "pessoas_na_familia": 2}}
+    pontos = {p["ano"]: p for p in _post(cliente, "br_populacao_pc", corpo)["pontos"]}
+    falho = pontos.pop(2020)
+    assert falho["disponivel"] is False and falho["motivo"] == "erro interno na camada"
+    assert falho["itens"] == [] and falho["projecao"] is False
+    assert pontos and all(p["disponivel"] for p in pontos.values())
+    assert "31415" not in caplog.text and "RuntimeError" in caplog.text
