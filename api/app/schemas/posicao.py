@@ -30,6 +30,7 @@ class Perfil(motor.Perfil):
         pattern=PADRAO_UF,
         description="sigla da UF, em qualquer caixa; normalizada para maiúsculas",
     )
+    escolaridade: str | None = Field(default=None, max_length=40)
     bens: float | None = Field(default=None, ge=0, le=1e13, description="bens e direitos brutos")
     dividas: float | None = Field(default=None, ge=0, le=1e13)
 

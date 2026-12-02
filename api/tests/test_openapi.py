@@ -69,6 +69,8 @@ def test_toda_resposta_de_erro_declarada_com_o_schema_unico(
         esperados.add("429")  # /saude fica fora do rate limit
     if op.get("parameters") or "requestBody" in op:
         esperados.add("422")
+    if "requestBody" in op:
+        esperados.add("413")  # corpo acima de 16 KiB
     if "{camada}" in rota:
         esperados.add("404")
     assert esperados <= set(respostas), f"{metodo} {rota}: faltam {esperados - set(respostas)}"

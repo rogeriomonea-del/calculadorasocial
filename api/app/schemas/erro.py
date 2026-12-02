@@ -41,3 +41,8 @@ _429: Respostas = {
 RESPOSTAS_SEM_ENTRADA: Respostas = {**_429, **RESPOSTAS_BASE}
 # rotas com parâmetros ou corpo
 RESPOSTAS_ERRO: Respostas = {422: {"model": Erro, "description": "entrada inválida"}, **RESPOSTAS_SEM_ENTRADA}
+# rotas com corpo (POST)
+RESPOSTAS_CORPO: Respostas = {
+    413: {"model": Erro, "description": "corpo da requisição acima de 16 KiB"},
+    **RESPOSTAS_ERRO,
+}

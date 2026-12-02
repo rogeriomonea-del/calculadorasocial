@@ -54,6 +54,7 @@ Valores do perfil só trafegam no corpo de POST: nunca na query, no log ou em me
   - `422 entrada_incompativel`: o pedido é válido no schema, mas não na camada pedida (ex.: `uf` em
     `eua_renda`, ou falta uma entrada que a camada exige). `camada` vem preenchida.
   - `404`: camada inexistente ou sem dados.
+  - `413 corpo_grande`: corpo acima de 16 KiB (pelo `Content-Length` e pelo que é lido, em chunked).
   - `429`: limite de requisições.
   - `500 erro_interno`: exceção não tratada. Ela é contida dentro do log e do CORS (a resposta leva
     `X-Request-ID` e os cabeçalhos de CORS) e não chega ao servidor; o log registra só o tipo da exceção e

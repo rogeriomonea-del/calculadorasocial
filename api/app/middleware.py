@@ -216,6 +216,69 @@ class CapturaDeErros:
             await resposta(scope, receive, send)
 
 
+LIMITE_CORPO = 16 * 1024  # bytes; o maior pedido legítimo (perfil completo e filtros) tem menos de 1 KiB
+
+
+def _erro_corpo_grande() -> JSONResponse:
+    return JSONResponse(
+        {
+            "codigo": "corpo_grande",
+            "mensagem": "corpo da requisição acima de 16 KiB",
+            "detalhe": None,
+            "camada": None,
+        },
+        status_code=413,
+        headers={"Cache-Control": SEM_CACHE},
+    )
+
+
+class LimiteDeCorpo:
+    """Corpo acima do limite → 413 no formato único, antes de a rota ler qualquer coisa (ASGI puro).
+
+    Recusa pelo Content-Length declarado e, como ele pode faltar (chunked) ou mentir, também pelo que é
+    lido: o corpo é lido aqui por inteiro (no máximo o limite) e entregue à app de uma vez.
+    """
+
+    def __init__(self, app: ASGIApp, *, limite: int = LIMITE_CORPO) -> None:
+        self.app = app
+        self.limite = limite
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        for nome, valor in scope["headers"]:
+            if nome == b"content-length" and valor.isdigit() and int(valor) > self.limite:
+                await _erro_corpo_grande()(scope, receive, send)
+                return
+        partes: list[bytes] = []
+        lidos = 0
+        pendente: Message | None
+        while True:
+            mensagem = await receive()
+            if mensagem["type"] != "http.request":  # o cliente desconectou: a app vê o mesmo
+                pendente = mensagem
+                break
+            pedaco: bytes = mensagem.get("body", b"")
+            lidos += len(pedaco)
+            if lidos > self.limite:
+                await _erro_corpo_grande()(scope, receive, send)
+                return
+            partes.append(pedaco)
+            if not mensagem.get("more_body", False):
+                pendente = {"type": "http.request", "body": b"".join(partes), "more_body": False}
+                break
+
+        async def reler() -> Message:
+            nonlocal pendente
+            if pendente is not None:
+                mensagem, pendente = pendente, None
+                return mensagem
+            return await receive()
+
+        await self.app(scope, reler, send)
+
+
 class LogDeAcesso:
     """Uma linha JSON por requisição: método, rota-modelo, status, duração e id (também em X-Request-ID).
 

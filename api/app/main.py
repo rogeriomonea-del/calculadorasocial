@@ -13,7 +13,7 @@ from fastapi.routing import APIRoute
 
 from app.config import Config
 from app.erros import instalar_handlers, mapa_de_metodos
-from app.middleware import CacheHTTP, CapturaDeErros, LimiteDeRequisicoes, LogDeAcesso
+from app.middleware import CacheHTTP, CapturaDeErros, LimiteDeCorpo, LimiteDeRequisicoes, LogDeAcesso
 from app.routers import concentracao, distribuicoes, mapa, metadados, posicao, saude, serie
 from app.services.release import ErroRelease, Release
 from app.validacao import ano_corrente
@@ -62,9 +62,11 @@ def create_app(release: Release | None = None, config: Config | None = None) -> 
     app.state.release = release
     app.state.carregado_em = datetime.now(UTC) if release is not None else None
     instalar_handlers(app)
-    # o último adicionado é o mais externo: log ⟶ CORS ⟶ rate limit ⟶ cache ⟶ captura de erros ⟶ rotas
+    # o último adicionado é o mais externo:
+    # log ⟶ CORS ⟶ rate limit ⟶ limite do corpo ⟶ cache ⟶ captura de erros ⟶ rotas
     app.add_middleware(CapturaDeErros, logger=_log, prefixo=PREFIXO)
     app.add_middleware(CacheHTTP, prefixo=PREFIXO, versao_api=app.version, sem_cache=(SAUDE,))
+    app.add_middleware(LimiteDeCorpo)
     app.add_middleware(
         LimiteDeRequisicoes, por_minuto=config.rate_limit, trust_proxy=config.trust_proxy, isentos=(SAUDE,)
     )

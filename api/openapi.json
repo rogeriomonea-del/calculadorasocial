@@ -260,6 +260,16 @@
               }
             }
           },
+          "413": {
+            "description": "corpo da requisição acima de 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
           "422": {
             "description": "entrada inválida",
             "content": {
@@ -901,6 +911,16 @@
               }
             }
           },
+          "413": {
+            "description": "corpo da requisição acima de 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
           "422": {
             "description": "entrada inválida",
             "content": {
@@ -1121,6 +1141,16 @@
           },
           "404": {
             "description": "camada inexistente ou sem série histórica",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "corpo da requisição acima de 16 KiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2429,7 +2459,8 @@
           "escolaridade": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 40
               },
               {
                 "type": "null"

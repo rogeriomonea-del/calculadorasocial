@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from app.dependencias import ReleaseCarregado, registrar_etag, sem_repetidos
 from app.erros import rejeitar
-from app.schemas.erro import RESPOSTAS_ERRO, Erro
+from app.schemas.erro import RESPOSTAS_CORPO, RESPOSTAS_ERRO, Erro
 from app.schemas.mapa import Mapa, MapaUsuario, ParametrosMapa, PedidoMapa
 from app.services import mapas
 from app.validacao import erro_de_ano, erro_de_uf, erros_de_entradas, exigir_camada, percentil_da_metrica
@@ -44,7 +44,7 @@ def mapa(
     return mapas.mapa(release, camada, metrica, params.ano)
 
 
-@router.post("/mapa/{camada}", response_model=MapaUsuario, responses={**_404, **RESPOSTAS_ERRO})
+@router.post("/mapa/{camada}", response_model=MapaUsuario, responses={**_404, **RESPOSTAS_CORPO})
 def mapa_usuario(camada: str, pedido: PedidoMapa, release: ReleaseCarregado) -> MapaUsuario:
     """Posição do perfil em cada UF (ou a faixa entre médias de bin em cada país, no mundo)."""
     registrada = exigir_camada(camada)

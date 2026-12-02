@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from app.dependencias import ReleaseCarregado
 from app.engine.registro import calcular_todas
 from app.erros import entrada_invalida
-from app.schemas.erro import RESPOSTAS_ERRO
+from app.schemas.erro import RESPOSTAS_CORPO
 from app.schemas.posicao import PedidoPosicao, RespostaPosicao
 from app.services.release import Release
 from app.validacao import erro_de_ano, erro_de_uf
@@ -25,7 +25,7 @@ def _validar_contra_o_release(pedido: PedidoPosicao, release: Release) -> None:
         raise entrada_invalida(erros)
 
 
-@router.post("/posicao", response_model=RespostaPosicao, responses=RESPOSTAS_ERRO)
+@router.post("/posicao", response_model=RespostaPosicao, responses=RESPOSTAS_CORPO)
 def posicao(pedido: PedidoPosicao, release: ReleaseCarregado) -> RespostaPosicao:
     """Posição do perfil em todas as camadas registradas; camada sem dados volta disponivel=false."""
     _validar_contra_o_release(pedido, release)

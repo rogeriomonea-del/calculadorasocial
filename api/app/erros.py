@@ -87,6 +87,7 @@ _MENSAGENS: dict[str, str] = {
     "list_type": "deve ser uma lista",
     "too_short": "itens a menos",
     "too_long": "itens a mais",
+    "string_too_long": "deve ter no máximo {max_length} caracteres",
 }
 
 
@@ -103,7 +104,7 @@ def _mensagem(erro: dict[str, Any]) -> str:
     if modelo is None:
         return "valor inválido"
     return modelo.format(
-        **{k: _numero(v) for k, v in ctx.items() if k in ("ge", "le", "gt", "lt", "expected")}
+        **{k: _numero(v) for k, v in ctx.items() if k in ("ge", "le", "gt", "lt", "expected", "max_length")}
     )
 
 

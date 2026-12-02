@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from app.dependencias import ReleaseCarregado, registrar_etag, sem_repetidos
 from app.erros import rejeitar
-from app.schemas.erro import RESPOSTAS_ERRO, Erro
+from app.schemas.erro import RESPOSTAS_CORPO, RESPOSTAS_ERRO, Erro
 from app.schemas.serie import Limiares, ParametrosSerie, PedidoSerie, SerieUsuario
 from app.services import series
 from app.validacao import erro_de_uf, erros_de_entradas, exigir_camada, percentil_da_metrica
@@ -44,7 +44,7 @@ def serie(
     return series.limiares(release, camada, p, params.uf)
 
 
-@router.post("/serie/{camada}", response_model=SerieUsuario, responses={**_404, **RESPOSTAS_ERRO})
+@router.post("/serie/{camada}", response_model=SerieUsuario, responses={**_404, **RESPOSTAS_CORPO})
 def serie_usuario(camada: str, pedido: PedidoSerie, release: ReleaseCarregado) -> SerieUsuario:
     """Posição do perfil em cada ano da camada, com o valor deflacionado usado em cada um."""
     registrada = exigir_camada(camada)

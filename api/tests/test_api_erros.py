@@ -1,5 +1,6 @@
 """Erros em formato único {codigo, mensagem, detalhe, camada}, sem ecoar valores enviados."""
 
+import asyncio
 import json
 import logging
 from typing import Any
@@ -14,6 +15,7 @@ from app.services.release import Release
 
 FORMATO = {"codigo", "mensagem", "detalhe", "camada"}
 URL = "/api/v1/posicao"
+JSON = {"content-type": "application/json"}
 
 
 def _erro(r: Any, status: int, codigo: str) -> dict[str, Any]:
@@ -142,3 +144,81 @@ def test_500_sai_da_app_com_cors_e_id_sem_relancar_nem_logar_o_valor(
     (registro,) = [x for x in caplog.records if x.name == "app.api"]
     assert registro.getMessage() == "erro interno em POST /api/v1/posicao: RuntimeError"
     assert registro.exc_info is None
+
+
+# ---------- limites: corpo de até 16 KiB, escolaridade de até 40 caracteres ----------
+
+LIMITE_CORPO = 16 * 1024
+
+
+def _corpo_com(tamanho: int) -> bytes:
+    """JSON válido de exatamente `tamanho` bytes (o preenchimento é espaço depois do objeto)."""
+    base = b'{"perfil": {"renda_pessoal_mensal": 1000}}'
+    return base + b" " * (tamanho - len(base))
+
+
+def test_corpo_no_limite_passa(cliente: TestClient) -> None:
+    assert cliente.post(URL, content=_corpo_com(LIMITE_CORPO), headers=JSON).status_code == 200
+
+
+def test_corpo_acima_de_16_kib_da_413_no_formato_unico(release: Release) -> None:
+    origem = "https://a.exemplo"
+    with TestClient(create_app(release, Config(rate_limit=0, cors_origins=(origem,)))) as c:
+        r = c.post(URL, content=_corpo_com(LIMITE_CORPO + 1), headers={**JSON, "Origin": origem})
+    erro = _erro(r, 413, "corpo_grande")
+    assert erro["detalhe"] is None and erro["camada"] is None
+    assert r.headers["access-control-allow-origin"] == origem
+    assert len(r.headers["x-request-id"]) == 32
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_corpo_grande_sem_content_length_tambem_da_413(cliente: TestClient) -> None:
+    """Corpo em pedaços (chunked, sem Content-Length): o limite vale para o que é lido."""
+    corpo = _corpo_com(LIMITE_CORPO * 4)
+    pedacos = (corpo[i : i + 1000] for i in range(0, len(corpo), 1000))
+    r = cliente.post(URL, content=pedacos, headers=JSON)
+    assert "content-length" not in r.request.headers
+    _erro(r, 413, "corpo_grande")
+
+
+def _status_asgi(app: Any, cabecalhos: list[tuple[bytes, bytes]], pedacos: list[bytes]) -> int:
+    """Chama a app ASGI direto, com os cabeçalhos e o corpo em pedaços exatamente como dados."""
+    mensagens: list[dict[str, Any]] = [
+        {"type": "http.request", "body": p, "more_body": True} for p in pedacos
+    ]
+    mensagens.append({"type": "http.request", "body": b"", "more_body": False})
+    enviadas: list[dict[str, Any]] = []
+
+    async def receber() -> dict[str, Any]:
+        return mensagens.pop(0) if mensagens else {"type": "http.disconnect"}
+
+    async def enviar(m: dict[str, Any]) -> None:
+        enviadas.append(m)
+
+    scope = {
+        "type": "http", "method": "POST", "path": URL, "raw_path": URL.encode(), "query_string": b"",
+        "headers": cabecalhos, "http_version": "1.1", "scheme": "http", "server": ("teste", 80),
+        "client": ("10.0.0.1", 1), "root_path": "",
+    }  # fmt: skip
+    asyncio.run(app(scope, receber, enviar))
+    status: int = next(m for m in enviadas if m["type"] == "http.response.start")["status"]
+    return status
+
+
+def test_content_length_que_mente_para_menos_nao_engana_o_limite(release: Release) -> None:
+    corpo = _corpo_com(LIMITE_CORPO * 2)
+    pedacos = [corpo[i : i + 4096] for i in range(0, len(corpo), 4096)]
+    app = create_app(release, Config(rate_limit=0))
+    mentira = [(b"content-type", b"application/json"), (b"content-length", b"40")]
+    assert _status_asgi(app, mentira, pedacos) == 413
+    pequeno = _corpo_com(100)
+    assert _status_asgi(app, [(b"content-type", b"application/json")], [pequeno[:50], pequeno[50:]]) == 200
+
+
+def test_escolaridade_tem_no_maximo_40_caracteres(cliente: TestClient) -> None:
+    assert cliente.post(URL, json={"perfil": {"escolaridade": "x" * 40}}).status_code == 200
+    erro = _erro(cliente.post(URL, json={"perfil": {"escolaridade": "Q" * 41}}), 422, "entrada_invalida")
+    assert erro["detalhe"]["erros"] == [
+        {"campo": "perfil.escolaridade", "mensagem": "deve ter no máximo 40 caracteres"}
+    ]
+    assert "QQQ" not in json.dumps(erro)
