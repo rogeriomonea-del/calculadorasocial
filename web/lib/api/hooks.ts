@@ -23,6 +23,7 @@ export type FiltrosPosicao = Partial<S["Filtros"]>;
 export type FiltrosSerie = Omit<Partial<S["FiltrosSerie"]>, "ano">;
 export type ParamsDistribuicao = Query<"distribuicoes_api_v1_distribuicoes__camada__get">;
 export type ParamsConcentracao = Query<"concentracao_api_v1_concentracao__camada__get">;
+export type ParamsReferencias = Query<"referencias_api_v1_referencias__camada__get">;
 export type ParamsMapa = Query<"mapa_api_v1_mapa__camada__get">;
 export type ParamsSerie = Query<"serie_api_v1_serie__camada__get">;
 
@@ -126,6 +127,21 @@ export function useConcentracao(
     queryKey: ["concentracao", camada, params],
     queryFn: ({ signal }) =>
       chamar(api.GET("/api/v1/concentracao/{camada}", { params: { path: { camada }, query: params }, signal })),
+    enabled: opcoes.enabled ?? true,
+    ...SEM_RETRY,
+  });
+}
+
+/** Médias e medianas publicadas de todas as faixas etárias (nunca percentis), numa chamada GET. */
+export function useReferencias(
+  camada: IdCamada,
+  params: ParamsReferencias = {},
+  opcoes: { enabled?: boolean } = {},
+): UseQueryResult<S["Referencias"], ErroApi> {
+  return useQuery({
+    queryKey: ["referencias", camada, params],
+    queryFn: ({ signal }) =>
+      chamar(api.GET("/api/v1/referencias/{camada}", { params: { path: { camada }, query: params }, signal })),
     enabled: opcoes.enabled ?? true,
     ...SEM_RETRY,
   });

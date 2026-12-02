@@ -10,7 +10,7 @@ import { RankingBars } from "@/components/charts/ranking-bars";
 import { EmptyState, InlineNotice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
-import { useDistribuicao, useDistribuicoes, usePosicao } from "@/lib/api/hooks";
+import { useDistribuicao, usePosicao, useReferencias } from "@/lib/api/hooks";
 import { pontosCdf, type ItemRanking } from "@/lib/charts/dados";
 import { formatarInteiroCompacto } from "@/lib/format";
 import { formatarValor, frasePosicao, resumoPatrimonio, rotuloPosicao, type CamadaComResultados, type Frase } from "@/lib/resumos";
@@ -35,16 +35,15 @@ function Cabecalho() {
   );
 }
 
-const PARAMS_FAIXAS = FAIXAS_SCF.map((f) => ({ faixa_etaria: f }));
-
-/** P50 do patrimônio líquido de cada faixa etária do SCF (uma consulta por faixa, todas GET com cache). */
+/** Mediana publicada do patrimônio líquido em cada faixa etária do SCF: uma chamada a /referencias. */
 function useMedianasScf() {
-  const consultas = useDistribuicoes("eua_patrimonio", PARAMS_FAIXAS);
-  return FAIXAS_SCF.map((faixa, n) => {
-    const q = consultas[n]!;
-    const serie = q.data?.series.find((s) => s.rotulo.endsWith(`faixa etária ${faixa}`));
-    return { faixa, serie, p50: serie?.pontos.find((p) => p.percentil === 50)?.valor ?? null, q };
+  const q = useReferencias("eua_patrimonio");
+  const serie = q.data?.series.find((s) => s.estatistica === "mediana" && s.variavel === "net_worth");
+  const faixas = (FAIXAS_SCF as readonly string[]).map((faixa) => {
+    const ponto = serie?.pontos.find((p) => p.faixa_idade === faixa);
+    return { faixa: faixa as FaixaScf, valor: ponto?.valor ?? null, fonte: ponto?.fonte };
   });
+  return { q, serie, faixas };
 }
 
 export function AbaPatrimonio() {
@@ -82,21 +81,22 @@ export function AbaPatrimonio() {
   const faixaEscolhida = faixaFiltro ?? faixaPerfil;
   const itemEuaTodas = eua?.resultados[0];
   const liquidoUsd = itemEuaTodas?.resultado.disponivel ? itemEuaTodas.valor_usado : null;
-  const itensIdade: ItemRanking[] | undefined = medianas.every((m) => m.q.data || m.q.error)
+  const itensIdade: ItemRanking[] | undefined = medianas.serie
     ? [
-        ...medianas.map((m) => ({
+        ...medianas.faixas.map((m) => ({
           codigo: m.faixa,
           rotulo: `${m.faixa}${m.faixa === faixaEscolhida ? " ◂" : ""}`,
-          nome: `P50, famílias com chefe de ${rotuloFaixa(m.faixa)}${m.faixa === faixaEscolhida ? " (faixa escolhida)" : ""}`,
-          valor: m.p50,
+          nome: `Mediana, famílias com chefe de ${rotuloFaixa(m.faixa)}${m.faixa === faixaEscolhida ? " (faixa escolhida)" : ""}`,
+          valor: m.valor,
           destaque: false,
         })),
         ...(liquidoUsd !== null ? [{ codigo: "voce", rotulo: "Você", nome: "Você (bens menos dívidas, em US$ PPC)", valor: liquidoUsd, destaque: true }] : []),
       ]
     : undefined;
-  const erroMedianas = medianas.find((m) => m.q.error)?.q.error ?? null;
-  const fonteScf = medianas.find((m) => m.serie)?.serie?.fonte;
-  const medianaEscolhida = medianas.find((m) => m.faixa === faixaEscolhida);
+  const erroMedianas = medianas.q.error;
+  const semMedianas = medianas.q.data && !medianas.serie ? (medianas.q.data.motivo ?? "a API não devolveu as medianas por idade") : null;
+  const fonteScf = medianas.faixas.find((m) => m.fonte)?.fonte;
+  const medianaEscolhida = medianas.faixas.find((m) => m.faixa === faixaEscolhida);
 
   const semPerfil = hidratado && Object.keys(corpoPerfil).length === 0;
   const carregando = comAno.isPending && comAno.fetchStatus !== "idle";
@@ -105,10 +105,10 @@ export function AbaPatrimonio() {
   if (fiscal) for (const i of fiscal.resultados) frases.push(frasePosicao(fiscal, i, filtros.modo));
   frases.push(...resumoPatrimonio(perfil.bens, perfil.dividas));
   if (eua) for (const i of eua.resultados.filter((r) => r.resultado.percentil !== null)) frases.push(frasePosicao(eua, i, filtros.modo));
-  if (medianaEscolhida?.p50 != null && medianaEscolhida.serie) {
+  if (medianaEscolhida?.valor != null && medianas.serie) {
     frases.push({
       tipo: "referencia",
-      texto: `O P50 do patrimônio líquido das famílias americanas com chefe de ${rotuloFaixa(medianaEscolhida.faixa)} é ${formatarValor(medianaEscolhida.p50, medianaEscolhida.serie.moeda)} (${medianaEscolhida.serie.ano}).`,
+      texto: `A mediana publicada do patrimônio líquido das famílias americanas com chefe de ${rotuloFaixa(medianaEscolhida.faixa)} é ${formatarValor(medianaEscolhida.valor, medianas.serie.moeda)} (${medianas.serie.ano}).`,
       avisos: [],
     });
   }
@@ -233,10 +233,12 @@ export function AbaPatrimonio() {
         </div>
         <RankingBars
           titulo="Patrimônio líquido mediano por idade nos EUA, e o seu"
-          subtitulo={medianas[0]?.serie ? `P50 de cada faixa etária (idade de quem chefia a família) · ${medianas[0].serie.ano} · US$` : undefined}
-          estado={erroMedianas && estadoDoErro(erroMedianas) === "erro" ? "erro" : itensIdade ? (itensIdade.length ? "pronto" : "vazio") : "carregando"}
-          textoVazio={{ titulo: "Sem medianas por idade", descricao: comoFrase(erroMedianas?.message ?? "a API não devolveu as faixas etárias") }}
-          onTentarDeNovo={() => medianas.forEach((m) => void m.q.refetch())}
+          subtitulo={medianas.serie ? `Mediana publicada de cada faixa etária (idade de quem chefia a família) · ${medianas.serie.ano} · US$` : undefined}
+          estado={
+            erroMedianas ? (estadoDoErro(erroMedianas) ?? "erro") : semMedianas ? "vazio" : itensIdade ? "pronto" : "carregando"
+          }
+          textoVazio={{ titulo: "Sem medianas por idade", descricao: comoFrase(erroMedianas?.message ?? semMedianas ?? "a API não devolveu as faixas etárias") }}
+          onTentarDeNovo={() => void medianas.q.refetch()}
           itens={itensIdade}
           moeda="USD"
           rotuloValor="US$"

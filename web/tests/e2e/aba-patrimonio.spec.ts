@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { comPerfil, filtrosDaUrl, PASTA, posicaoNaApi, rotuloP, semRolagemHorizontal, semViolacoesAxe, topoSemFoco, vigiarRequisicoes } from "./apoio";
+import { formatarInteiroCompacto } from "../../lib/format";
 
 const BENS = "Bens e direitos declarados";
 const EUA = "Patrimônio líquido entre famílias americanas";
@@ -20,6 +21,10 @@ test.describe("aba Patrimônio em 1440", () => {
 
   test("perfil de referência: bens 2021 com aviso, bens/dívidas/líquido, SCF por idade, conferidos na API", async ({ page }) => {
     const vigia = vigiarRequisicoes(page);
+    const porFaixa: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/distribuicoes/eua_patrimonio")) porFaixa.push(r.url());
+    });
     await comPerfil(page);
     await page.goto("/patrimonio");
     const main = page.getByRole("main");
@@ -46,7 +51,20 @@ test.describe("aba Patrimônio em 1440", () => {
     await page.keyboard.press("Escape");
     const idade = main.getByRole("figure", { name: IDADE });
     await idade.getByRole("button", { name: "Ver dados" }).click();
-    await expect(idade.getByRole("region", { name: /Dados/ })).toContainText("Você (bens menos dívidas, em US$ PPC) (destaque)");
+    const dados = idade.getByRole("region", { name: /Dados/ });
+    await expect(dados).toContainText("Você (bens menos dívidas, em US$ PPC) (destaque)");
+    // as seis medianas vêm de uma chamada só a /referencias (a mediana publicada), não de seis /distribuicoes
+    const r = await page.request.get("/api/v1/referencias/eua_patrimonio");
+    expect(r.ok()).toBe(true);
+    const ref = (await r.json()) as { series: { estatistica: string; pontos: { faixa_idade: string; valor: number }[] }[] };
+    const mediana = ref.series.find((s) => s.estatistica === "mediana")!;
+    for (const faixa of ["<35", "35-44", "75+"]) {
+      const valor = mediana.pontos.find((p) => p.faixa_idade === faixa)!.valor;
+      await expect(dados).toContainText(formatarInteiroCompacto(valor));
+    }
+    await expect(dados).toContainText("Mediana, famílias com chefe de 35 a 44 anos");
+    await expect(idade).toContainText("Mediana publicada de cada faixa etária");
+    expect(porFaixa.filter((u) => u.includes("faixa_etaria"))).toEqual([]);
     expect(vigia.vazamentos).toEqual([]);
   });
 
@@ -94,8 +112,9 @@ test.describe("aba Patrimônio em 1440", () => {
     await expect(main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Ver dados" })).toBeVisible();
   });
 
-  test("erro parcial: sem /distribuicoes, curva e idades oferecem tentar de novo e a posição aparece", async ({ page }) => {
+  test("erro parcial: sem /distribuicoes e /referencias, curva e idades oferecem tentar de novo e a posição aparece", async ({ page }) => {
     await page.route("**/api/v1/distribuicoes/**", (rota) => rota.abort("connectionrefused"));
+    await page.route("**/api/v1/referencias/**", (rota) => rota.abort("connectionrefused"));
     await comPerfil(page);
     await page.goto("/patrimonio");
     const main = page.getByRole("main");
@@ -103,6 +122,7 @@ test.describe("aba Patrimônio em 1440", () => {
     await expect(main.getByRole("figure", { name: IDADE }).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
     await expect(main.getByRole("article", { name: BENS }).getByText("P85,22", { exact: true }).first()).toBeVisible();
     await page.unroute("**/api/v1/distribuicoes/**");
+    await page.unroute("**/api/v1/referencias/**");
     await main.getByRole("figure", { name: IDADE }).getByRole("button", { name: "Tentar de novo" }).click();
     await expect(main.getByRole("figure", { name: IDADE }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
   });

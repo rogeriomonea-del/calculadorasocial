@@ -4,11 +4,13 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { comPerfil, filtrosDaUrl, PASTA, PERFIL_SESSAO, posicaoNaApi, rotuloP, semRolagemHorizontal, semViolacoesAxe, topoSemFoco, vigiarRequisicoes } from "./apoio";
+import { formatarInteiroCompacto } from "../../lib/format";
 
 const PC = "Renda domiciliar per capita";
 const PESSOAL = "Renda pessoal";
 const REFERENCIA = "Médias de renda por idade e sexo (referência)";
 const CICLO = "Sua posição ao longo do ciclo de vida";
+const REF_IDADE = "Rendimento total médio dos declarantes por faixa etária";
 const CURVA = "Distribuição da renda na sua célula (faixa etária, sexo e UF)";
 
 /** Percentil condicional do perfil de referência (com idade/sexo trocados) direto na API. */
@@ -128,6 +130,43 @@ test.describe("aba Idade e perfil em 1440", () => {
     await expect(pc).toContainText(`você estaria à frente de ${Math.floor(p.percentil)} deles`);
   });
 
+  test("médias de todas as faixas etárias numa chamada a /referencias, conferidas na API, com a faixa do perfil marcada", async ({ page }) => {
+    const pedidos: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/v1/referencias/")) pedidos.push(r.url());
+    });
+    await comPerfil(page);
+    await page.goto("/idade-e-perfil");
+    const figura = page.getByRole("main").getByRole("figure", { name: REF_IDADE });
+    await figura.getByRole("button", { name: "Ver dados" }).click({ timeout: 15_000 });
+    const dados = figura.getByRole("region", { name: /Dados/ });
+    const r = await page.request.get("/api/v1/referencias/benchmarks?sexo=masculino");
+    expect(r.ok()).toBe(true);
+    const ref = (await r.json()) as { series: { variavel: string; recorte_geo: string; pontos: { faixa_idade: string; valor: number }[] }[] };
+    const renda = ref.series.find((s) => s.variavel === "rendimento_total" && s.recorte_geo === "Brasil")!;
+    expect(renda.pontos.map((p) => p.faixa_idade)).toEqual(["0-18", "19-30", "31-40", "41-50", "51-60", "61-70", "71-80", "81+"]);
+    for (const p of renda.pontos) await expect(dados).toContainText(formatarInteiroCompacto(p.valor));
+    await expect(dados).toContainText("Média, declarantes de 31 a 40 anos, masculino (faixa do seu perfil)");
+    await expect(figura).toContainText("faixa do seu perfil: 31 a 40 anos");
+    await expect(figura).toContainText("não é percentil");
+    expect(pedidos.length).toBe(1);
+    expect(pedidos[0]).toContain("/api/v1/referencias/benchmarks?sexo=masculino");
+  });
+
+  test("erro parcial: sem /referencias, as médias por idade oferecem tentar de novo e a posição aparece", async ({ page }) => {
+    await page.route("**/api/v1/referencias/**", (rota) => rota.abort("connectionrefused"));
+    await comPerfil(page);
+    await page.goto("/idade-e-perfil");
+    const main = page.getByRole("main");
+    const figura = main.getByRole("figure", { name: REF_IDADE });
+    await expect(figura.getByRole("button", { name: "Tentar de novo" })).toBeVisible({ timeout: 15_000 });
+    const p = await condicional(page, "renda domiciliar per capita");
+    await expect(main.getByRole("article", { name: PC }).getByText(rotuloP(p.percentil), { exact: true }).first()).toBeVisible();
+    await page.unroute("**/api/v1/referencias/**");
+    await figura.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(figura.getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
+  });
+
   test("perfil incompleto: sem sexo e UF, a posição diz o que preencher", async ({ page }) => {
     await comPerfil(page, { renda_familiar_mensal: 10000, pessoas_na_familia: 3, idade: 35 });
     await page.goto("/idade-e-perfil");
@@ -168,6 +207,7 @@ for (const vp of [
       await expect(main.getByRole("figure", { name: CICLO }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("article", { name: REFERENCIA })).toBeVisible();
+      await expect(main.getByRole("figure", { name: REF_IDADE }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
       await page.evaluate(() => document.fonts.ready);
       await semRolagemHorizontal(page);
       await semViolacoesAxe(page, `/idade-e-perfil em ${vp.width}`);

@@ -7,12 +7,13 @@ import * as React from "react";
 import { ResultCard } from "@/components/cards/result-card";
 import { DistributionCurve, type MarcadorUsuario } from "@/components/charts/distribution-curve";
 import { PercentileCompare } from "@/components/charts/percentile-compare";
+import { RankingBars } from "@/components/charts/ranking-bars";
 import { EmptyState, InlineNotice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
-import { useDistribuicao, usePosicao, usePosicoes, type FiltrosPosicao } from "@/lib/api/hooks";
-import { pontosCdf, type LinhaComparacao } from "@/lib/charts/dados";
-import { formatarContagem, formatarInteiro } from "@/lib/format";
+import { useDistribuicao, usePosicao, usePosicoes, useReferencias, type FiltrosPosicao } from "@/lib/api/hooks";
+import { pontosCdf, type ItemRanking, type LinhaComparacao } from "@/lib/charts/dados";
+import { formatarContagem, formatarInteiro, formatarInteiroCompacto } from "@/lib/format";
 import { frasePosicao, partesRotuloCondicional, resumoCicloDeVida, type CamadaComResultados, type Frase, type Item } from "@/lib/resumos";
 import { FAIXAS_PNADC, idadeDaFaixaPnadc, OPCOES_URL, PARSERS_FILTROS, rotuloFaixa, type FaixaPnadc } from "@/lib/state/filtros";
 import { perfilParaApi, type PerfilApi } from "@/lib/state/perfil";
@@ -42,6 +43,11 @@ function Cabecalho() {
       </p>
     </header>
   );
+}
+
+/** A faixa dos Grandes Números que a API usou nas médias do perfil, lida do rótulo dela ("…, 31-40 anos, masculino"). */
+function faixaGnDoRotulo(rotulos: readonly string[], faixas: readonly string[]): string | null {
+  return faixas.find((f) => rotulos.some((r) => r.includes(`, ${f.endsWith("+") ? `${f.slice(0, -1)} anos ou mais` : `${f} anos`},`))) ?? null;
 }
 
 function itemDaMedida(camada: CamadaComResultados | undefined, prefixo: string): Item | undefined {
@@ -98,6 +104,37 @@ export function AbaIdadePerfil() {
   const referencias: CamadaComResultados | undefined = bench
     ? { ...bench, titulo: "Médias de renda por idade e sexo (referência)", resultados: bench.resultados.filter((r) => /rendimento/.test(r.rotulo)) }
     : undefined;
+
+  // Médias publicadas de todas as faixas etárias dos Grandes Números (uma chamada GET), do sexo do perfil;
+  // sem sexo no perfil, as duas séries. Referência, não posição: nenhuma barra é "Você".
+  const refsIdade = useReferencias("benchmarks", perfil.sexo ? { sexo: perfil.sexo } : {}, { enabled: ativo });
+  const seriesIdade = (refsIdade.data?.series ?? []).filter((s) => s.variavel === "rendimento_total" && s.recorte_geo === "Brasil");
+  const faixaGn = faixaGnDoRotulo(
+    (bench?.resultados ?? []).map((r) => r.rotulo),
+    seriesIdade[0]?.pontos.map((p) => p.faixa_idade) ?? [],
+  );
+  const itensRefIdade: ItemRanking[] | undefined = refsIdade.data
+    ? seriesIdade.flatMap((serieRef) =>
+        serieRef.pontos.map((p) => {
+          const marca = p.faixa_idade === faixaGn && serieRef.sexo === perfil.sexo ? " ◂" : "";
+          return {
+            codigo: `${serieRef.sexo}-${p.faixa_idade}`,
+            rotulo: `${p.faixa_idade}${seriesIdade.length > 1 ? ` · ${serieRef.sexo === "masculino" ? "homens" : "mulheres"}` : ""}${marca}`,
+            nome: `Média, declarantes de ${rotuloFaixa(p.faixa_idade)}, ${serieRef.sexo}${marca ? " (faixa do seu perfil)" : ""}`,
+            valor: p.valor,
+            destaque: false,
+          };
+        }),
+      )
+    : undefined;
+  const serieIdade = seriesIdade[0];
+  const estadoRefIdade = refsIdade.error
+    ? (estadoDoErro(refsIdade.error) ?? "erro")
+    : refsIdade.data
+      ? itensRefIdade?.length
+        ? "pronto"
+        : "vazio"
+      : "carregando";
 
   const medida = filtros.unidade === "domiciliar" ? null : MEDIDAS[filtros.unidade];
   const item = medida ? itemDaMedida(cond, medida.prefixo) : undefined;
@@ -221,6 +258,32 @@ export function AbaIdadePerfil() {
       </section>
 
       {frases.length ? <TextoResumo frases={frases} /> : carregando ? <Skeleton className="h-32 w-full max-w-prose" /> : null}
+
+      <RankingBars
+        titulo="Rendimento total médio dos declarantes por faixa etária"
+        subtitulo={serieIdade ? `${serieIdade.universo} · ${serieIdade.ano} · ${serieIdade.unidade}` : undefined}
+        estado={estadoRefIdade}
+        textoVazio={{
+          titulo: "Sem médias por faixa etária",
+          descricao: comoFrase(refsIdade.error?.message ?? refsIdade.data?.motivo ?? "a API não devolveu as médias de rendimento por idade"),
+        }}
+        onTentarDeNovo={() => void refsIdade.refetch()}
+        itens={itensRefIdade}
+        moeda="BRL"
+        rotuloValor={serieIdade?.unidade ?? "R$/ano"}
+        // sem o "R$" em cada barra (já está no subtítulo): o rótulo cabe no celular
+        formatar={formatarInteiroCompacto}
+        nota={
+          serieIdade ? (
+            <span className="flex flex-wrap items-center gap-x-2">
+              {faixaGn ? `◂ faixa do seu perfil: ${rotuloFaixa(faixaGn)}. ` : ""}
+              {comoFrase(refsIdade.data?.avisos.join("; ") ?? "")}
+              {serieIdade.pontos[0] ? <SourcePopover fonte={fonteDe(serieIdade.pontos[0].fonte)} /> : null}
+            </span>
+          ) : undefined
+        }
+        className="max-w-3xl"
+      />
 
       <PercentileCompare
         titulo="Sua posição ao longo do ciclo de vida"
