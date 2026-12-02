@@ -15,7 +15,10 @@ def _p(p: float) -> str:
 def _interpolar(valor: float, v0: float, v1: float, p0: float, p1: float) -> float:
     """Percentil entre (v0, p0) e (v1, p1), com v0 < valor < v1: em log(valor) se v0 > 0, senão linear."""
     if v0 > 0:
-        t = (math.log(valor) - math.log(v0)) / (math.log(v1) - math.log(v0))
+        largura = math.log(v1) - math.log(v0)
+        if largura == 0:  # limiares distintos com o mesmo log (a poucos ulp): não há como interpolar
+            return p1
+        t = (math.log(valor) - math.log(v0)) / largura
     else:
         t = (valor - v0) / (v1 - v0)
     return min(max(p0 + t * (p1 - p0), p0), p1)  # o arredondamento não pode tirar o percentil do segmento

@@ -190,3 +190,10 @@ def test_regra4_interpolacao_nao_passa_do_limiar_seguinte_por_arredondamento() -
     r = percentil(math.nextafter(254467415.21549982, 0), d)
     assert r.percentil is not None
     assert 1.31 <= r.percentil <= 6.31
+
+
+def test_regra4_limiares_distintos_com_o_mesmo_log_devolvem_o_percentil_de_cima() -> None:
+    v0 = 4024828.873834156
+    v1 = math.nextafter(math.nextafter(v0, math.inf), math.inf)  # 2 ulp acima: log(v1) == log(v0)
+    r = percentil(math.nextafter(v0, math.inf), dist([(10.0, v0), (20.0, v1)]))
+    assert r.percentil == 20.0
