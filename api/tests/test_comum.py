@@ -4,10 +4,15 @@ import pytest
 
 from app.engine.camadas._comum import (
     Indisponivel,
+    aviso_base_dolar,
+    aviso_modo,
     buscar,
     concluir,
     faixa_pnadc,
+    faixa_scf,
+    montar,
     para_dezembro,
+    para_dolar,
     para_media_anual,
     posicionar,
     referencia,
@@ -157,3 +162,93 @@ def test_concluir_indisponivel_junta_motivos_sem_repetir() -> None:
     assert not rc.disponivel
     assert rc.motivo == "a; b"
     assert rc.avisos == ()
+
+
+# --- conversão para dólares (camadas dos EUA) ------------------------------------------------
+
+
+def test_para_dolar_por_ppc_usa_o_ano_mais_recente_com_ppc_e_ipca_medio() -> None:
+    valor, ano, conversoes = para_dolar(10000.0, Filtros(), FakeDados())
+    assert ano == 2025  # 2026 não tem PPC nem IPCA médio
+    assert valor == pytest.approx(10000.0 * 0.8 / 2.0)
+    assert conversoes == (
+        "deflacionado de 10/2026 para a média de 2025 pelo IPCA (fator 0,8000)",
+        "convertido em US$ pela PPC de consumo privado de 2025 (2,0000 R$ por US$ internacional)",
+    )
+
+
+def test_para_dolar_por_cambio_usa_a_ptax_media_do_mesmo_ano() -> None:
+    valor, ano, conversoes = para_dolar(10000.0, Filtros(conversao_eua="cambio"), FakeDados())
+    assert ano == 2025
+    assert valor == pytest.approx(10000.0 * 0.8 / 5.0)
+    assert conversoes[-1] == "convertido em US$ pela PTAX média de 2025 (5,0000 R$ por US$)"
+
+
+def test_para_dolar_valor_negativo_e_convertido() -> None:
+    valor, _, _ = para_dolar(-10000.0, Filtros(), FakeDados())
+    assert valor == pytest.approx(-4000.0)
+
+
+def test_para_dolar_pula_ano_com_ppc_mas_sem_ipca_medio() -> None:
+    dados = FakeDados()
+    dados.ppcs[("BRA", 2026)] = 3.0  # 2026 sem IPCA médio (ano incompleto)
+    dados.ppcs[("BRA", 2024)] = 1.5
+    del dados.ppcs[("BRA", 2025)]
+    _, ano, _ = para_dolar(100.0, Filtros(), dados)
+    assert ano == 2024
+
+
+def test_para_dolar_sem_ppc_recente() -> None:
+    dados = FakeDados()
+    dados.ppcs.clear()
+    with pytest.raises(Indisponivel, match="PPC de consumo privado indisponível nos últimos 10 anos"):
+        para_dolar(100.0, Filtros(), dados)
+
+
+def test_para_dolar_sem_cambio_do_ano_da_ppc() -> None:
+    dados = FakeDados()
+    dados.cambios.clear()
+    with pytest.raises(Indisponivel, match="câmbio médio de 2025 indisponível"):
+        para_dolar(100.0, Filtros(conversao_eua="cambio"), dados)
+
+
+def test_aviso_modo() -> None:
+    assert aviso_modo(Filtros()) == "conversão para US$ pela PPC de consumo privado"
+    assert aviso_modo(Filtros(conversao_eua="cambio")) == "conversão para US$ pelo câmbio (PTAX média anual)"
+
+
+def test_aviso_base_dolar() -> None:
+    dados = FakeDados()
+    d2025 = dados.adicionar("X", 2024, [(50.0, 1.0)], base_preco="constante_2025_C-CPI-U", moeda="USD")
+    assert aviso_base_dolar(d2025, 2025) == ()
+    assert aviso_base_dolar(d2025, 2024) == (
+        "valores convertidos em US$ de 2024 e comparados a uma distribuição em constante_2025_C-CPI-U, "
+        "sem ajuste pela inflação americana",
+    )
+    sem_ano = dados.adicionar("Y", 2024, [(50.0, 1.0)], base_preco="nominal", moeda="USD")
+    assert len(aviso_base_dolar(sem_ano, 2025)) == 1
+
+
+@pytest.mark.parametrize(
+    ("idade", "faixa"),
+    [(0, "<35"), (34, "<35"), (35, "35-44"), (54, "45-54"), (64, "55-64"), (74, "65-74"), (75, "75+")],
+)
+def test_faixa_scf(idade: int, faixa: str) -> None:
+    assert faixa_scf(idade) == faixa
+
+
+def test_montar_posiciona_sem_deflacionar() -> None:
+    dados = FakeDados()
+    d = dados.adicionar("X", 2025, [(50.0, 100.0), (90.0, 200.0)], base_preco="constante_2025", moeda="USD")
+    item = montar("EUA", 100.0, d, ("c1",))
+    assert item == ItemResultado(
+        rotulo="EUA",
+        valor_usado=100.0,
+        resultado=item.resultado,
+        fonte=d.fonte,
+        ano=2025,
+        moeda="USD",
+        base_preco="constante_2025",
+        conversoes=("c1",),
+    )
+    assert item.resultado.percentil == 50.0

@@ -1,9 +1,10 @@
-"""Helpers puros comuns às camadas: deflação pelo IPCA, UF, faixa etária e montagem dos resultados."""
+"""Helpers puros comuns às camadas: deflação pelo IPCA, conversão para US$, UF, faixa etária e itens."""
 
+import re
 from collections.abc import Callable
 from typing import Any
 
-from app.engine.conversoes import deflacionar, renda_per_capita
+from app.engine.conversoes import converter_moeda, deflacionar, renda_per_capita
 from app.engine.dados import Dados
 from app.engine.percentil import percentil
 from app.engine.tipos import Camada, Distribuicao, Filtros, ItemResultado, Resultado, ResultadoCamada
@@ -60,6 +61,49 @@ def para_dezembro(valor: float, ano: int, filtros: Filtros, dados: Dados) -> tup
     return _deflacionar(valor, destino, _mes(ano, 12), filtros, dados)
 
 
+_ANOS_PPC = 10  # até quantos anos para trás procurar a PPC de consumo privado
+
+
+def para_dolar(valor: float, filtros: Filtros, dados: Dados) -> tuple[float, int, tuple[str, ...]]:
+    """R$ da data de referência → US$ do ano do fator: deflaciona para a média do ano mais recente com PPC de
+    consumo privado e IPCA médio e divide pela PPC ou pela PTAX média desse mesmo ano."""
+    inicio = dados.ipca_mais_recente()[0]
+    for ano in range(inicio, inicio - _ANOS_PPC, -1):
+        ppc = dados.ppc("BRA", ano)
+        if ppc is not None and dados.indice_ipca_anual(ano) is not None:
+            break
+    else:
+        raise Indisponivel(f"PPC de consumo privado indisponível nos últimos {_ANOS_PPC} anos")
+    deflacionado, frase = para_media_anual(valor, ano, filtros, dados)
+    if filtros.conversao_eua == "ppc":
+        fator = ppc
+        moeda = f"pela PPC de consumo privado de {ano} ({_fator(fator)} R$ por US$ internacional)"
+    else:
+        cambio = dados.cambio_anual(ano)
+        if cambio is None:
+            raise Indisponivel(f"câmbio médio de {ano} indisponível")
+        fator = cambio
+        moeda = f"pela PTAX média de {ano} ({_fator(fator)} R$ por US$)"
+    return converter_moeda(deflacionado, fator), ano, (frase, f"convertido em US$ {moeda}")
+
+
+def aviso_modo(filtros: Filtros) -> str:
+    if filtros.conversao_eua == "ppc":
+        return "conversão para US$ pela PPC de consumo privado"
+    return "conversão para US$ pelo câmbio (PTAX média anual)"
+
+
+def aviso_base_dolar(d: Distribuicao, ano: int) -> tuple[str, ...]:
+    """Aviso se os dólares da distribuição não são do ano do fator (não há inflação americana nos dados)."""
+    base = re.search(r"\d{4}", d.base_preco)
+    if base is not None and int(base.group()) == ano:
+        return ()
+    return (
+        f"valores convertidos em US$ de {ano} e comparados a uma distribuição em {d.base_preco}, "
+        "sem ajuste pela inflação americana",
+    )
+
+
 def por_pessoa(renda_familiar: float, pessoas: int) -> tuple[float, str]:
     """Renda per capita e a frase da conversão."""
     plural = "pessoa" if pessoas == 1 else "pessoas"
@@ -87,6 +131,17 @@ def faixa_pnadc(idade: int, *, pessoal: bool) -> str:
     return "65+"
 
 
+_FAIXAS_SCF = ((35, "<35"), (45, "35-44"), (55, "45-54"), (65, "55-64"), (75, "65-74"))
+
+
+def faixa_scf(idade: int) -> str:
+    """Faixa etária do SCF (idade do chefe da família)."""
+    for limite, faixa in _FAIXAS_SCF:
+        if idade < limite:
+            return faixa
+    return "75+"
+
+
 def buscar(dados: Dados, dataset_id: str, filtros: Filtros, **recorte: Any) -> Distribuicao:
     d = dados.distribuicao(dataset_id, ano=filtros.ano, **recorte)
     if d is None:
@@ -106,18 +161,22 @@ def posicionar(
     conversoes: tuple[str, ...] = (),
 ) -> ItemResultado:
     """Deflaciona o valor de hoje para a base de preço da distribuição e o posiciona nela."""
-    ano = d.fonte.ano_ref
     deflacao = para_dezembro if estoque else para_media_anual
-    convertido, frase = deflacao(valor, ano, filtros, dados)
+    convertido, frase = deflacao(valor, d.fonte.ano_ref, filtros, dados)
+    return montar(rotulo, convertido, d, (*conversoes, frase))
+
+
+def montar(rotulo: str, valor: float, d: Distribuicao, conversoes: tuple[str, ...]) -> ItemResultado:
+    """Posiciona um valor já convertido para a moeda e a base de preço da distribuição."""
     return ItemResultado(
         rotulo=rotulo,
-        valor_usado=convertido,
-        resultado=percentil(convertido, d),
+        valor_usado=valor,
+        resultado=percentil(valor, d),
         fonte=d.fonte,
-        ano=ano,
+        ano=d.fonte.ano_ref,
         moeda=d.moeda,
         base_preco=d.base_preco,
-        conversoes=(*conversoes, frase),
+        conversoes=conversoes,
     )
 
 
