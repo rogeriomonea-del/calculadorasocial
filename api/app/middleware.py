@@ -2,8 +2,9 @@
 
 Cache HTTP: ETag forte e Cache-Control público nos GET de dados; no-store em POST e em /saude.
 
-O ETag deriva da versão do release, da versão da API, da rota e dos parâmetros em ordem canônica: as
-respostas são função só disso, então o mesmo ETag sempre corresponde ao mesmo corpo.
+O ETag deriva da versão do release, da versão da API, da rota e dos parâmetros já validados e normalizados
+pela rota (dependencias.registrar_etag), em ordem canônica: as respostas são função só disso, então o
+mesmo ETag sempre corresponde ao mesmo corpo, e pedidos equivalentes (uf=sp e uf=SP) dividem o ETag.
 """
 
 import hashlib
@@ -21,6 +22,8 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.dependencias import ESTADO_ETAG
 
 PUBLICO = "public, max-age=3600"
 SEM_CACHE = "no-store"
@@ -53,12 +56,27 @@ class CacheHTTP(BaseHTTPMiddleware):
         release = getattr(request.app.state, "release", None)
         if resposta.status_code != 200 or not caminho.startswith(self.prefixo) or release is None:
             return resposta
-        tag = etag(release.versao, self.versao_api, caminho, request.query_params.multi_items())
+        parametros = _parametros_do_etag(request)
+        if parametros is None:
+            return resposta
+        tag = etag(release.versao, self.versao_api, caminho, parametros)
         cabecalhos = {"ETag": tag, "Cache-Control": PUBLICO}
         if _casa(request.headers.get("if-none-match", ""), tag):
             return Response(status_code=304, headers=cabecalhos)
         resposta.headers.update(cabecalhos)
         return resposta
+
+
+def _parametros_do_etag(request: Request) -> list[tuple[str, str]] | None:
+    """Os parâmetros que a rota registrou; [] numa rota sem parâmetros de query; None (sem ETag) numa rota
+    com parâmetros que não os registrou, para nunca dar o mesmo ETag a respostas diferentes."""
+    registrados: list[tuple[str, str]] | None = request.scope.get("state", {}).get(ESTADO_ETAG)
+    if registrados is not None:
+        return registrados
+    rota = request.scope.get("route")
+    if isinstance(rota, APIRoute) and not rota.dependant.query_params:
+        return []
+    return None
 
 
 class JanelaDeslizante:

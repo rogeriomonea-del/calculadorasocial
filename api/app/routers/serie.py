@@ -1,8 +1,8 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query, Request
 
-from app.dependencias import ReleaseCarregado
+from app.dependencias import ReleaseCarregado, registrar_etag, sem_repetidos
 from app.erros import rejeitar
 from app.schemas.erro import RESPOSTAS_ERRO, Erro
 from app.schemas.serie import Limiares, ParametrosSerie, PedidoSerie, SerieUsuario
@@ -16,8 +16,15 @@ _404: dict[int | str, dict[str, Any]] = {
 }
 
 
-@router.get("/serie/{camada}", response_model=Limiares, responses={**_404, **RESPOSTAS_ERRO})
-def serie(camada: str, params: Annotated[ParametrosSerie, Query()], release: ReleaseCarregado) -> Limiares:
+@router.get(
+    "/serie/{camada}",
+    response_model=Limiares,
+    responses={**_404, **RESPOSTAS_ERRO},
+    dependencies=[Depends(sem_repetidos(ParametrosSerie))],
+)
+def serie(
+    camada: str, params: Annotated[ParametrosSerie, Query()], release: ReleaseCarregado, request: Request
+) -> Limiares:
     """O limiar de um percentil ano a ano, como publicado e a preços do último ano (IPCA)."""
     exigir_camada(camada)
     series.exigir_serie(camada)
@@ -33,6 +40,7 @@ def serie(camada: str, params: Annotated[ParametrosSerie, Query()], release: Rel
         invalidos.append(e)
     rejeitar(camada, invalidos, incompativeis)
     assert p is not None  # rejeitar levantou se não
+    registrar_etag(request, metrica=f"p{p:g}", uf=params.uf)
     return series.limiares(release, camada, p, params.uf)
 
 

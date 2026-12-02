@@ -73,3 +73,58 @@ def test_saude_e_post_nunca_sao_cacheados(cliente: TestClient) -> None:
     for corpo in ({"perfil": {"renda_pessoal_mensal": 1000}}, {"perfil": {"renda_pessoal_mensal": -1}}):
         r = cliente.post("/api/v1/posicao", json=corpo)
         assert r.headers["cache-control"] == "no-store" and "etag" not in r.headers
+
+
+# ---------- ETag dos parâmetros validados e normalizados, não da query crua ----------
+
+
+def _etag(cliente: TestClient, url: str) -> str:
+    r = cliente.get(url)
+    assert r.status_code == 200, r.text
+    return str(r.headers["etag"])
+
+
+def test_etag_igual_para_parametros_equivalentes(cliente: TestClient) -> None:
+    equivalentes = [
+        ("/api/v1/distribuicoes/br_irpf?uf=sp", "/api/v1/distribuicoes/br_irpf?uf=SP"),
+        ("/api/v1/distribuicoes/br_irpf?pontos=200", "/api/v1/distribuicoes/br_irpf"),
+        ("/api/v1/distribuicoes/br_irpf?conceito=RB4", "/api/v1/distribuicoes/br_irpf"),
+        ("/api/v1/concentracao/br_irpf?conceito=RB4", "/api/v1/concentracao/br_irpf"),
+        ("/api/v1/mapa/br_populacao_pc?metrica=p50", "/api/v1/mapa/br_populacao_pc"),
+        ("/api/v1/mapa/br_populacao_pc?metrica=p90.0", "/api/v1/mapa/br_populacao_pc?metrica=p90"),
+        ("/api/v1/mapa/br_irpf?conceito=RB4", "/api/v1/mapa/br_irpf"),
+        ("/api/v1/mapa/mundo_bem_estar?metrica=media_bin_p50", "/api/v1/mapa/mundo_bem_estar"),
+        ("/api/v1/serie/br_populacao_pc?metrica=p50&uf=sp", "/api/v1/serie/br_populacao_pc?uf=SP"),
+        ("/api/v1/serie/eua_renda?metrica=p90.00", "/api/v1/serie/eua_renda?metrica=p90"),
+    ]
+    for a, b in equivalentes:
+        ra, rb = cliente.get(a), cliente.get(b)
+        assert ra.status_code == rb.status_code == 200, (a, b)
+        assert ra.headers["etag"] == rb.headers["etag"], (a, b)
+        assert ra.json() == rb.json(), (a, b)  # o mesmo ETag sempre corresponde ao mesmo corpo
+
+
+def test_etag_ainda_muda_quando_o_resultado_muda(cliente: TestClient) -> None:
+    assert _etag(cliente, f"{DIST}?uf=SP") != _etag(cliente, f"{DIST}?uf=RJ")
+    assert _etag(cliente, f"{DIST}?conceito=RB1") != _etag(cliente, DIST)
+    assert _etag(cliente, "/api/v1/mapa/br_populacao_pc?metrica=p90") != _etag(
+        cliente, "/api/v1/mapa/br_populacao_pc"
+    )
+
+
+def test_parametro_de_query_repetido_da_422_no_formato_unico(cliente: TestClient) -> None:
+    for url in (
+        "/api/v1/distribuicoes/br_irpf?ano=2015&ano=2024",
+        "/api/v1/concentracao/br_irpf?conceito=RB1&conceito=RB4",
+        "/api/v1/mapa/br_populacao_pc?metrica=p50&metrica=p90",
+        "/api/v1/serie/br_populacao_pc?uf=SP&uf=RJ",
+    ):
+        r = cliente.get(url)
+        assert r.status_code == 422, url
+        corpo = r.json()
+        assert set(corpo) == {"codigo", "mensagem", "detalhe", "camada"}
+        assert corpo["codigo"] == "entrada_invalida"
+        (erro,) = corpo["detalhe"]["erros"]
+        assert erro["mensagem"] == "parâmetro repetido"
+        assert erro["campo"].startswith("query.")
+        assert "etag" not in r.headers

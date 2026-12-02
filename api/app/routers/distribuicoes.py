@@ -1,8 +1,9 @@
+from dataclasses import asdict, replace
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query, Request
 
-from app.dependencias import ReleaseCarregado
+from app.dependencias import ReleaseCarregado, registrar_etag, sem_repetidos
 from app.erros import rejeitar
 from app.schemas.distribuicoes import Distribuicoes, ParametrosDistribuicao
 from app.schemas.erro import RESPOSTAS_ERRO, Erro
@@ -20,9 +21,13 @@ _OPCIONAIS = ("uf", "sexo", "faixa_etaria", "conceito", "pais")
         404: {"model": Erro, "description": "camada inexistente ou combinação sem dados"},
         **RESPOSTAS_ERRO,
     },
+    dependencies=[Depends(sem_repetidos(ParametrosDistribuicao))],
 )
 def distribuicoes(
-    camada: str, params: Annotated[ParametrosDistribuicao, Query()], release: ReleaseCarregado
+    camada: str,
+    params: Annotated[ParametrosDistribuicao, Query()],
+    release: ReleaseCarregado,
+    request: Request,
 ) -> Distribuicoes:
     """Séries (percentil, valor) que a camada usa; nunca as linhas-máximo da RFB."""
     exigir_camada(camada)
@@ -43,4 +48,8 @@ def distribuicoes(
         if e is not None
     ]
     rejeitar(camada, invalidos, incompativeis)
-    return curvas.distribuicoes(release, camada, curvas.Consulta(**params.model_dump()))
+    consulta = curvas.Consulta(**params.model_dump())
+    if camada == "br_irpf" and consulta.conceito is None:
+        consulta = replace(consulta, conceito="RB4")  # o padrão explícito: o mesmo pedido, o mesmo ETag
+    registrar_etag(request, **asdict(consulta))
+    return curvas.distribuicoes(release, camada, consulta)
