@@ -8,7 +8,7 @@
  * - uma consulta por camada: a falha de uma não derruba as outras.
  */
 
-import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import type { IdCamada } from "@/lib/abas";
 import { hashEstavel, type PerfilApi } from "@/lib/state/perfil";
@@ -47,6 +47,48 @@ export function usePosicao(
     placeholderData: keepPreviousData,
     ...SEM_RETRY,
   });
+}
+
+export interface CorpoPosicao {
+  perfil: PerfilApi;
+  filtros: FiltrosPosicao;
+}
+
+/**
+ * Várias posições de uma vez (ex.: o mesmo perfil em cada UF comparada): uma consulta por corpo, com
+ * a mesma chave de `usePosicao` (o cache é compartilhado). A falha de uma não derruba as outras.
+ */
+export function usePosicoes(corpos: readonly CorpoPosicao[]): UseQueryResult<S["RespostaPosicao"], ErroApi>[] {
+  return useQueries({
+    queries: corpos.map((corpo) => ({
+      queryKey: ["posicao", chaveDoCorpo(corpo)],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        chamar(api.POST("/api/v1/posicao", { body: corpo as S["PedidoPosicao"], signal })),
+      enabled: Object.keys(corpo.perfil).length > 0,
+      placeholderData: keepPreviousData,
+      ...SEM_RETRY,
+    })),
+  }) as UseQueryResult<S["RespostaPosicao"], ErroApi>[];
+}
+
+/** A posição do perfil ano a ano (POST /serie) para cada corpo; desligado com `ativo` falso. */
+export function useSeriesDoUsuario(
+  camada: IdCamada,
+  corpos: readonly { perfil: PerfilApi; filtros: FiltrosSerie }[],
+  ativo = true,
+): UseQueryResult<S["SerieUsuario"], ErroApi>[] {
+  return useQueries({
+    queries: corpos.map((corpo) => ({
+      queryKey: ["serie-usuario", camada, chaveDoCorpo(corpo)],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        chamar(api.POST("/api/v1/serie/{camada}", { params: { path: { camada } }, body: corpo as never, signal })) as Promise<
+          S["SerieUsuario"]
+        >,
+      enabled: ativo && Object.keys(corpo.perfil).length > 0,
+      placeholderData: keepPreviousData,
+      ...SEM_RETRY,
+    })),
+  }) as UseQueryResult<S["SerieUsuario"], ErroApi>[];
 }
 
 export function useDistribuicao(

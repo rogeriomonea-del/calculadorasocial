@@ -433,3 +433,19 @@ export function resumoMetodologia(
     avisos: [],
   };
 }
+
+/** [2012, 2013, 2014, 2019] → "2012–2014, 2019": só agrupa os anos que a API listou. */
+export function faixasDeAnos(anos: readonly number[]): string {
+  const ordenados = [...new Set(anos)].sort((a, b) => a - b);
+  const partes: string[] = [];
+  let inicio = ordenados[0];
+  for (let i = 0; i < ordenados.length; i++) {
+    const atual = ordenados[i]!;
+    const proximo = ordenados[i + 1];
+    if (proximo !== atual + 1) {
+      partes.push(inicio === atual ? String(atual) : `${inicio}–${atual}`);
+      inicio = proximo;
+    }
+  }
+  return partes.join(", ");
+}

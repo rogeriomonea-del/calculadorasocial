@@ -5,6 +5,7 @@ import posicao from "@/lib/fixtures/posicao-perfil.json";
 import serie from "@/lib/fixtures/serie-br-populacao-pc.json";
 import {
   dataDoRelease,
+  faixasDeAnos,
   fraseSerie,
   resumoGeral,
   resumoMetodologia,
@@ -104,5 +105,13 @@ describe("resumoMetodologia", () => {
 
   it("data sem fuso: como a API a escreve", () => {
     expect(dataDoRelease("2026-01-31T23:59:59-03:00")).toBe("31/01/2026");
+  });
+});
+
+describe("faixasDeAnos", () => {
+  it("agrupa só anos seguidos, sem inventar os que faltam", () => {
+    expect(faixasDeAnos([2014, 2012, 2013, 2019, 2021, 2022])).toBe("2012–2014, 2019, 2021–2022");
+    expect(faixasDeAnos([2025])).toBe("2025");
+    expect(faixasDeAnos([])).toBe("");
   });
 });

@@ -1,5 +1,11 @@
-import { AbaEmConstrucao } from "@/components/produto/aba-em-construcao";
+import { Suspense } from "react";
+
+import { AbaResumo } from "@/components/produto/aba-resumo";
 
 export default function Resumo() {
-  return <AbaEmConstrucao slug="resumo" />;
+  return (
+    <Suspense>
+      <AbaResumo />
+    </Suspense>
+  );
 }

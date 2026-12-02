@@ -28,7 +28,8 @@ export interface ResultCardProps {
   /** Frase direta com o resultado, ex.: "Sua renda é maior que a de 87% das pessoas no Brasil." */
   frase?: React.ReactNode;
   universo: React.ReactNode;
-  ano: number;
+  /** null quando não há resultado (camada indisponível): o ano aparece como travessão. */
+  ano: number | null;
   fonte?: Fonte;
   estado: EstadoResultado;
   /** Avisos junto do resultado (InlineNotice): dado antigo, conversão, cauda… */
@@ -227,7 +228,7 @@ export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos
             </div>
             <div>
               <dt className="text-right text-muted-foreground">Ano</dt>
-              <dd className="mt-0.5 text-right tabular-nums text-foreground-soft">{ano}</dd>
+              <dd className="mt-0.5 text-right tabular-nums text-foreground-soft">{ano ?? "—"}</dd>
             </div>
           </dl>
         </>

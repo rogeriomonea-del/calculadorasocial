@@ -33,6 +33,9 @@ export interface DistributionCurveProps extends PropsMoldura {
   unidade?: string;
   usuario?: MarcadorUsuario;
   escalaInicial?: Escala;
+  /** Escala controlada por fora (ex.: o filtro "escala" da URL); sem ela, o gráfico guarda a própria. */
+  escala?: Escala;
+  onEscalaChange?: (escala: Escala) => void;
   /** Percentis com linha de referência (só os que a série publica aparecem). */
   referencias?: readonly number[];
 }
@@ -264,11 +267,18 @@ export function DistributionCurve({
   unidade = "R$",
   usuario,
   escalaInicial = "log",
+  escala: escalaControlada,
+  onEscalaChange,
   referencias,
   estado,
   ...moldura
 }: DistributionCurveProps) {
-  const [escala, setEscala] = React.useState<Escala>(escalaInicial);
+  const [escalaPropria, setEscalaPropria] = React.useState<Escala>(escalaInicial);
+  const escala = escalaControlada ?? escalaPropria;
+  const setEscala = (e: Escala) => {
+    setEscalaPropria(e);
+    onEscalaChange?.(e);
+  };
   const vazio = !pontos?.length;
   const estadoFinal = estado ?? (pontos ? (vazio ? "vazio" : "pronto") : "carregando");
   const pTopo = pontos?.[pontos.length - 1]?.percentil ?? 99;
