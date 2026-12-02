@@ -3,7 +3,7 @@
 import math
 
 import pytest
-from hypothesis import assume, given
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from app.engine.conversoes import converter_moeda, deflacionar
@@ -13,27 +13,39 @@ from tests.apoio import dist
 
 
 @st.composite
-def distribuicoes(draw: st.DrawFn, ancora: bool | None = None) -> Distribuicao:
-    """Distribuições válidas, com e sem platôs, com e sem âncora (com âncora, valores >= 0)."""
+def distribuicoes(draw: st.DrawFn, ancora: bool | None = None, *, nao_inteiros: bool = False) -> Distribuicao:
+    """Distribuições válidas, com e sem platôs, com e sem âncora (com âncora, valores >= 0).
+
+    Com nao_inteiros, os limiares podem ser floats quaisquer (inclusive a poucos ulp uns dos outros), não
+    só inteiros: bom para as propriedades de ordem; as de ida e volta precisam de segmentos com precisão.
+    """
     n = draw(st.integers(1, 8))
     centesimos = draw(st.lists(st.integers(1, 10_000), min_size=n, max_size=n, unique=True))
     ps = sorted(c / 100 for c in centesimos)
     com_ancora = draw(st.booleans()) if ancora is None else ancora
     minimo = 0 if com_ancora else -1_000_000
-    vs = sorted(draw(st.lists(st.integers(minimo, 10_000_000), min_size=n, max_size=n)))
+    valor: st.SearchStrategy[float] = st.integers(minimo, 10_000_000).map(float)
+    if nao_inteiros:
+        valor = st.one_of(valor, st.floats(minimo, 10_000_000))
+    vs = sorted(draw(st.lists(valor, min_size=n, max_size=n)))
     if n > 1 and draw(st.booleans()):  # força um platô
         k = draw(st.integers(0, n - 2))
         vs[k + 1] = vs[k]
     # âncora na mesma grade de centésimos dos percentis, como nos dados reais
     a = draw(st.integers(0, min(centesimos))) / 100 if com_ancora else None
-    return dist([(p, float(v)) for p, v in zip(ps, vs, strict=True)], ancora_zero=a)
+    return dist(list(zip(ps, vs, strict=True)), ancora_zero=a)
 
 
 def _valores(d: Distribuicao) -> st.SearchStrategy[float]:
-    """Valores de teste: limiares exatos, pontos entre eles e além das pontas."""
+    """Valores de teste: limiares exatos, seus vizinhos a ±1 ulp, pontos entre eles e além das pontas."""
     vs = [v for _, v in d.limiares]
     piso = 0.0 if d.ancora_zero is not None else vs[0] - 1_000.0
-    return st.one_of(st.sampled_from(vs), st.floats(piso, vs[-1] + 1_000.0))
+    vizinhos = [w for v in vs for w in (math.nextafter(v, -math.inf), math.nextafter(v, math.inf))]
+    return st.one_of(
+        st.sampled_from(vs),
+        st.sampled_from([w for w in vizinhos if w >= piso]),
+        st.floats(piso, vs[-1] + 1_000.0),
+    )
 
 
 def _chave(r: Resultado) -> float:
@@ -48,14 +60,25 @@ def _chave(r: Resultado) -> float:
 
 @given(st.data())
 def test_percentil_e_nao_decrescente_em_valor(data: st.DataObject) -> None:
-    d = data.draw(distribuicoes())
+    d = data.draw(distribuicoes(nao_inteiros=True))
     x1, x2 = sorted([data.draw(_valores(d)), data.draw(_valores(d))])
     assert _chave(percentil(x1, d)) <= _chave(percentil(x2, d))
 
 
+@settings(max_examples=1000)  # a quebra por arredondamento é rara: mil exemplos a encontram quase sempre
+@given(distribuicoes(nao_inteiros=True))
+def test_percentil_e_nao_decrescente_em_torno_de_cada_limiar(d: Distribuicao) -> None:
+    """Cada limiar contra seus vizinhos a ±1 ulp, onde o arredondamento da interpolação quebraria a ordem."""
+    for _, v in d.limiares:
+        abaixo, acima = math.nextafter(v, -math.inf), math.nextafter(v, math.inf)
+        if d.ancora_zero is None or abaixo >= 0.0:
+            assert _chave(percentil(abaixo, d)) <= _chave(percentil(v, d))
+        assert _chave(percentil(v, d)) <= _chave(percentil(acima, d))
+
+
 @given(st.data())
 def test_percentil_em_0_100_e_dentro_da_faixa(data: st.DataObject) -> None:
-    d = data.draw(distribuicoes())
+    d = data.draw(distribuicoes(nao_inteiros=True))
     r = percentil(data.draw(_valores(d)), d)
     assert r.disponivel and r.faixa is not None
     assert 0.0 <= r.faixa[0] <= r.faixa[1] <= 100.0
