@@ -42,18 +42,10 @@ CABECALHOS_PERCENTIL: tuple[str, ...] = tuple(  # B7..K7
 COLUNAS_PERCENTIL = "BCDEFGHIJK"  # letras das colunas de PERCENTIS
 LINHA_CABECALHO = 7  # 1-based
 ANOS: frozenset[int] = frozenset(range(1967, 2026))
-ROTULO_ANO = re.compile(r"^(\d{4})(?:\s*\(?\d+\)?)?$")  # o mesmo padrão de ingest.py
+# Ano com zero ou mais notas de rodapé ("2013 4", "1974 20, 21"). Estende o padrão de ingest.py, que só
+# aceitava uma nota e por isso deixava 1974 de fora (divergência deliberada do pacote, aprovada).
+ROTULO_ANO = re.compile(r"^(\d{4})(?:\s*\(?\d+\)?(?:,\s*\(?\d+\)?)*)?$")
 PARECE_ANO = re.compile(r"^\d{4}\b")
-# Linhas de ano que ingest.py não lê (o rótulo não casa com ROTULO_ANO) e que, por isso, não estão
-# no pacote. Ficam fora de propósito e com registro; qualquer outra linha assim levanta erro.
-LINHAS_IGNORADAS: dict[str, str] = {
-    "1974 20, 21": "rotulo com duas notas nao casa com o padrao de ingest.py; ano ausente do pacote",
-}
-# Anos que o arquivo traz mas que não são emitidos (exclusão explícita, decisão pendente com o dono do
-# produto). A completude conta as linhas emitidas: estes anos não podem ser emitidos e têm de estar no
-# arquivo como linha ignorada.
-ANOS_EXCLUIDOS_CONHECIDOS: frozenset[int] = frozenset(int(r[:4]) for r in LINHAS_IGNORADAS)
-ANOS_EMITIDOS: frozenset[int] = ANOS - ANOS_EXCLUIDOS_CONHECIDOS
 
 
 def _texto(v: Any) -> str:
@@ -88,7 +80,6 @@ def ler_table6(caminho: Path) -> list[tuple[int, tuple[Any, ...]]]:
             f"{list(CABECALHOS_PERCENTIL)}, vieram {list(cab)}"
         )
     emitidos: set[int] = set()  # anos das linhas que tabela_distribuicao emite
-    excluidos: set[int] = set()  # anos das linhas ignoradas de propósito
     for n, r in linhas:
         y = str(r[0]).strip() if r[0] is not None else ""
         m = ROTULO_ANO.match(y)
@@ -96,18 +87,13 @@ def ler_table6(caminho: Path) -> list[tuple[int, tuple[Any, ...]]]:
         if m and numerico:
             emitidos.add(int(m.group(1)))
         elif PARECE_ANO.match(y) and numerico:
-            if y not in LINHAS_IGNORADAS:
-                raise LayoutInesperado(
-                    f"{caminho}: linha {n} com rótulo de ano {y!r} fora do padrão; "
-                    f"esperados {ROTULO_ANO.pattern} ou um de {sorted(LINHAS_IGNORADAS)}"
-                )
-            excluidos.add(int(y[:4]))
-    if emitidos != ANOS_EMITIDOS or excluidos != ANOS_EXCLUIDOS_CONHECIDOS:
+            raise LayoutInesperado(
+                f"{caminho}: linha {n} com rótulo de ano {y!r} fora do padrão; esperado {ROTULO_ANO.pattern}"
+            )
+    if emitidos != ANOS:
         raise LayoutInesperado(
-            f"{caminho}: anos emitidos esperados {min(ANOS)}-{max(ANOS)} menos os excluídos "
-            f"conhecidos {sorted(ANOS_EXCLUIDOS_CONHECIDOS)}; faltam {sorted(ANOS_EMITIDOS - emitidos)}, "
-            f"sobram {sorted(emitidos - ANOS_EMITIDOS)}; excluídos conhecidos no arquivo "
-            f"{sorted(excluidos)}"
+            f"{caminho}: anos esperados {min(ANOS)}-{max(ANOS)}; faltam {sorted(ANOS - emitidos)}, "
+            f"sobram {sorted(emitidos - ANOS)}"
         )
     return linhas
 
@@ -123,8 +109,6 @@ def tabela_distribuicao(linhas: list[tuple[int, tuple[Any, ...]]]) -> pd.DataFra
     saida = []
     for n, r in linhas:
         y = str(r[0]).strip() if r[0] is not None else ""
-        if y in LINHAS_IGNORADAS:
-            evento("census_linha_ignorada", linha=n, rotulo=y, motivo=LINHAS_IGNORADAS[y])
         m = ROTULO_ANO.match(y)
         if not m or not isinstance(r[1], (int, float)):
             continue

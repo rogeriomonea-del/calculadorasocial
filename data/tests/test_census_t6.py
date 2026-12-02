@@ -10,7 +10,7 @@ from calc_data.erros import LayoutInesperado
 from calc_data.schema import ler_distribuicoes
 from calc_data.sources import census_t6
 
-from .test_sidra_7438 import comparar_com_pacote
+from .test_sidra_7438 import comparar_com_pacote, pacote
 
 # A table6.xlsx publicada inteira (29 KB): 1967-2025, 2013 e 2017 em dobro.
 FIXTURE = Path(__file__).parent / "fixtures" / "census_t6" / "census_t6.xlsx"
@@ -43,9 +43,12 @@ def test_fonte_registrada_com_dataset() -> None:
 
 def test_extrai_o_mesmo_que_o_pacote(tmp_path: Path) -> None:
     saida = _extrair(tmp_path)
-    assert len(saida) == 58 * 10  # 1967-2025 sem 1974 (como no pacote), uma linha por ano
+    assert len(saida) == 59 * 10  # 1967-2025, uma linha por ano (1974 incluído)
     assert set(saida["verificacao"]) == {census_t6.VERIFICACAO}
-    comparar_com_pacote(saida, "CENSUS_P60_289_T6", ["dataset_id"])
+    # Divergência deliberada: distribuicoes.csv não tem 1974; só essas 10 linhas a mais são aceitas.
+    assert 1974 not in set(pacote()[lambda t: t["dataset_id"] == "CENSUS_P60_289_T6"]["ano_ref"])
+    assert (saida["ano_ref"] == 1974).sum() == 10
+    comparar_com_pacote(saida[saida["ano_ref"] != 1974], "CENSUS_P60_289_T6", ["dataset_id"])
 
 
 def test_2013_e_2017_mantem_a_metodologia_nova_com_o_valor_antigo_nas_notas(tmp_path: Path) -> None:
@@ -61,15 +64,22 @@ def test_2013_e_2017_mantem_a_metodologia_nova_com_o_valor_antigo_nas_notas(tmp_
         assert p50["notas"].endswith(f"serie antiga (linha '{antiga}') = {p50_antigo}")
 
 
-def test_linha_de_1974_fica_fora_e_e_registrada(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_1974_e_emitido_com_as_convencoes_das_linhas_com_nota(tmp_path: Path) -> None:
     saida = _extrair(tmp_path)
-    assert 1974 not in set(saida["ano_ref"])
-    assert "1974 20, 21" in capsys.readouterr().err
+    do_ano = saida[saida["ano_ref"] == 1974].sort_values("percentil_sup")
+    assert len(do_ano) == 10
+    assert do_ano["localizacao"].str.endswith("(linha '1974 20, 21')").all()
+    assert (do_ano["outro_recorte"] == "serie_com_nota_quebra").all()
+    assert do_ano["notas"].str.startswith("Linha com nota de rodape").all()
+    valores = dict(zip(do_ano["percentil_sup"], do_ano["valor"], strict=True))
+    assert valores[10] == 16030
+    assert valores[50] == 61760
+    assert valores[95] == 168800
 
 
 def test_rotulo_de_ano_desconhecido_levanta_layout(tmp_path: Path) -> None:
-    with pytest.raises(LayoutInesperado, match="1973 99, 100"):
-        _extrair(tmp_path, _alterada(tmp_path, "A62", "1973 99, 100"))
+    with pytest.raises(LayoutInesperado, match="1973 99, 100 abc"):
+        _extrair(tmp_path, _alterada(tmp_path, "A62", "1973 99, 100 abc"))
 
 
 @pytest.mark.parametrize(
@@ -114,13 +124,13 @@ def test_ano_duplicado_depois_das_quebras_levanta_layout(tmp_path: Path) -> None
         _extrair(tmp_path, destino)
 
 
-def test_1974_e_excluido_conhecido_e_nao_pode_ser_emitido(tmp_path: Path) -> None:
-    # Se a linha de 1974 passasse a casar com o padrão, ela seria emitida: a completude conta as
-    # linhas emitidas e 1974 é exclusão conhecida, então isso tem de levantar, não passar calado.
+def test_1974_precisa_estar_no_arquivo(tmp_path: Path) -> None:
     with pytest.raises(LayoutInesperado, match="1974"):
-        _extrair(tmp_path, _alterada(tmp_path, "A61", "1974"))
-
-
-def test_1974_excluido_conhecido_precisa_estar_no_arquivo(tmp_path: Path) -> None:
-    with pytest.raises(LayoutInesperado, match="excluídos conhecidos"):
         census_t6.ler_table6(_alterada(tmp_path, "A61", None))
+
+
+@pytest.mark.parametrize("rotulo", ["1974 20, 21", "1974 20,21", "1974 20, 21, 22", "1974 20"])
+def test_rotulo_com_varias_notas_casa_com_o_ano(rotulo: str) -> None:
+    m = census_t6.ROTULO_ANO.match(rotulo)
+    assert m is not None
+    assert m.group(1) == "1974"
