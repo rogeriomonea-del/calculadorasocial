@@ -25,7 +25,8 @@ import {
 import { cn } from "@/lib/utils";
 
 import { SecoesComponentes } from "./componentes";
-import { SECOES_COMPONENTES, SECOES_FUNDACAO, type ItemIndice } from "./indice";
+import { SecaoGraficos } from "./graficos";
+import { SECOES_COMPONENTES, SECOES_FUNDACAO, SECOES_GRAFICOS, type ItemIndice } from "./indice";
 import { Secao } from "./vitrine";
 
 export const metadata: Metadata = {
@@ -409,6 +410,7 @@ function Indice() {
     >
       <GrupoIndice titulo="Fundações" itens={SECOES_FUNDACAO} />
       <GrupoIndice titulo="Componentes" itens={SECOES_COMPONENTES} />
+      <GrupoIndice titulo="Dados" itens={SECOES_GRAFICOS} />
     </nav>
   );
 }
@@ -462,6 +464,7 @@ export default function PaginaDesign() {
             <Foco />
           </Secao>
           <SecoesComponentes inicio={9} />
+          <SecaoGraficos numero={String(9 + SECOES_COMPONENTES.length).padStart(2, "0")} />
         </div>
       </div>
     </div>

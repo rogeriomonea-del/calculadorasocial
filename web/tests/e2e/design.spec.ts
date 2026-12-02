@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { SECOES_COMPONENTES, SECOES_FUNDACAO } from "../../app/%5Fdesign/indice";
+import { SECOES_COMPONENTES, SECOES_FUNDACAO, SECOES_GRAFICOS } from "../../app/%5Fdesign/indice";
 
 const PASTA = resolve(__dirname, "../../../docs/screenshots/fase-4");
 
@@ -64,7 +64,7 @@ for (const vp of VIEWPORTS) {
 test.describe("alvos de toque no celular", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("todo controle das seções de componentes tem ao menos 44 px de altura", async ({ page }) => {
+  test("todo controle das seções de componentes e gráficos tem ao menos 44 px de altura", async ({ page }) => {
     await abrir(page);
     const pequenos = await page.evaluate((ids) => {
       const seletor = 'button, a[href], input, [role="combobox"], [role="tab"], [role="radio"]';
@@ -75,7 +75,7 @@ test.describe("alvos de toque no celular", () => {
           .filter((el) => el.offsetHeight < 44)
           .map((el) => `#${id}: ${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)}" ${el.offsetHeight} px`),
       );
-    }, SECOES_COMPONENTES.map((s) => s.id));
+    }, [...SECOES_COMPONENTES, ...SECOES_GRAFICOS].map((s) => s.id));
     expect(pequenos).toEqual([]);
   });
 });

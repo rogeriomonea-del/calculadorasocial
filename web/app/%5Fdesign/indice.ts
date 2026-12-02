@@ -30,3 +30,21 @@ export const SECOES_COMPONENTES = [
   { id: "resultados", titulo: "Resultados", itens: [["hero", "HeroCard"], ["resultado", "ResultCard"]] },
 ] as const;
 
+
+export const SECOES_GRAFICOS = [
+  {
+    id: "graficos",
+    titulo: "Gráficos",
+    itens: [
+      ["grafico-curva", "DistributionCurve"],
+      ["grafico-densidade", "DensityBars"],
+      ["grafico-lorenz", "LorenzCurve"],
+      ["grafico-ranking", "RankingBars"],
+      ["grafico-serie", "TimeSeries"],
+      ["grafico-mapa-br", "ChoroplethBR"],
+      ["grafico-mapa-mundo", "ChoroplethWorld"],
+      ["grafico-cem", "HundredPeople"],
+      ["grafico-comparacao", "PercentileCompare"],
+    ],
+  },
+] as const;
