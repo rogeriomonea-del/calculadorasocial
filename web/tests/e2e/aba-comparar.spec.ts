@@ -98,7 +98,9 @@ test.describe("aba Comparar em 1440", () => {
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ conceito: "RB1", modo: "cem" });
     await expect(pc.locator("td").nth(0)).toContainText("à frente de 81 em 100");
     await filtros.getByRole("radio", { name: "Acima de N pessoas" }).click();
-    await expect(main.getByText("“Acima de N pessoas” indisponível")).toBeVisible();
+    await expect(main.getByText("Como contamos as pessoas")).toBeVisible();
+    // declarantes da RFB (RB1): a contagem da API, não "em 100"
+    await expect(ir.locator("td").nth(0)).toContainText(/à frente de [\d.,]+ (?:milhões de )?declarantes/);
     await filtros.getByRole("radio", { name: "Percentil" }).click();
     await filtros.getByRole("combobox", { name: "Conceito de renda (IR)" }).selectOption("RB4");
     await expect.poll(() => filtrosDaUrl(page)).toEqual({});

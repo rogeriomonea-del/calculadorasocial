@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { comPerfil, filtrosDaUrl, PASTA, PERFIL_SESSAO, rotuloP, semRolagemHorizontal, semViolacoesAxe, topoSemFoco, vigiarRequisicoes } from "./apoio";
+import { comPerfil, filtrosDaUrl, PASTA, PERFIL_SESSAO, posicaoNaApi, rotuloP, semRolagemHorizontal, semViolacoesAxe, topoSemFoco, vigiarRequisicoes } from "./apoio";
 
 const PC = "Renda domiciliar per capita";
 const PESSOAL = "Renda pessoal";
@@ -37,6 +37,14 @@ test.describe("aba Idade e perfil em 1440", () => {
     await pc.getByRole("button", { name: "Fonte" }).click();
     await expect(page.getByRole("dialog", { name: /Fonte/ })).toContainText("IBGE_PNADC_2025_RDPC");
     await page.keyboard.press("Escape");
+    // tamanho da célula: entrevistas e população expandida, como a API os devolve
+    const cel = (await posicaoNaApi(page)).camadas
+      .find((c) => c.camada === "br_condicional")!
+      .resultados.find((r) => r.rotulo.startsWith("renda domiciliar per capita")) as unknown as { populacao: { n_amostra: number; total: number } };
+    expect(cel.populacao.n_amostra).toBeGreaterThan(100);
+    await expect(main.getByTestId("tamanho-celula")).toContainText(
+      `Tamanho da célula: ${cel.populacao.n_amostra.toLocaleString("pt-BR")} pessoas entrevistadas na PNAD Contínua 2025, que representam ${(Math.round(cel.populacao.total / 1e5) / 10).toLocaleString("pt-BR")} milh`,
+    );
 
     const ref = main.getByRole("article", { name: REFERENCIA });
     await expect(ref).toContainText("não são percentis");

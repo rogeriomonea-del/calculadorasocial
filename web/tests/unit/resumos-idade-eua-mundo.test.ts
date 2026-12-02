@@ -128,7 +128,7 @@ describe("aba Mundo", () => {
   it("resumoMapaMundo: extremos e o Brasil, com os nomes como a API entrega", () => {
     expect(resumoMapaMundo(mapa, "BRA").map((f) => t(f.texto))).toEqual([
       "A renda diária equivalente (média do bin nacional que cruza P50) vai de US$ 1,23 (PPC de 2021) em Burundi a US$ 98,10 (PPC de 2021) em LUX, por dia por pessoa, entre os 3 países com dado (2024).",
-      "Em Brazil, é US$ 12,34 (PPC de 2021) por dia por pessoa, a 2ª maior entre os 3 países (2024).",
+      "Brazil: US$ 12,34 (PPC de 2021) por dia por pessoa, a 2ª maior entre os 3 países (2024).",
     ]);
   });
 

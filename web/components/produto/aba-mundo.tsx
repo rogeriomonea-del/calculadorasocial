@@ -209,7 +209,7 @@ export function AbaMundo() {
         className="max-w-4xl"
       />
       <InlineNotice className="max-w-3xl text-xs">
-        Os nomes dos países são os que a API entrega, da malha do mapa (em inglês); países sem desenho na malha aparecem pelo código ISO.
+        Os nomes dos países saem do código ISO de cada um, traduzidos pelo navegador; sem tradução, fica o nome que a API entrega ou o próprio código.
       </InlineNotice>
     </section>
   );

@@ -175,20 +175,29 @@ export function AbaIdadePerfil() {
           Entre pessoas da mesma idade, sexo e UF
         </h2>
         <div className="grid gap-x-8 gap-y-10 md:grid-cols-2">
-          {!medida ? (
-            <ResultCard titulo={tituloCartao} universo="entre residentes da mesma faixa etária, sexo e UF" ano={null} estado={{ tipo: "indisponivel", motivo: SEM_DOMICILIAR }} />
-          ) : cond ? (
-            <CartaoCamada camada={cond} modo={filtros.modo} fonteDe={fonteDe} titulo={tituloCartao} itemPrincipal={item} mostrarOutros={false} />
-          ) : escolhido.error ? (
-            <ResultCard
-              titulo={tituloCartao}
-              universo=""
-              ano={null}
-              estado={{ tipo: "indisponivel", motivo: `Não foi possível calcular: ${escolhido.error.message}.`, acao: { rotulo: "Tentar de novo", onClick: () => void escolhido.refetch() } }}
-            />
-          ) : (
-            <ResultCard titulo={tituloCartao} universo="" ano={null} estado={{ tipo: "carregando" }} />
-          )}
+          <div className="grid content-start gap-3">
+            {!medida ? (
+              <ResultCard titulo={tituloCartao} universo="entre residentes da mesma faixa etária, sexo e UF" ano={null} estado={{ tipo: "indisponivel", motivo: SEM_DOMICILIAR }} />
+            ) : cond ? (
+              <CartaoCamada camada={cond} modo={filtros.modo} fonteDe={fonteDe} titulo={tituloCartao} itemPrincipal={item} mostrarOutros={false} />
+            ) : escolhido.error ? (
+              <ResultCard
+                titulo={tituloCartao}
+                universo=""
+                ano={null}
+                estado={{ tipo: "indisponivel", motivo: `Não foi possível calcular: ${escolhido.error.message}.`, acao: { rotulo: "Tentar de novo", onClick: () => void escolhido.refetch() } }}
+              />
+            ) : (
+              <ResultCard titulo={tituloCartao} universo="" ano={null} estado={{ tipo: "carregando" }} />
+            )}
+            {item?.resultado.disponivel ? (
+              <p className="max-w-prose text-sm text-foreground-soft" data-testid="tamanho-celula">
+                {item.populacao?.n_amostra != null
+                  ? `Tamanho da célula: ${formatarInteiro(item.populacao.n_amostra)} pessoas entrevistadas na PNAD Contínua ${item.populacao.fonte.ano_ref}, que representam ${formatarContagem(item.populacao.total, item.populacao.unidade)}.`
+                  : "Tamanho da célula: a API não informou quantas pessoas foram entrevistadas nesta célula."}
+              </p>
+            ) : null}
+          </div>
           {referencias ? (
             <div className="grid content-start gap-3">
               <BlocoReferencia camada={referencias} fonteDe={fonteDe} />
@@ -201,13 +210,6 @@ export function AbaIdadePerfil() {
             <Skeleton className="h-48 w-full" />
           ) : null}
         </div>
-        {item?.resultado.disponivel ? (
-          <p className="max-w-prose text-sm text-foreground-soft" data-testid="tamanho-celula">
-            {item.populacao?.n_amostra != null
-              ? `Tamanho da célula: ${formatarInteiro(item.populacao.n_amostra)} pessoas entrevistadas na PNAD Contínua ${item.populacao.fonte.ano_ref}, que representam ${formatarContagem(item.populacao.total, item.populacao.unidade)}.`
-              : "Tamanho da célula: a API não informou quantas pessoas foram entrevistadas nesta célula."}
-          </p>
-        ) : null}
       </section>
 
       {frases.length ? <TextoResumo frases={frases} /> : carregando ? <Skeleton className="h-32 w-full max-w-prose" /> : null}

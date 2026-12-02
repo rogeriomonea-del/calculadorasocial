@@ -34,8 +34,8 @@ test.describe("aba Mundo em 1440", () => {
     const posicao = main.getByRole("figure", { name: MAPA_POSICAO });
     await posicao.getByRole("button", { name: "Ver dados" }).click();
     const dados = posicao.getByRole("region", { name: /Dados/ });
-    await expect(dados).toContainText("Brazil (entre as médias dos bins de P75 e P90)");
-    await expect(dados).toContainText("ABW (entre as médias dos bins de P50 e P75) (fora do mapa)");
+    await expect(dados).toContainText("Brasil (entre as médias dos bins de P75 e P90)"); // nome em português, não o da malha
+    await expect(dados).toContainText("Aruba (entre as médias dos bins de P50 e P75) (fora do mapa)"); // sem nome na API: Intl pelo código
 
     await main.getByRole("radio", { name: "Renda diária de cada país" }).click();
     const renda = main.getByRole("figure", { name: MAPA_RENDA });
@@ -60,7 +60,12 @@ test.describe("aba Mundo em 1440", () => {
     await expect(global.getByText(rotuloP(p), { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // 2025 e 2026 são projeções: o padrão da API é o último ano observado, e o rótulo não promete outro ano.
-    await expect(filtros.getByRole("combobox", { name: "Ano" }).locator("option").first()).toHaveText("Último ano observado");
+    const ano = filtros.getByRole("combobox", { name: "Ano" });
+    await expect(ano.locator("option").first()).toHaveText("Último ano observado (2024)");
+    // os anos que a API marca como projeção aparecem com a marca, e 2026 também pode ser escolhido
+    await expect(ano.locator("option", { hasText: "2026 (projeção)" })).toHaveCount(1);
+    await expect(ano.locator("option", { hasText: "2025 (projeção)" })).toHaveCount(1);
+    await expect(ano.locator("option", { hasText: /^2024$/ })).toHaveCount(0);
     const p2010 = await percentilMundo(page, { ano: 2010 });
     await filtros.getByRole("combobox", { name: "Ano" }).selectOption("2010");
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ ano: "2010" });

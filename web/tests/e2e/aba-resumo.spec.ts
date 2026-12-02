@@ -60,10 +60,19 @@ test.describe("aba Resumo em 1440", () => {
     await expect(heroi).toContainText("você estaria à frente de 81 deles");
     await filtros.getByRole("radio", { name: "Acima de N pessoas" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ modo: "acima" });
-    await expect(main.getByText("“Acima de N pessoas” indisponível")).toBeVisible();
+    // A contagem é a da API: total do universo (PNAD Contínua 2025) e quantos ficam abaixo do perfil.
+    const pop = (api.camadas.find((c) => c.camada === "br_populacao_pc")!.resultados[0] as unknown as {
+      populacao: { total: number; abaixo: number; unidade: string };
+    }).populacao;
+    expect(pop.unidade).toBe("pessoas");
+    const milhoes = (n: number) => `${(Math.round(n / 1e5) / 10).toLocaleString("pt-BR")} milhões`;
+    await expect(heroi).toContainText(
+      `Você está à frente de ${milhoes(pop.abaixo)} de pessoas em renda domiciliar per capita, de um total de ${milhoes(pop.total)} entre os residentes (Brasil, 2025).`,
+    );
+    await expect(main.getByText("Como contamos as pessoas")).toBeVisible();
     await filtros.getByRole("radio", { name: "Percentil" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({});
-    await expect(main.getByText("“Acima de N pessoas” indisponível")).toHaveCount(0);
+    await expect(main.getByText("Como contamos as pessoas")).toHaveCount(0);
 
     expect(vigia.vazamentos).toEqual([]);
   });

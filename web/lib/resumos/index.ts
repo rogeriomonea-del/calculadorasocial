@@ -727,7 +727,7 @@ export function resumoMapaMundo(mapa: MapaPaises, codigo: string | null): Frase[
   if (pais) {
     frases.push({
       tipo: "posicao",
-      texto: `Em ${nome(pais)}, é ${formatarValor(pais.valor, mapa.moeda)} por dia por pessoa, a ${n + 1}ª maior entre os ${itens.length} países (${mapa.ano}).`,
+      texto: `${nome(pais)}: ${formatarValor(pais.valor, mapa.moeda)} por dia por pessoa, a ${n + 1}ª maior entre os ${itens.length} países (${mapa.ano}).`,
       avisos: [],
     });
   }
