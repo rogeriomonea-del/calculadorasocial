@@ -1,0 +1,98 @@
+/**
+ * Formatação numérica em pt-BR. Toda saída usa espaço não separável (U+00A0) entre símbolo e
+ * número, para que "R$ 1.234,56" nunca quebre de linha; o ICU do Node e o do navegador às vezes
+ * diferem no tipo de espaço, e a normalização elimina essa diferença (evita erro de hidratação).
+ */
+
+const LOCALE = "pt-BR";
+export const NBSP = " ";
+
+const ESPACOS = /[\s  ]+/g;
+
+function normalizar(texto: string): string {
+  return texto.replace(ESPACOS, NBSP);
+}
+
+type Moeda = "BRL" | "USD";
+
+const cacheFormatadores = new Map<string, Intl.NumberFormat>();
+
+function formatador(opcoes: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const chave = JSON.stringify(opcoes);
+  let existente = cacheFormatadores.get(chave);
+  if (!existente) {
+    existente = new Intl.NumberFormat(LOCALE, opcoes);
+    cacheFormatadores.set(chave, existente);
+  }
+  return existente;
+}
+
+function moeda(valor: number, codigo: Moeda): string {
+  return normalizar(formatador({ style: "currency", currency: codigo }).format(valor));
+}
+
+/** 1234.56 → "R$ 1.234,56" */
+export function formatarBRL(valor: number): string {
+  return moeda(valor, "BRL");
+}
+
+/** 1234.56 → "US$ 1.234,56" */
+export function formatarUSD(valor: number): string {
+  return moeda(valor, "USD");
+}
+
+/** Forma compacta com uma casa: 1_234_567 → "R$ 1,2 mi"; 1_200 → "R$ 1,2 mil"; 999 → "R$ 999". */
+export function formatarMoedaCompacta(valor: number, codigo: Moeda = "BRL"): string {
+  return normalizar(
+    formatador({
+      style: "currency",
+      currency: codigo,
+      notation: "compact",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    }).format(valor),
+  );
+}
+
+/** 1234567 → "1.234.567" (arredonda para o inteiro mais próximo). */
+export function formatarInteiro(valor: number): string {
+  return normalizar(formatador({ maximumFractionDigits: 0 }).format(valor));
+}
+
+/** 1_234_567 → "1,2 mi" */
+export function formatarInteiroCompacto(valor: number): string {
+  return normalizar(
+    formatador({ notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(valor),
+  );
+}
+
+/**
+ * Percentil com até duas casas, sem zeros à direita: 99.99 → "P99,99"; 50 → "P50"; 99.9 → "P99,9".
+ * Lança RangeError fora de [0, 100].
+ */
+export function formatarPercentil(percentil: number): string {
+  if (!Number.isFinite(percentil) || percentil < 0 || percentil > 100) {
+    throw new RangeError(`Percentil fora de [0, 100]: ${percentil}`);
+  }
+  const numero = formatador({ minimumFractionDigits: 0, maximumFractionDigits: 2, useGrouping: false }).format(
+    percentil,
+  );
+  return `P${numero}`;
+}
+
+const MOEDA_BR = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/;
+
+/**
+ * Lê um valor monetário digitado no formato brasileiro e devolve o número, ou `null` se a
+ * entrada não for um valor válido.
+ *
+ * Aceita: "1.234,56", "1234,56", "1234", "1.234", "0,5", "R$ 1.234,56", "-10,00".
+ * Rejeita: vazio, letras, agrupamento errado ("1.23,45", "12.34"), formato americano
+ * ("1,234.56"), mais de duas casas decimais e vírgula sem parte inteira (",5").
+ */
+export function parseMoedaBR(entrada: string): number | null {
+  const limpo = entrada.replace(ESPACOS, "").replace(/^(-?)R\$/i, "$1");
+  if (!MOEDA_BR.test(limpo)) return null;
+  const valor = Number(limpo.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(valor) ? valor : null;
+}
