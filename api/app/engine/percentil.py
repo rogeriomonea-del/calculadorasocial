@@ -77,3 +77,33 @@ def percentil(valor: float, d: Distribuicao) -> Resultado:
         raise ValueError("valor negativo numa distribuição com âncora em zero")
     p = a + (ps[0] - a) * valor / vs[0]
     return Resultado(disponivel=True, percentil=p, faixa=(p, p))
+
+
+def inverso(p: float, d: Distribuicao) -> float | None:
+    """Valor no percentil p, pela mesma interpolação de percentil(); None fora do alcance dos limiares."""
+    if not (0.0 <= p <= 100.0):
+        raise ValueError("percentil fora de [0, 100]")
+    ps = [q for q, _ in d.limiares]
+    vs = [v for _, v in d.limiares]
+    if p > ps[-1]:
+        return None
+
+    i = bisect_left(ps, p)  # primeiro limiar com percentil >= p; existe, pois p <= ps[-1]
+    if ps[i] == p:
+        return vs[i]
+
+    if i > 0:
+        v0, v1 = vs[i - 1], vs[i]
+        if v0 == v1:  # dentro de um platô
+            return v0
+        t = (p - ps[i - 1]) / (ps[i] - ps[i - 1])
+        if v0 > 0:
+            return math.exp(math.log(v0) + t * (math.log(v1) - math.log(v0)))
+        return v0 + t * (v1 - v0)
+
+    a = d.ancora_zero
+    if a is None:
+        return None
+    if p <= a:  # abaixo da âncora não há valor menor que zero
+        return 0.0
+    return vs[0] * (p - a) / (ps[0] - a)
