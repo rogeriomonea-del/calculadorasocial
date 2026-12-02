@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Response
+from fastapi import APIRouter
 
 from app.dependencias import ReleaseCarregado
 from app.engine.registro import calcular_todas
@@ -26,8 +26,7 @@ def _validar_contra_o_release(pedido: PedidoPosicao, release: Release) -> None:
 
 
 @router.post("/posicao", response_model=RespostaPosicao, responses=RESPOSTAS_ERRO)
-def posicao(pedido: PedidoPosicao, release: ReleaseCarregado, response: Response) -> RespostaPosicao:
+def posicao(pedido: PedidoPosicao, release: ReleaseCarregado) -> RespostaPosicao:
     """Posição do perfil em todas as camadas registradas; camada sem dados volta disponivel=false."""
     _validar_contra_o_release(pedido, release)
-    response.headers["Cache-Control"] = "no-store"
     return RespostaPosicao.do_motor(release.versao, calcular_todas(pedido.perfil, pedido.filtros, release))

@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from app.config import Config
 from app.erros import instalar_handlers
+from app.middleware import CacheHTTP
 from app.routers import concentracao, distribuicoes, metadados, posicao, saude
 from app.services.release import ErroRelease, Release
 
@@ -35,6 +36,7 @@ def create_app(release: Release | None = None) -> FastAPI:
     app.state.release = release
     app.state.carregado_em = datetime.now(UTC) if release is not None else None
     instalar_handlers(app)
+    app.add_middleware(CacheHTTP, prefixo=PREFIXO, versao_api=app.version, sem_cache=(f"{PREFIXO}/saude",))
     for router in (
         saude.router,
         metadados.router,
