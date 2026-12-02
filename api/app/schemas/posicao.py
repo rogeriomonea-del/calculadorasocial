@@ -1,13 +1,9 @@
 """POST /posicao: perfil e filtros do motor com os limites da API, e a resposta com todas as camadas."""
 
-from typing import Literal
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.engine import tipos as motor
-from app.schemas.comum import ResultadoCamada
-
-ANO_MINIMO = 1960
+from app.schemas.comum import ANO_MINIMO, ConceitoIR, ResultadoCamada
 
 
 class Perfil(motor.Perfil):
@@ -37,7 +33,7 @@ class Filtros(motor.Filtros):
         ge=ANO_MINIMO,
         description="ano da distribuição; null = mais recente; até o ano corrente do release",
     )
-    conceito_ir: Literal["RTB", "RB1", "RB2", "RB3", "RB4", "RB5", "RB6", "RB7", "RB8", "RB9", "RB10"] = "RB4"
+    conceito_ir: ConceitoIR = "RB4"
 
 
 class PedidoPosicao(BaseModel):

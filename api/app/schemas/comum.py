@@ -1,8 +1,14 @@
 """Saída dos tipos do motor (Fonte, Resultado, ItemResultado, ResultadoCamada) com cada campo descrito."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.engine import tipos as motor
+
+ANO_MINIMO = 1960
+
+ConceitoIR = Literal["RTB", "RB1", "RB2", "RB3", "RB4", "RB5", "RB6", "RB7", "RB8", "RB9", "RB10"]
 
 
 class _Saida(BaseModel):

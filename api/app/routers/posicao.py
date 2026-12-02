@@ -6,18 +6,21 @@ from app.erros import entrada_invalida
 from app.schemas.erro import RESPOSTAS_ERRO
 from app.schemas.posicao import PedidoPosicao, RespostaPosicao
 from app.services.release import Release
+from app.validacao import erro_de_ano, erro_de_uf
 
 router = APIRouter(tags=["posicao"])
 
 
 def _validar_contra_o_release(pedido: PedidoPosicao, release: Release) -> None:
     """Regras que dependem dos dados: UF existente e ano até o ano corrente do release."""
-    erros = []
-    if pedido.perfil.uf is not None and release.uf(pedido.perfil.uf) is None:
-        erros.append({"campo": "perfil.uf", "mensagem": "UF inexistente"})
-    ano_corrente = release.ipca_mais_recente()[0]
-    if pedido.filtros.ano is not None and pedido.filtros.ano > ano_corrente:
-        erros.append({"campo": "filtros.ano", "mensagem": f"deve ser menor ou igual a {ano_corrente}"})
+    erros = [
+        e
+        for e in (
+            erro_de_uf(pedido.perfil.uf, release, "perfil.uf"),
+            erro_de_ano(pedido.filtros.ano, release, "filtros.ano"),
+        )
+        if e is not None
+    ]
     if erros:
         raise entrada_invalida(erros)
 

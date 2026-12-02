@@ -9,7 +9,7 @@ from fastapi import FastAPI
 
 from app.config import Config
 from app.erros import instalar_handlers
-from app.routers import metadados, posicao, saude
+from app.routers import concentracao, metadados, posicao, saude
 from app.services.release import ErroRelease, Release
 
 _log = logging.getLogger("app.api")
@@ -35,7 +35,7 @@ def create_app(release: Release | None = None) -> FastAPI:
     app.state.release = release
     app.state.carregado_em = datetime.now(UTC) if release is not None else None
     instalar_handlers(app)
-    for router in (saude.router, metadados.router, posicao.router):
+    for router in (saude.router, metadados.router, posicao.router, concentracao.router):
         app.include_router(router, prefix=PREFIXO)
     return app
 
