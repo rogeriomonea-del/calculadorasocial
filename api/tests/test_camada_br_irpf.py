@@ -101,3 +101,27 @@ def test_release_real_acima_do_ultimo_limiar(release: Release) -> None:
     assert brasil.resultado.cauda_aberta
     assert brasil.resultado.percentil is None
     assert brasil.resultado.rotulo == "acima de P99,99"
+
+
+def test_rb10_nao_e_renda_e_fica_indisponivel_com_motivo() -> None:
+    dados = _dados()
+    dados.adicionar("RFB_CENTIS_AC2024_RB10", 2024, [(50.0, 4500.0), (99.0, 16754.0)])
+    rc = CAMADA.calcular(_perfil(), Filtros(conceito_ir="RB10"), dados)
+    brasil, _ = rc.resultados
+    assert not rc.disponivel
+    assert not brasil.resultado.disponivel
+    assert brasil.resultado.motivo is not None
+    assert "desconto simplificado" in brasil.resultado.motivo
+
+
+@pytest.mark.parametrize("conceito", ["RB5", "RB8", "RB9"])
+def test_conceitos_parciais_avisam_que_a_medida_nao_e_a_renda_informada(conceito: str) -> None:
+    dados = _dados()
+    dados.adicionar(f"RFB_CENTIS_AC2024_{conceito}", 2024, [(50.0, 4500.0), (90.0, 9000.0)])
+    rc = CAMADA.calcular(_perfil(), Filtros(conceito_ir=conceito), dados)
+    assert rc.resultados[0].resultado.disponivel
+    assert any("não a renda informada" in a for a in rc.avisos)
+
+
+def test_rb4_sem_aviso_de_medida() -> None:
+    assert CAMADA.calcular(_perfil(), Filtros(), _dados()).avisos == ()

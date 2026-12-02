@@ -11,6 +11,15 @@ from app.engine.tipos import Camada, Filtros, ItemResultado, Perfil, ResultadoCa
 _PREFIXO = "RFB_CENTIS_AC2024_"
 _CONCEITOS = ("RTB", *(f"RB{i}" for i in range(1, 11)))
 DS_UF = f"{_PREFIXO}RB4_UF"
+# RB10 ordena os declarantes pelo desconto simplificado: não é renda, não há onde pôr a renda informada.
+SEM_RENDA = {"RB10": "o RB10 ordena os declarantes pelo valor do desconto simplificado, não por uma renda"}
+# Conceitos que medem só uma parte da renda: a posição compara a renda informada com outra medida.
+PARCIAIS = {
+    "RB5": "o RB5 mede só lucros, dividendos e rendimento de sócio de empresa do Simples, "
+    "não a renda informada",
+    "RB8": "o RB8 mede a base de cálculo do imposto (renda tributável menos deduções), não a renda informada",
+    "RB9": "o RB9 mede só o rendimento de sócio ou titular de empresa do Simples, não a renda informada",
+}
 
 
 def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada:
@@ -19,6 +28,8 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
     conversoes = ("renda mensal multiplicada por 12",)
 
     def brasil() -> ItemResultado:
+        if filtros.conceito_ir in SEM_RENDA:
+            raise Indisponivel(SEM_RENDA[filtros.conceito_ir])
         d = buscar(dados, f"{_PREFIXO}{filtros.conceito_ir}", filtros, recorte_geo="Brasil")
         return posicionar("Brasil", valor, d, filtros, dados, conversoes=conversoes)
 
@@ -31,7 +42,8 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
         d = buscar(dados, DS_UF, filtros, recorte_geo=perfil.uf)  # a RFB usa a sigla como recorte
         return posicionar(nome, valor, d, filtros, dados, conversoes=conversoes)
 
-    return concluir(CAMADA, (tentar("Brasil", brasil), tentar("UF", uf)))
+    aviso = PARCIAIS.get(filtros.conceito_ir)
+    return concluir(CAMADA, (tentar("Brasil", brasil), tentar("UF", uf)), (aviso,) if aviso else ())
 
 
 CAMADA = registrar(
