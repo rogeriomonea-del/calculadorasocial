@@ -1,0 +1,363 @@
+"""Carregador do release: release sintético mínimo (regras) e tabelas auxiliares do release real."""
+
+from pathlib import Path
+
+import pytest
+
+from app.engine.tipos import Fonte
+from app.services.release import ErroRelease, Release
+from tests import release_sintetico as rs
+from tests.release_sintetico import linha_limiar
+
+# --- localização do release ---------------------------------------------------------------
+
+
+def test_diretorio_inexistente_da_erro_claro(tmp_path: Path) -> None:
+    with pytest.raises(ErroRelease, match="diretório de releases não existe"):
+        Release(tmp_path / "nada")
+
+
+def test_active_ausente_da_erro_claro(tmp_path: Path) -> None:
+    rs.escrever(tmp_path, ativo=None)
+    with pytest.raises(ErroRelease, match="ACTIVE"):
+        Release(tmp_path)
+
+
+def test_active_vazio_da_erro_claro(tmp_path: Path) -> None:
+    rs.escrever(tmp_path, ativo="   ")
+    with pytest.raises(ErroRelease, match="ACTIVE está vazio"):
+        Release(tmp_path)
+
+
+def test_active_aponta_para_release_inexistente(tmp_path: Path) -> None:
+    rs.escrever(tmp_path, ativo="v2")
+    with pytest.raises(ErroRelease, match=r"release 'v2' .* não existe"):
+        Release(tmp_path)
+
+
+def test_tabela_ausente_da_erro_claro(tmp_path: Path) -> None:
+    rs.escrever(tmp_path)
+    (tmp_path / "v1" / "ppc.parquet").unlink()
+    with pytest.raises(ErroRelease, match=r"ppc\.parquet"):
+        Release(tmp_path)
+
+
+def test_usa_calc_release_dir_quando_sem_argumento(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    rs.escrever(tmp_path)
+    monkeypatch.setenv("CALC_RELEASE_DIR", str(tmp_path))
+    r = Release()
+    assert r.versao == "v1"
+    assert r.distribuicao("RFB_CENTIS_AC2024_RB4") is not None
+
+
+def test_diretorio_padrao_e_data_release_do_repositorio() -> None:
+    assert Path(__file__).resolve().parents[2] / "data" / "release" == Release.DIRETORIO_PADRAO
+
+
+# --- regras do carregador -----------------------------------------------------------------
+
+
+def test_limiares_so_de_limite_superior_ordenados_sem_linhas_maximo(tmp_path: Path) -> None:
+    linhas = [
+        *rs._rb4_basico(),
+        linha_limiar(estatistica="media", percentil_sup=50.0, valor=123.0),
+        linha_limiar(percentil_sup=100.0, valor=9e9, outro_recorte="centil_rfb_100"),
+        linha_limiar(percentil_sup=100.0, valor=9e9, outro_recorte="centil_rfb_110"),
+        linha_limiar(percentil_sup=100.0, valor=9e9, outro_recorte="centil_rfb_120"),
+    ]
+    d = Release(rs.escrever(tmp_path, linhas)).distribuicao("RFB_CENTIS_AC2024_RB4")
+    assert d is not None
+    assert d.limiares == ((1.0, 0.0), (50.0, 100.0), (99.0, 900.0))
+
+
+def test_distribuicao_carrega_fonte_universo_unidade_e_recortes(tmp_path: Path) -> None:
+    d = Release(rs.escrever(tmp_path)).distribuicao("RFB_CENTIS_AC2024_RB4", ano=2024)
+    assert d is not None
+    assert d.fonte == Fonte(
+        dataset_id="RFB_CENTIS_AC2024_RB4",
+        ano_ref=2024,
+        fonte="Receita Federal",
+        url="https://rfb.invalido/",
+        localizacao="BRV!E1 … BRV!E3",
+    )
+    assert d.universo == "entre declarantes de IRPF no Brasil (ano-calendário 2024)"
+    assert d.unidade == "R$/ano por declarante"
+    assert (d.moeda, d.base_preco, d.ancora_zero) == ("BRL", "corrente_2024", 0.0)
+    assert (d.recorte_geo, d.faixa_idade, d.sexo) == ("Brasil", "total", "total")
+
+
+def test_localizacao_comum_nao_e_repetida(tmp_path: Path) -> None:
+    linhas = [linha_limiar(percentil_sup=p, valor=p, localizacao="tab!A1") for p in (10.0, 20.0)]
+    d = Release(rs.escrever(tmp_path, linhas)).distribuicao("RFB_CENTIS_AC2024_RB4")
+    assert d is not None
+    assert d.fonte.localizacao == "tab!A1"
+
+
+@pytest.mark.parametrize("dataset_id", ["FED_SCF_2025_NW_CUT", "FED_SCF_2025_MICRO_NW"])
+def test_patrimonio_liquido_do_scf_nao_tem_ancora(tmp_path: Path, dataset_id: str) -> None:
+    linhas = [
+        linha_limiar(
+            dataset_id=dataset_id,
+            pais="USA",
+            recorte_geo="Estados Unidos",
+            variavel="net_worth",
+            percentil_sup=p,
+            valor=v,
+            moeda="USD",
+            base_preco="constante_2025",
+            ano_ref=2025,
+        )
+        for p, v in [(25.0, -10.0), (50.0, 100.0)]
+    ]
+    d = Release(rs.escrever(tmp_path, linhas)).distribuicao(dataset_id, recorte_geo="Estados Unidos")
+    assert d is not None
+    assert d.ancora_zero is None
+
+
+def test_variavel_ambigua_exige_variavel(tmp_path: Path) -> None:
+    linhas = [*rs._rb4_basico(), linha_limiar(variavel="outra", percentil_sup=50.0, valor=7.0)]
+    r = Release(rs.escrever(tmp_path, linhas))
+    with pytest.raises(ValueError, match="variavel"):
+        r.distribuicao("RFB_CENTIS_AC2024_RB4")
+    d = r.distribuicao("RFB_CENTIS_AC2024_RB4", variavel="outra")
+    assert d is not None and d.limiares == ((50.0, 7.0),)
+    assert r.distribuicao("RFB_CENTIS_AC2024_RB4", variavel="RB4") is not None
+
+
+def test_pais_ambiguo_exige_pais(tmp_path: Path) -> None:
+    linhas = [
+        linha_limiar(
+            dataset_id="WB_PIP_PERCENTILES_2021PPP",
+            pais=pais,
+            recorte_geo="national",
+            variavel="welfare_per_capita_dia",
+            faixa_idade=None,
+            sexo=None,
+            percentil_sup=50.0,
+            valor=v,
+            moeda="USD_PPP2021",
+            base_preco="PPP_2021",
+            ano_ref=2022,
+        )
+        for pais, v in [("BRA", 10.0), ("USA", 60.0)]
+    ]
+    r = Release(rs.escrever(tmp_path, linhas))
+    with pytest.raises(ValueError, match="pais"):
+        r.distribuicao("WB_PIP_PERCENTILES_2021PPP", recorte_geo="national")
+    with pytest.raises(ValueError, match="pais"):
+        r.anos("WB_PIP_PERCENTILES_2021PPP", recorte_geo="national")
+    d = r.distribuicao("WB_PIP_PERCENTILES_2021PPP", recorte_geo="national", pais="USA")
+    assert d is not None
+    assert d.limiares == ((50.0, 60.0),)
+    assert (d.faixa_idade, d.sexo) == ("total", "total")  # sem recorte na fonte = total
+    assert d.universo == "entre residentes nos Estados Unidos"
+    assert r.anos("WB_PIP_PERCENTILES_2021PPP", recorte_geo="national", pais="BRA") == (2022,)
+
+
+def test_ano_none_e_o_mais_recente_e_anos_em_ordem(tmp_path: Path) -> None:
+    linhas = [
+        linha_limiar(
+            dataset_id="IBGE_SIDRA_7438", variavel="rdpc", ano_ref=a, valor=v, base_preco=f"precos_medios_{a}"
+        )
+        for a, v in [(2025, 30.0), (2023, 10.0), (2024, 20.0)]
+    ]
+    r = Release(rs.escrever(tmp_path, linhas))
+    assert r.anos("IBGE_SIDRA_7438") == (2023, 2024, 2025)
+    d = r.distribuicao("IBGE_SIDRA_7438")
+    assert d is not None and d.fonte.ano_ref == 2025 and d.limiares == ((50.0, 30.0),)
+    assert r.anos("IBGE_SIDRA_7438", recorte_geo="ZZ") == ()
+    assert r.anos("NAO_EXISTE") == ()
+    assert r.distribuicao("NAO_EXISTE") is None
+    assert r.distribuicao("IBGE_SIDRA_7438", ano=1999) is None
+
+
+def test_universo_de_uf_nomeia_a_uf(tmp_path: Path) -> None:
+    linhas = [linha_limiar(dataset_id="IBGE_SIDRA_7438", variavel="rdpc", recorte_geo="Bahia")]
+    d = Release(rs.escrever(tmp_path, linhas)).distribuicao("IBGE_SIDRA_7438", recorte_geo="Bahia")
+    assert d is not None and d.universo == "entre residentes da UF Bahia"
+
+
+def test_dataset_sem_descricao_falha_na_carga(tmp_path: Path) -> None:
+    rs.escrever(tmp_path, [linha_limiar(dataset_id="DESCONHECIDO")])
+    with pytest.raises(ErroRelease, match="DESCONHECIDO"):
+        Release(tmp_path)
+
+
+def test_distribuicao_invalida_falha_na_carga(tmp_path: Path) -> None:
+    linhas = [linha_limiar(percentil_sup=10.0, valor=50.0), linha_limiar(percentil_sup=20.0, valor=40.0)]
+    rs.escrever(tmp_path, linhas)
+    with pytest.raises(ErroRelease, match=r"RFB_CENTIS_AC2024_RB4.*não decrescentes"):
+        Release(tmp_path)
+
+
+def test_percentil_repetido_falha_na_carga(tmp_path: Path) -> None:
+    rs.escrever(tmp_path, [linha_limiar(), linha_limiar(valor=200.0)])
+    with pytest.raises(ErroRelease, match="estritamente crescentes"):
+        Release(tmp_path)
+
+
+def test_campo_divergente_numa_distribuicao_falha_na_carga(tmp_path: Path) -> None:
+    linhas = [linha_limiar(percentil_sup=10.0), linha_limiar(percentil_sup=20.0, moeda="USD", valor=200.0)]
+    rs.escrever(tmp_path, linhas)
+    with pytest.raises(ErroRelease, match="moeda"):
+        Release(tmp_path)
+
+
+def test_mundo_cdf_exposta_como_distribuicao(tmp_path: Path) -> None:
+    mundo = [
+        {
+            "ano": 2025,
+            "percentil": p,
+            "valor": v,
+            "moeda": "USD_PPP2021",
+            "base_preco": "PPP_2021",
+            "dataset_id": "WB_PIP_1000BIN_2021PPP",
+            "ano_ref": 2025,
+            "fonte": "WB_1000BIN",
+            "url": "https://wb.invalido/",
+            "localizacao": "year=2025",
+        }
+        for p, v in [(0.2, 0.5), (0.1, 0.3)]
+    ]
+    r = Release(rs.escrever(tmp_path, mundo_cdf=mundo))
+    d = r.distribuicao("WB_PIP_1000BIN_2021PPP", recorte_geo="Mundo")
+    assert d is not None
+    assert d.limiares == ((0.1, 0.3), (0.2, 0.5))
+    assert d.universo == "no mundo, em US$ PPC 2021 por pessoa por dia"
+    assert d.fonte == Fonte("WB_PIP_1000BIN_2021PPP", 2025, "WB_1000BIN", "https://wb.invalido/", "year=2025")
+    assert r.anos("WB_PIP_1000BIN_2021PPP", recorte_geo="Mundo") == (2025,)
+
+
+def _mundo(**kw: object) -> dict[str, object]:
+    linha: dict[str, object] = {
+        "ano": 2025, "percentil": 0.1, "valor": 0.3, "moeda": "USD_PPP2021", "base_preco": "PPP_2021",
+        "dataset_id": "WB_PIP_1000BIN_2021PPP", "ano_ref": 2025, "fonte": "WB_1000BIN",
+        "url": "https://wb.invalido/", "localizacao": "year=2025",
+    }  # fmt: skip
+    linha.update(kw)
+    return linha
+
+
+def _referencia(**kw: object) -> dict[str, object]:
+    linha: dict[str, object] = {
+        "dataset_id": "RFB_GN_AC2024_TAB11", "ano_ref": 2024, "fonte": "RFB", "url": "https://rfb.invalido/",
+        "localizacao": "Tab11!A1", "recorte_geo": "Brasil", "faixa_idade": "total", "sexo": "total",
+        "variavel": "rendimento_total", "estatistica": "media", "valor": 1.0, "moeda": "BRL",
+        "periodicidade": "fluxo_anual", "rotulo": "referência", "notas": "NA",
+    }  # fmt: skip
+    linha.update(kw)
+    return linha
+
+
+@pytest.mark.parametrize(
+    ("tabelas", "mensagem"),
+    [
+        ({"distribuicoes": [linha_limiar(dataset_id="WB_PIP_PERCENTILES_2021PPP", recorte_geo="national",
+                                         pais="ARG")]}, "ARG"),
+        ({"mundo_cdf": [_mundo(dataset_id="OUTRO")]}, "OUTRO"),
+        ({"distribuicoes": [*rs._rb4_basico(), *[linha_limiar(estatistica="contagem",
+                                                               outro_recorte="centil_rfb_1")] * 2]},
+         "contagem repetida"),
+        ({"benchmarks_irpf": [_referencia(periodicidade="mensal")]}, "sem unidade"),
+        ({"ipca_indice": []}, "ipca_indice está vazio"),
+    ],
+)  # fmt: skip
+def test_dados_invalidos_falham_na_carga(
+    tmp_path: Path, tabelas: dict[str, list[object]], mensagem: str
+) -> None:
+    rs.escrever(tmp_path, **tabelas)
+    with pytest.raises(ErroRelease, match=mensagem):
+        Release(tmp_path)
+
+
+def test_coluna_ausente_da_erro_claro(tmp_path: Path) -> None:
+    rs.escrever(tmp_path)
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    pq.write_table(pa.table({"ano": [2024]}), tmp_path / "v1" / "cambio.parquet")
+    with pytest.raises(ErroRelease, match=r"não foi possível ler cambio\.parquet"):
+        Release(tmp_path)
+
+
+def test_referencia_sintetica_e_busca_sem_dataset_id(tmp_path: Path) -> None:
+    r = Release(
+        rs.escrever(tmp_path, benchmarks_irpf=[_referencia(), _referencia(sexo="feminino", valor=2.0)])
+    )
+    (ref,) = r.benchmark(sexo="feminino")
+    assert ref.valor == 2.0 and ref.notas is None and ref.unidade == "R$/ano por declarante"
+    assert len(r.benchmark(ano_ref="2024")) == 2
+
+
+# --- tabelas auxiliares do release real ---------------------------------------------------
+
+
+def test_ipca(release: Release) -> None:
+    assert release.indice_ipca_anual(2025) == 7300.76300454477
+    assert release.indice_ipca_anual(2026) is None  # ano incompleto
+    assert release.indice_ipca_anual(1900) is None
+    assert release.indice_ipca_mensal(2026, 10) == 7706.51540789663
+    assert release.indice_ipca_mensal(2026, 11) is None
+    assert release.ipca_mais_recente() == (2026, 10, 7706.51540789663)
+
+
+def test_ppc_e_cambio(release: Release) -> None:
+    assert release.ppc("BRA", 2021) == 2.44986319541931
+    assert release.ppc("BRA", 1960) is None  # fator nulo na fonte
+    assert release.ppc("XXX", 2021) is None
+    assert release.cambio_anual(2025) == 5.5855
+    assert release.cambio_anual(1800) is None
+
+
+def test_uf(release: Release) -> None:
+    assert release.uf("SP") == ("35", "São Paulo")
+    assert release.uf("ZZ") is None
+
+
+def test_contagem(release: Release) -> None:
+    assert release.contagem("RFB_BENS_CENTIS_T3", 2021, "centil_0_bens_zerados") == 12571298.0
+    assert release.contagem("RFB_BENS_CENTIS_T3", 2021, "centil_inexistente") is None
+
+
+def test_celula_disponivel(release: Release) -> None:
+    chave = {
+        "dataset_id": "IBGE_PNADC_2025_RDPC",
+        "recorte_geo": "Brasil",
+        "faixa_idade": "total",
+        "sexo": "total",
+    }
+    assert release.celula_disponivel("pnadc_celulas", **chave) == (True, None)
+    ok, motivo = release.celula_disponivel("pnadc_celulas", **{**chave, "recorte_geo": "ZZ"})
+    assert not ok and motivo
+    ok, motivo = release.celula_disponivel(
+        "scf_celulas", dataset_id="FED_SCF_2025_MICRO_INC", faixa_idade="<35"
+    )
+    assert ok and motivo == "menos de 30 famílias acima do corte"
+    with pytest.raises(ValueError, match="chave"):
+        release.celula_disponivel("scf_celulas", dataset_id="FED_SCF_2025_MICRO_INC")
+    with pytest.raises(ValueError, match="tabela"):
+        release.celula_disponivel("outra", dataset_id="x")
+
+
+def test_benchmark(release: Release) -> None:
+    (r,) = release.benchmark(
+        dataset_id="RFB_GN_AC2024_TAB11", variavel="dividas_e_onus", recorte_geo="Brasil"
+    )
+    assert r.valor == 32308.96006048277
+    assert r.rotulo == "referência"
+    assert r.unidade == "R$ por declarante (estoque em 31/12)"
+    assert r.fonte.dataset_id == "RFB_GN_AC2024_TAB11" and r.fonte.ano_ref == 2024
+    assert r.notas is not None and r.notas.startswith("Brasil = soma")
+    spe = release.benchmark(dataset_id="SPE_2025_COMB_2023", estatistica="mediana", sexo="feminino")
+    assert [x.valor for x in spe] == [17100.0]
+    assert spe[0].unidade == "R$/ano por adulto"
+    assert release.benchmark(dataset_id="NAO_EXISTE") == ()
+    with pytest.raises(ValueError, match="chave"):
+        release.benchmark(coluna_inexistente="x")
+
+
+def test_mundo_real_e_pip_real(release: Release) -> None:
+    m = release.distribuicao("WB_PIP_1000BIN_2021PPP", ano=2025, recorte_geo="Mundo")
+    assert m is not None and m.limiares[-1] == (99.9, 373.0592264839042) and len(m.limiares) == 999
+    b = release.distribuicao("WB_PIP_PERCENTILES_2021PPP", recorte_geo="national", pais="BRA")
+    assert b is not None and b.universo == "entre residentes no Brasil"

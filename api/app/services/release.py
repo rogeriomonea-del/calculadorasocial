@@ -1,0 +1,431 @@
+"""Carrega em memória o release apontado por <dir>/ACTIVE e implementa o protocolo Dados.
+
+Tudo é lido e validado no construtor: uma distribuição que não possa ser construída derruba a carga,
+para que dados inválidos nunca sejam servidos. As consultas são buscas em dicionários.
+"""
+
+import os
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
+
+from app.engine.dados import Dados
+from app.engine.tipos import Distribuicao, Fonte, Referencia
+
+
+class ErroRelease(RuntimeError):
+    """O release não pôde ser localizado ou carregado."""
+
+
+@dataclass(frozen=True)
+class _Descricao:
+    universo: str  # pode usar {ano} e {onde}
+    unidade: str
+
+
+_RFB_RENDA = _Descricao("entre declarantes de IRPF {onde} (ano-calendário {ano})", "R$/ano por declarante")
+_RDPC = _Descricao("entre residentes {onde}", "R$/mês por pessoa (rendimento domiciliar per capita)")
+_SCF_RENDA = _Descricao("entre famílias americanas", "US$/ano por família (renda usual antes de impostos)")
+_SCF_PATRIMONIO = _Descricao("entre famílias americanas", "US$ de patrimônio líquido por família")
+
+# universo e unidade de cada dataset com limiares; dataset fora desta tabela falha na carga
+_DESCRICOES: dict[str, _Descricao] = {
+    "IBGE_SIDRA_7438": _RDPC,
+    "IBGE_PNADC_2025_RDPC": _RDPC,
+    "IBGE_PNADC_2025_PESSOAL": _Descricao(
+        "entre pessoas de 14 anos ou mais residentes {onde}",
+        "R$/mês por pessoa (rendimento pessoal de todas as fontes)",
+    ),
+    **{
+        f"RFB_CENTIS_AC2024_{c}": _RFB_RENDA
+        for c in ("RTB", "RB1", "RB2", "RB3", "RB4", "RB5", "RB6", "RB7", "RB8", "RB9", "RB10", "RB4_UF")
+    },
+    "RFB_BENS_CENTIS_T3": _Descricao(
+        "entre declarantes de IRPF com bens > 0 (ano-calendário {ano})",
+        "R$ de bens e direitos brutos por declarante (estoque em 31/12, valor declarado)",
+    ),
+    "CENSUS_P60_289_T6": _Descricao("entre domicílios americanos", "US$/ano por domicílio (renda monetária)"),
+    "FED_SCF_2025_MICRO_INC": _SCF_RENDA,
+    "FED_SCF_2025_INC_CUT": _SCF_RENDA,
+    "FED_SCF_2025_MICRO_NW": _SCF_PATRIMONIO,
+    "FED_SCF_2025_NW_CUT": _SCF_PATRIMONIO,
+    "WB_PIP_PERCENTILES_2021PPP": _Descricao("entre residentes {onde}", "US$ PPC 2021/dia por pessoa"),
+    "WB_PIP_1000BIN_2021PPP": _Descricao(
+        "no mundo, em US$ PPC 2021 por pessoa por dia", "US$ PPC 2021/dia por pessoa"
+    ),
+}
+
+_ONDE = {
+    "Brasil": "no Brasil",
+    "Estados Unidos": "nos Estados Unidos",
+    "Exterior (residentes no exterior)": "residentes no exterior",
+}
+_ONDE_PAIS = {"BRA": "no Brasil", "USA": "nos Estados Unidos"}  # recorte "national" do PIP
+
+_SEM_ANCORA = frozenset({"FED_SCF_2025_MICRO_NW", "FED_SCF_2025_NW_CUT"})  # patrimônio líquido
+_LINHAS_MAXIMO = frozenset({"centil_rfb_100", "centil_rfb_110", "centil_rfb_120"})  # nunca são limiares
+
+MUNDO = "WB_PIP_1000BIN_2021PPP"
+RECORTE_MUNDO = "Mundo"
+_VARIAVEL_MUNDO = "welfare_per_capita_dia"
+
+# unidade dos valores de referência, por (dataset_id, periodicidade)
+_UNIDADES_REFERENCIA = {
+    ("RFB_GN_AC2024_TAB3", "fluxo_anual"): "R$/ano por declarante",
+    ("RFB_GN_AC2024_TAB3", "estoque_31dez"): "R$ por declarante (estoque em 31/12)",
+    ("RFB_GN_AC2024_TAB11", "fluxo_anual"): "R$/ano por declarante",
+    ("RFB_GN_AC2024_TAB11", "estoque_31dez"): "R$ por declarante (estoque em 31/12)",
+    ("SPE_2025_COMB_2023", "anual"): "R$/ano por adulto",
+    ("SPE_2025_IRPF2023", "anual"): "R$/ano por declarante",
+}
+_CHAVES_REFERENCIA = frozenset(
+    {
+        "dataset_id",
+        "ano_ref",
+        "recorte_geo",
+        "faixa_idade",
+        "sexo",
+        "variavel",
+        "estatistica",
+        "outro_recorte",
+    }
+)
+_CHAVES_CELULA = {
+    "pnadc_celulas": ("dataset_id", "recorte_geo", "faixa_idade", "sexo"),
+    "scf_celulas": ("dataset_id", "faixa_idade"),
+}
+
+_COLUNAS: dict[str, list[str]] = {
+    "distribuicoes": [
+        "dataset_id", "orgao", "url", "localizacao", "ano_ref", "pais", "recorte_geo", "variavel",
+        "estatistica", "percentil_sup", "faixa_idade", "sexo", "outro_recorte", "valor", "moeda",
+        "base_preco", "periodicidade", "notas",
+    ],
+    "mundo_cdf": [
+        "ano", "percentil", "valor", "moeda", "base_preco", "dataset_id", "ano_ref", "fonte", "url",
+        "localizacao",
+    ],
+    "ipca_anual": ["ano", "indice_medio", "completo"],
+    "ipca_indice": ["ano", "mes", "numero_indice"],
+    "ppc": ["pais", "ano", "fator_ppc"],
+    "cambio": ["ano", "brl_por_usd"],
+    "ufs": ["codigo", "sigla", "nome"],
+    "pnadc_celulas": ["dataset_id", "recorte_geo", "faixa_idade", "sexo", "disponivel", "motivo"],
+    "scf_celulas": ["dataset_id", "faixa_idade", "implicate", "n_percentis_disponiveis", "motivo"],
+    "benchmarks_irpf": [
+        "dataset_id", "ano_ref", "fonte", "url", "localizacao", "recorte_geo", "faixa_idade", "sexo",
+        "variavel", "estatistica", "valor", "moeda", "periodicidade", "rotulo", "notas",
+    ],
+}  # fmt: skip
+
+# (dataset_id, ano, recorte_geo, pais, variavel, faixa_idade, sexo)
+_Chave = tuple[str, int, str, str | None, str, str, str]
+
+
+def _linhas(dados: dict[str, list[Any]]) -> list[dict[str, Any]]:
+    nomes = list(dados)
+    return [dict(zip(nomes, valores, strict=True)) for valores in zip(*dados.values(), strict=True)]
+
+
+def _unico(linhas: list[dict[str, Any]], coluna: str, contexto: str) -> Any:
+    valores = {linha[coluna] for linha in linhas}
+    if len(valores) != 1 or None in valores:
+        raise ErroRelease(
+            f"{contexto}: a coluna {coluna} deveria ter um único valor, tem {sorted(map(str, valores))}"
+        )
+    return valores.pop()
+
+
+def _onde(recorte_geo: str, pais: str | None) -> str:
+    if recorte_geo == "national":
+        if pais not in _ONDE_PAIS:
+            raise ErroRelease(f"país sem descrição para o recorte national: {pais}")
+        return _ONDE_PAIS[pais]
+    return _ONDE.get(recorte_geo, f"da UF {recorte_geo}")
+
+
+class Release(Dados):
+    DIRETORIO_PADRAO = Path(__file__).resolve().parents[3] / "data" / "release"
+
+    def __init__(self, diretorio: str | Path | None = None) -> None:
+        if diretorio is None:
+            diretorio = os.environ.get("CALC_RELEASE_DIR") or self.DIRETORIO_PADRAO
+        raiz = Path(diretorio)
+        if not raiz.is_dir():
+            raise ErroRelease(f"diretório de releases não existe: {raiz}")
+        ativo = raiz / "ACTIVE"
+        if not ativo.is_file():
+            raise ErroRelease(f"arquivo ACTIVE não encontrado em {raiz}")
+        self.versao = ativo.read_text(encoding="utf-8").strip()
+        if not self.versao:
+            raise ErroRelease(f"o arquivo ACTIVE está vazio: {ativo}")
+        self.pasta = raiz / self.versao
+        if not self.pasta.is_dir():
+            raise ErroRelease(f"o release '{self.versao}' apontado por ACTIVE não existe em {raiz}")
+
+        self._dist: dict[_Chave, Distribuicao] = {}
+        self._variaveis: dict[str, set[str]] = defaultdict(set)
+        self._paises: dict[tuple[str, str], set[str | None]] = defaultdict(set)
+        self._anos: dict[tuple[str, str, str | None], tuple[int, ...]] = {}
+        self._ano_recente: dict[tuple[str, str, str | None, str, str, str], int] = {}
+
+        distribuicoes = self._ler("distribuicoes")
+        self._carregar_limiares(distribuicoes)
+        self._carregar_mundo(self._ler("mundo_cdf"))
+        self._indexar_anos()
+        self._carregar_contagens(distribuicoes)
+        self._carregar_referencias(distribuicoes, self._ler("benchmarks_irpf"))
+        self._carregar_auxiliares()
+
+    # --- carga ---------------------------------------------------------------------------
+
+    def _ler(self, tabela: str, filtro: Any = None) -> list[dict[str, Any]]:
+        caminho = self.pasta / f"{tabela}.parquet"
+        if not caminho.is_file():
+            raise ErroRelease(f"tabela ausente no release '{self.versao}': {caminho.name}")
+        try:
+            t = pq.read_table(caminho, columns=_COLUNAS[tabela])
+        except Exception as e:  # coluna ausente, arquivo corrompido
+            raise ErroRelease(f"não foi possível ler {caminho.name}: {e}") from e
+        if filtro is not None:
+            t = t.filter(filtro(t))
+        return _linhas(t.to_pydict())
+
+    def _registrar(self, chave: _Chave, linhas: list[dict[str, Any]], percentil: str, fonte_col: str) -> None:
+        dataset_id, ano, recorte_geo, pais, variavel, faixa_idade, sexo = chave
+        contexto = f"{dataset_id} {ano} {recorte_geo}/{pais}/{variavel}/{faixa_idade}/{sexo}"
+        descricao = _DESCRICOES.get(dataset_id)
+        if descricao is None:
+            raise ErroRelease(f"{dataset_id} tem limiares mas não tem universo/unidade em release.py")
+        linhas.sort(key=lambda linha: linha[percentil])
+        locais = [linha["localizacao"] for linha in linhas]
+        localizacao = locais[0] if len(set(locais)) == 1 else f"{locais[0]} … {locais[-1]}"
+        fonte = Fonte(
+            dataset_id=dataset_id,
+            ano_ref=ano,
+            fonte=_unico(linhas, fonte_col, contexto),
+            url=_unico(linhas, "url", contexto),
+            localizacao=localizacao,
+        )
+        try:
+            self._dist[chave] = Distribuicao(
+                fonte=fonte,
+                universo=descricao.universo.format(ano=ano, onde=_onde(recorte_geo, pais)),
+                unidade=descricao.unidade,
+                moeda=_unico(linhas, "moeda", contexto),
+                base_preco=_unico(linhas, "base_preco", contexto),
+                limiares=tuple((linha[percentil], linha["valor"]) for linha in linhas),
+                ancora_zero=None if dataset_id in _SEM_ANCORA else 0.0,
+                recorte_geo=recorte_geo,
+                faixa_idade=faixa_idade,
+                sexo=sexo,
+            )
+        except ValueError as e:
+            raise ErroRelease(f"distribuição inválida em {contexto}: {e}") from e
+        self._variaveis[dataset_id].add(variavel)
+        self._paises[(dataset_id, recorte_geo)].add(pais)
+
+    def _carregar_limiares(self, distribuicoes: list[dict[str, Any]]) -> None:
+        grupos: dict[_Chave, list[dict[str, Any]]] = defaultdict(list)
+        for linha in distribuicoes:
+            if linha["estatistica"] != "limite_superior" or linha["outro_recorte"] in _LINHAS_MAXIMO:
+                continue
+            chave = (
+                linha["dataset_id"],
+                linha["ano_ref"],
+                linha["recorte_geo"],
+                linha["pais"],
+                linha["variavel"],
+                linha["faixa_idade"] or "total",  # sem recorte na fonte = total
+                linha["sexo"] or "total",
+            )
+            grupos[chave].append(linha)
+        for chave, linhas in grupos.items():
+            self._registrar(chave, linhas, "percentil_sup", "orgao")
+
+    def _carregar_mundo(self, mundo: list[dict[str, Any]]) -> None:
+        grupos: dict[_Chave, list[dict[str, Any]]] = defaultdict(list)
+        for linha in mundo:
+            if linha["dataset_id"] != MUNDO:
+                raise ErroRelease(f"mundo_cdf com dataset_id inesperado: {linha['dataset_id']}")
+            grupos[(MUNDO, linha["ano"], RECORTE_MUNDO, None, _VARIAVEL_MUNDO, "total", "total")].append(
+                linha
+            )
+        for chave, linhas in grupos.items():
+            self._registrar(chave, linhas, "percentil", "fonte")
+
+    def _indexar_anos(self) -> None:
+        anos: dict[tuple[str, str, str | None], set[int]] = defaultdict(set)
+        for dataset_id, ano, recorte_geo, pais, variavel, faixa_idade, sexo in self._dist:
+            anos[(dataset_id, recorte_geo, pais)].add(ano)
+            chave = (dataset_id, recorte_geo, pais, variavel, faixa_idade, sexo)
+            self._ano_recente[chave] = max(ano, self._ano_recente.get(chave, ano))
+        self._anos = {k: tuple(sorted(v)) for k, v in anos.items()}
+
+    def _carregar_contagens(self, distribuicoes: list[dict[str, Any]]) -> None:
+        # o protocolo não tem recorte_geo: só as contagens nacionais são servidas
+        self._contagens: dict[tuple[str, int, str], float] = {}
+        for linha in distribuicoes:
+            if (
+                linha["estatistica"] != "contagem"
+                or linha["recorte_geo"] != "Brasil"
+                or not linha["outro_recorte"]
+            ):
+                continue
+            chave = (linha["dataset_id"], linha["ano_ref"], linha["outro_recorte"])
+            if chave in self._contagens:
+                raise ErroRelease(f"contagem repetida em distribuicoes: {chave}")
+            self._contagens[chave] = linha["valor"]
+
+    def _referencia(self, linha: dict[str, Any], fonte_col: str) -> tuple[dict[str, str], Referencia]:
+        unidade = _UNIDADES_REFERENCIA.get((linha["dataset_id"], linha["periodicidade"]))
+        if unidade is None:
+            raise ErroRelease(
+                f"referência sem unidade em release.py: {linha['dataset_id']} {linha['periodicidade']}"
+            )
+        notas = linha["notas"]
+        ref = Referencia(
+            rotulo=linha.get("rotulo") or "referência",
+            valor=linha["valor"],
+            unidade=unidade,
+            fonte=Fonte(
+                linha["dataset_id"], linha["ano_ref"], linha[fonte_col], linha["url"], linha["localizacao"]
+            ),
+            notas=None if notas in (None, "", "NA") else notas,
+        )
+        campos = {k: str(linha[k]) for k in _CHAVES_REFERENCIA if linha.get(k) is not None}
+        return campos, ref
+
+    def _carregar_referencias(
+        self, distribuicoes: list[dict[str, Any]], benchmarks: list[dict[str, Any]]
+    ) -> None:
+        self._referencias: dict[str, list[tuple[dict[str, str], Referencia]]] = defaultdict(list)
+        spe = [
+            linha
+            for linha in distribuicoes
+            if linha["dataset_id"].startswith("SPE_") and linha["estatistica"] in ("media", "mediana")
+        ]
+        for linha, fonte_col in [*((b, "fonte") for b in benchmarks), *((s, "orgao") for s in spe)]:
+            campos, ref = self._referencia(linha, fonte_col)
+            self._referencias[linha["dataset_id"]].append((campos, ref))
+
+    def _carregar_auxiliares(self) -> None:
+        self._ipca_anual = {
+            r["ano"]: r["indice_medio"]
+            for r in self._ler("ipca_anual")
+            if r["completo"] and r["indice_medio"] is not None
+        }
+        self._ipca_mensal = {(r["ano"], r["mes"]): r["numero_indice"] for r in self._ler("ipca_indice")}
+        if not self._ipca_mensal:
+            raise ErroRelease("ipca_indice está vazio")
+        self._ultimo_mes = max(self._ipca_mensal)
+        self._ppc = {
+            (r["pais"], r["ano"]): r["fator_ppc"] for r in self._ler("ppc") if r["fator_ppc"] is not None
+        }
+        self._cambio = {r["ano"]: r["brl_por_usd"] for r in self._ler("cambio")}
+        self._ufs = {r["sigla"]: (r["codigo"], r["nome"]) for r in self._ler("ufs")}
+        self._celulas: dict[str, dict[tuple[str, ...], tuple[bool, str | None]]] = {
+            "pnadc_celulas": {
+                (r["dataset_id"], r["recorte_geo"], r["faixa_idade"], r["sexo"]): (
+                    r["disponivel"],
+                    r["motivo"],
+                )
+                for r in self._ler("pnadc_celulas")
+            },
+            # a linha sem implicate é o resumo dos 5 implicates empilhados
+            "scf_celulas": {
+                (r["dataset_id"], r["faixa_idade"]): (bool(r["n_percentis_disponiveis"]), r["motivo"])
+                for r in self._ler("scf_celulas", lambda t: pc.is_null(t["implicate"]))
+            },
+        }
+
+    # --- consultas -----------------------------------------------------------------------
+
+    def _pais(self, dataset_id: str, recorte_geo: str, pais: str | None) -> str | None:
+        if pais is not None:
+            return pais
+        paises = self._paises.get((dataset_id, recorte_geo), set())
+        if len(paises) > 1:
+            raise ValueError(
+                f"{dataset_id} em {recorte_geo} tem vários países ({sorted(map(str, paises))}); informe pais"
+            )
+        return next(iter(paises), None)
+
+    def distribuicao(
+        self,
+        dataset_id: str,
+        *,
+        ano: int | None = None,
+        recorte_geo: str = "Brasil",
+        pais: str | None = None,
+        variavel: str | None = None,
+        faixa_idade: str = "total",
+        sexo: str = "total",
+    ) -> Distribuicao | None:
+        variaveis = self._variaveis.get(dataset_id)
+        if not variaveis:
+            return None
+        if variavel is None:
+            if len(variaveis) > 1:
+                raise ValueError(
+                    f"{dataset_id} tem limiares de várias variáveis ({sorted(variaveis)}); informe variavel"
+                )
+            (variavel,) = variaveis
+        pais = self._pais(dataset_id, recorte_geo, pais)
+        if ano is None:
+            ano = self._ano_recente.get((dataset_id, recorte_geo, pais, variavel, faixa_idade, sexo))
+            if ano is None:
+                return None
+        return self._dist.get((dataset_id, ano, recorte_geo, pais, variavel, faixa_idade, sexo))
+
+    def anos(
+        self, dataset_id: str, *, recorte_geo: str = "Brasil", pais: str | None = None
+    ) -> tuple[int, ...]:
+        return self._anos.get((dataset_id, recorte_geo, self._pais(dataset_id, recorte_geo, pais)), ())
+
+    def indice_ipca_anual(self, ano: int) -> float | None:
+        return self._ipca_anual.get(ano)
+
+    def indice_ipca_mensal(self, ano: int, mes: int) -> float | None:
+        return self._ipca_mensal.get((ano, mes))
+
+    def ipca_mais_recente(self) -> tuple[int, int, float]:
+        ano, mes = self._ultimo_mes
+        return ano, mes, self._ipca_mensal[self._ultimo_mes]
+
+    def ppc(self, pais: str, ano: int) -> float | None:
+        return self._ppc.get((pais, ano))
+
+    def cambio_anual(self, ano: int) -> float | None:
+        return self._cambio.get(ano)
+
+    def contagem(self, dataset_id: str, ano: int, outro_recorte: str) -> float | None:
+        return self._contagens.get((dataset_id, ano, outro_recorte))
+
+    def celula_disponivel(self, tabela: str, **chave: str) -> tuple[bool, str | None]:
+        if tabela not in _CHAVES_CELULA:
+            raise ValueError(f"tabela de células desconhecida: {tabela} (use {sorted(_CHAVES_CELULA)})")
+        campos = _CHAVES_CELULA[tabela]
+        if set(chave) != set(campos):
+            raise ValueError(f"chave de {tabela} deve ter exatamente {campos}; recebeu {sorted(chave)}")
+        celula = self._celulas[tabela].get(tuple(chave[c] for c in campos))
+        if celula is None:
+            return False, "combinação sem dados na fonte"
+        return celula
+
+    def benchmark(self, **chave: str) -> tuple[Referencia, ...]:
+        desconhecidas = set(chave) - _CHAVES_REFERENCIA
+        if desconhecidas:
+            raise ValueError(f"chave desconhecida em benchmark: {sorted(desconhecidas)}")
+        if "dataset_id" in chave:
+            candidatas = self._referencias.get(chave["dataset_id"], [])
+        else:
+            candidatas = [c for lista in self._referencias.values() for c in lista]
+        return tuple(ref for campos, ref in candidatas if all(campos.get(k) == v for k, v in chave.items()))
+
+    def uf(self, sigla: str) -> tuple[str, str] | None:
+        return self._ufs.get(sigla)
