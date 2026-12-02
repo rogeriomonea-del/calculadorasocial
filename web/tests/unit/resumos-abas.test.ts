@@ -16,7 +16,8 @@ import {
 type ResultadoCamada = components["schemas"]["ResultadoCamada"];
 const camadas = posicao.camadas as ResultadoCamada[];
 const pc = camadas.find((c) => c.camada === "br_populacao_pc")!;
-const pontos = serie.pontos as PontoSerie[];
+// A fixture JSON alarga tuplas para number[]; o formato é o da API.
+const pontos = serie.pontos as unknown as PontoSerie[];
 
 function semCamada(id: string, motivo: string): CamadaComResultados[] {
   return camadas.map((c) => (c.camada === id ? { ...c, disponivel: false, motivo, resultados: [] } : c));
