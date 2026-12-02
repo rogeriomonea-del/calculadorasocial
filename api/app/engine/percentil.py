@@ -121,4 +121,4 @@ def inverso(p: float, d: Distribuicao) -> float | None:
         return None
     if p <= a:  # abaixo da âncora não há valor menor que zero
         return 0.0
-    return vs[0] * (p - a) / (ps[0] - a)
+    return min(max(vs[0] * (p - a) / (ps[0] - a), 0.0), vs[0])  # segmento de (a, 0) a (p1, v1)

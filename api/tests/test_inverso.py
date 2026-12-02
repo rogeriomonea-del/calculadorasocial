@@ -75,3 +75,22 @@ def test_valor_interpolado_nunca_sai_do_segmento_por_arredondamento() -> None:
     assert x is not None
     assert 5.0 <= x <= 6.0
     assert percentil(x, d).percentil is not None
+
+
+@pytest.mark.parametrize(
+    ("limiares", "ancora"),
+    [
+        # o exemplo da revisão já dava 1 ulp abaixo de v1 (passa com e sem a limitação)
+        ([(50.0, 479.4734266149142), (60.0, 1000.0)], 7.7956),
+        # aqui v1 * (p - a) / (p1 - a) arredondava para 1 ulp ACIMA de v1 = inverso(p1)
+        ([(31.99, 1884419.815729087), (32.99, 3768839.631458174)], 12.72),
+    ],
+)
+def test_segmento_da_ancora_nao_passa_do_primeiro_limiar_por_arredondamento(
+    limiares: list[tuple[float, float]], ancora: float
+) -> None:
+    d = dist(limiares, ancora_zero=ancora)
+    p1, v1 = limiares[0]
+    x = inverso(math.nextafter(p1, 0), d)
+    assert x is not None
+    assert 0.0 <= x <= v1 == inverso(p1, d)
