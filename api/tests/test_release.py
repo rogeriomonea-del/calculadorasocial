@@ -496,3 +496,93 @@ def test_catalogo_real(release: Release) -> None:
     assert len(fontes["CONV_IPCA_BR"].documentos) > 1
     assert fontes["FED_SCF_2025_NW_CUT"].documentos[0].sha256 is None  # transcrito do PDF
     assert release.manifesto.versao == release.versao
+
+
+# --- somas por faixa (concentração) --------------------------------------------------------
+
+
+def _somadas(**kw: tuple[float, float, float]) -> list[dict[str, object]]:
+    """Soma e contagem do RB4 nacional por recorte: {recorte: (percentil_sup, soma, contagem)}."""
+    faixas: dict[str, tuple[float, float, float]] = {
+        "centil_rfb_50": (50.0, 100.0, 10.0),
+        "centil_rfb_99": (99.0, 300.0, 10.0),
+        "centil_rfb_101": (99.5, 200.0, 5.0),
+        "centil_rfb_120": (100.0, 400.0, 5.0),
+        "centil_rfb_100": (100.0, 600.0, 10.0),  # agregado do 1% do topo: 101 + 120
+        **kw,
+    }
+    linhas: list[dict[str, object]] = []
+    for i, (recorte, (p, soma, n)) in enumerate(faixas.items()):
+        linhas.append(
+            linha_limiar(
+                estatistica="soma",
+                percentil_sup=p,
+                valor=soma,
+                outro_recorte=recorte,
+                localizacao=f"BRV!F{i}",
+            )
+        )
+        linhas.append(
+            linha_limiar(
+                estatistica="contagem",
+                variavel="contribuintes",
+                percentil_sup=p,
+                valor=n,
+                outro_recorte=recorte,
+                moeda="PESSOAS",
+                base_preco=None,
+                localizacao=f"BRV!C{i}",
+            )
+        )
+    return linhas
+
+
+def test_somas_por_faixa_na_particao_mais_fina_sem_os_agregados(tmp_path: Path) -> None:
+    outras = [
+        # outra variável e outro recorte geográfico não entram
+        linha_limiar(estatistica="soma", variavel="imposto_devido", percentil_sup=50.0, valor=7.0,
+                     outro_recorte="centil_rfb_50"),
+        linha_limiar(estatistica="soma", recorte_geo="SP", percentil_sup=50.0, valor=7.0,
+                     outro_recorte="centil_rfb_50"),
+    ]  # fmt: skip
+    release = Release(rs.escrever(tmp_path, [*rs._rb4_basico(), *_somadas(), *outras]))
+    s = release.somas("RFB_CENTIS_AC2024_RB4")
+    assert s is not None
+    assert [(f.percentil_sup, f.soma, f.contagem) for f in s.faixas] == [
+        (50.0, 100.0, 10.0),
+        (99.0, 300.0, 10.0),
+        (99.5, 200.0, 5.0),
+        (100.0, 400.0, 5.0),
+    ]
+    assert s.fonte == Fonte("RFB_CENTIS_AC2024_RB4", 2024, "Receita Federal", "https://rfb.invalido/",
+                            "somas BRV!F0 … BRV!F3; contagens BRV!C0 … BRV!C3")  # fmt: skip
+    assert s.universo == "entre declarantes de IRPF no Brasil (ano-calendário 2024)"
+    assert s.unidade == "R$/ano por declarante"
+    assert release.somas("RFB_CENTIS_AC2024_RB4", ano=2024) == s
+    assert release.somas("RFB_CENTIS_AC2024_RB4", ano=2019) is None
+    assert release.somas("IBGE_SIDRA_7438") is None
+
+
+@pytest.mark.parametrize(
+    ("faixas", "mensagem"),
+    [
+        ({"centil_rfb_100": (100.0, 601.0, 10.0)}, "centil_rfb_100 não bate"),
+        ({"centil_rfb_50": (50.0, -1.0, 10.0)}, "soma negativa"),
+        ({"centil_rfb_50": (50.0, 100.0, 0.0)}, "sem contagem"),
+    ],
+)
+def test_somas_inconsistentes_falham_na_carga(
+    tmp_path: Path, faixas: dict[str, tuple[float, float, float]], mensagem: str
+) -> None:
+    rs.escrever(tmp_path, [*rs._rb4_basico(), *_somadas(**faixas)])
+    with pytest.raises(ErroRelease, match=mensagem):
+        Release(tmp_path)
+
+
+def test_somas_reais(release: Release) -> None:
+    rb4 = release.somas("RFB_CENTIS_AC2024_RB4", ano=2024)
+    assert rb4 is not None and len(rb4.faixas) == 118  # 99 centis + 9 décimos + 9 centésimos + o topo
+    assert rb4.faixas[-1].percentil_sup == 100.0 and rb4.faixas[-2].percentil_sup == 99.99
+    bens = release.somas("RFB_BENS_CENTIS_T3")
+    assert bens is not None and bens.fonte.ano_ref == 2021 and len(bens.faixas) == 118
+    assert "com bens > 0" in bens.universo

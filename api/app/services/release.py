@@ -5,6 +5,7 @@ para que dados inválidos nunca sejam servidos. As consultas são buscas em dici
 """
 
 import json
+import math
 import os
 import re
 from collections import Counter, defaultdict
@@ -47,6 +48,23 @@ class FonteCatalogo:
     universo: str | None
     unidade: str | None
     documentos: tuple[Documento, ...]
+
+
+@dataclass(frozen=True)
+class FaixaSomada:
+    percentil_sup: float
+    soma: float  # soma da variável dos limiares na faixa
+    contagem: float  # pessoas (declarantes) na faixa
+
+
+@dataclass(frozen=True)
+class Somas:
+    """Somas por faixa da partição mais fina publicada, em ordem de percentil (concentração, Lorenz)."""
+
+    fonte: Fonte
+    universo: str
+    unidade: str
+    faixas: tuple[FaixaSomada, ...]
 
 
 @dataclass(frozen=True)
@@ -106,6 +124,8 @@ _ONDE_PAIS = {"BRA": "no Brasil", "USA": "nos Estados Unidos"}  # recorte "natio
 
 _SEM_ANCORA = frozenset({"FED_SCF_2025_MICRO_NW", "FED_SCF_2025_NW_CUT"})  # patrimônio líquido
 _LINHAS_MAXIMO = frozenset({"centil_rfb_100", "centil_rfb_110", "centil_rfb_120"})  # nunca são limiares
+# nas somas, estas linhas agregam as faixas acima do percentil indicado (1% e 0,1% do topo)
+_AGREGADOS = {"centil_rfb_100": 99.0, "centil_rfb_110": 99.9}
 
 MUNDO = "WB_PIP_1000BIN_2021PPP"
 RECORTE_MUNDO = "Mundo"
@@ -178,6 +198,11 @@ def _unico(linhas: list[dict[str, Any]], coluna: str, contexto: str) -> Any:
             f"{contexto}: a coluna {coluna} deveria ter um único valor, tem {sorted(map(str, valores))}"
         )
     return valores.pop()
+
+
+def _intervalo(locais: list[str]) -> str:
+    """'A1 … A9' do primeiro ao último local; um só local quando todos coincidem."""
+    return locais[0] if len(set(locais)) == 1 else f"{locais[0]} … {locais[-1]}"
 
 
 def _so_um(valores: set[str | None]) -> str | None:
@@ -253,6 +278,7 @@ class Release(Dados):
         self._carregar_mundo(mundo)
         self._indexar_anos()
         self._carregar_contagens(distribuicoes)
+        self._carregar_somas(distribuicoes)
         self._carregar_referencias(distribuicoes, benchmarks)
         self._carregar_auxiliares()
         self._catalogo = self._montar_catalogo(downloads, distribuicoes, mundo, benchmarks)
@@ -306,8 +332,7 @@ class Release(Dados):
                 f"{contexto}: percentis repetidos ({', '.join(map(str, repetidos))}); o grupo mistura mais "
                 "de uma série, e falta uma coluna na chave de agrupamento do carregador"
             )
-        locais = [linha["localizacao"] for linha in linhas]
-        localizacao = locais[0] if len(set(locais)) == 1 else f"{locais[0]} … {locais[-1]}"
+        localizacao = _intervalo([linha["localizacao"] for linha in linhas])
         fonte = Fonte(
             dataset_id=dataset_id,
             ano_ref=ano,
@@ -376,6 +401,7 @@ class Release(Dados):
     def _carregar_contagens(self, distribuicoes: list[dict[str, Any]]) -> None:
         # o protocolo não tem recorte_geo: só as contagens nacionais são servidas
         self._contagens: dict[tuple[str, int, str], float] = {}
+        self._locais_contagem: dict[tuple[str, int, str], str] = {}
         for linha in distribuicoes:
             if (
                 linha["estatistica"] != "contagem"
@@ -387,6 +413,62 @@ class Release(Dados):
             if chave in self._contagens:
                 raise ErroRelease(f"contagem repetida em distribuicoes: {chave}")
             self._contagens[chave] = linha["valor"]
+            self._locais_contagem[chave] = linha["localizacao"]
+
+    def _carregar_somas(self, distribuicoes: list[dict[str, Any]]) -> None:
+        """Somas nacionais da variável dos limiares, por faixa; os agregados só servem de conferência."""
+        grupos: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+        for linha in distribuicoes:
+            variaveis = self._variaveis.get(linha["dataset_id"], set())
+            if (
+                linha["estatistica"] == "soma"
+                and linha["recorte_geo"] == "Brasil"
+                and linha["outro_recorte"]
+                and variaveis == {linha["variavel"]}
+            ):
+                grupos[(linha["dataset_id"], linha["ano_ref"])].append(linha)
+        self._somas: dict[tuple[str, int], Somas] = {}
+        for (dataset_id, ano), linhas in grupos.items():
+            contexto = f"somas de {dataset_id} {ano}"
+            folhas = sorted(
+                (linha for linha in linhas if linha["outro_recorte"] not in _AGREGADOS),
+                key=lambda linha: linha["percentil_sup"],
+            )
+            faixas = []
+            for linha in folhas:
+                n = self._contagens.get((dataset_id, ano, linha["outro_recorte"]))
+                if n is None or n <= 0:
+                    raise ErroRelease(f"{contexto}: {linha['outro_recorte']} sem contagem positiva")
+                if linha["valor"] < 0:
+                    raise ErroRelease(f"{contexto}: soma negativa em {linha['outro_recorte']}")
+                faixas.append(FaixaSomada(linha["percentil_sup"], linha["valor"], n))
+            for linha in linhas:
+                acima = _AGREGADOS.get(linha["outro_recorte"])
+                if acima is None:
+                    continue
+                total = sum(f.soma for f in faixas if f.percentil_sup > acima)
+                if not math.isclose(total, linha["valor"], rel_tol=1e-9):
+                    raise ErroRelease(
+                        f"{contexto}: {linha['outro_recorte']} não bate com a soma das faixas acima de "
+                        f"P{acima:g}"
+                    )
+            somas = _intervalo([linha["localizacao"] for linha in folhas])
+            contagens = _intervalo(
+                [self._locais_contagem[(dataset_id, ano, linha["outro_recorte"])] for linha in folhas]
+            )
+            descricao = _DESCRICOES[dataset_id]
+            self._somas[(dataset_id, ano)] = Somas(
+                fonte=Fonte(
+                    dataset_id=dataset_id,
+                    ano_ref=ano,
+                    fonte=_unico(linhas, "orgao", contexto),
+                    url=_unico(linhas, "url", contexto),
+                    localizacao=f"somas {somas}; contagens {contagens}",
+                ),
+                universo=descricao.universo.format(ano=ano, onde=_ONDE["Brasil"]),
+                unidade=descricao.unidade,
+                faixas=tuple(faixas),
+            )
 
     def _referencia(self, linha: dict[str, Any], fonte_col: str) -> tuple[dict[str, str], Referencia]:
         unidade = _UNIDADES_REFERENCIA.get((linha["dataset_id"], linha["periodicidade"]))
@@ -575,6 +657,15 @@ class Release(Dados):
         if celula is None:
             return False, "combinação sem dados na fonte"
         return celula
+
+    def somas(self, dataset_id: str, ano: int | None = None) -> Somas | None:
+        """Somas por faixa da variável dos limiares (só fontes que as publicam); ano None = mais recente."""
+        if ano is None:
+            anos = [a for d, a in self._somas if d == dataset_id]
+            if not anos:
+                return None
+            ano = max(anos)
+        return self._somas.get((dataset_id, ano))
 
     def benchmark(self, **chave: str) -> tuple[Referencia, ...]:
         desconhecidas = set(chave) - _CHAVES_REFERENCIA
