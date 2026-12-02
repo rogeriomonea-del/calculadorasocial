@@ -96,6 +96,18 @@ class Resultado(_Saida):
     avisos: list[str] = Field(description="ressalvas sobre o resultado")
 
 
+class Populacao(_Saida):
+    total: float = Field(description="tamanho do universo da distribuição (pessoas, declarantes ou famílias)")
+    unidade: str = Field(description='"pessoas", "declarantes" ou "famílias"')
+    fonte: Fonte = Field(description="de onde vem a contagem")
+    n_amostra: int | None = Field(description="entrevistas na célula, quando a fonte é uma pesquisa amostral")
+    nota: str | None = Field(description="quando a contagem vem de outro dataset da mesma pesquisa")
+    abaixo: float | None = Field(
+        description="quantos do universo ficam abaixo do perfil (total vezes percentil, sobre 100); null "
+        "sem percentil pontual (cauda aberta, faixa ou indisponível)"
+    )
+
+
 class ItemResultado(_Saida):
     rotulo: str = Field(description='recorte do item, ex. "Brasil", "São Paulo"')
     valor_usado: float | None = Field(
@@ -107,6 +119,9 @@ class ItemResultado(_Saida):
     moeda: str | None = Field(description="moeda do valor usado")
     base_preco: str | None = Field(description="base de preço do valor usado")
     conversoes: list[str] = Field(description="cada conversão aplicada, em português")
+    populacao: Populacao | None = Field(
+        description="tamanho do universo e quantos ficam abaixo do perfil; null quando o release não o tem"
+    )
 
 
 class ResultadoCamada(_Saida):

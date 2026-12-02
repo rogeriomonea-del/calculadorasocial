@@ -239,6 +239,7 @@ def _item_com_erro() -> dict[str, object]:
         "moeda": None,
         "base_preco": None,
         "conversoes": [],
+        "populacao": None,
     }
 
 
@@ -298,6 +299,7 @@ def _paises_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: F
                 valor_usado=valor,
                 resultado=ResultadoSaida.model_validate(resultado),
                 fonte=Fonte.model_validate(pais.fonte),
+                populacao=None,
                 ano=ano,
                 moeda=pais.moeda,
                 base_preco=pais.base_preco,

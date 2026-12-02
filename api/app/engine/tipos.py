@@ -156,6 +156,18 @@ class Filtros(BaseModel):
 
 
 @dataclass(frozen=True)
+class Populacao:
+    """Tamanho do universo de uma distribuição, como a fonte o publica ou o expande."""
+
+    total: float  # pessoas, declarantes ou famílias no universo
+    unidade: str  # "pessoas", "declarantes", "famílias"
+    fonte: Fonte
+    n_amostra: int | None = None  # entrevistas na célula, quando a fonte é uma pesquisa amostral
+    nota: str | None = None  # quando a contagem vem de outro dataset da mesma pesquisa
+    abaixo: float | None = None  # quantos ficam abaixo do perfil; None sem percentil pontual
+
+
+@dataclass(frozen=True)
 class ItemResultado:
     rotulo: str  # ex. "Brasil", "Bahia", "entre todos os declarantes"
     valor_usado: float | None  # valor já convertido para a moeda e a base de preço da distribuição
@@ -165,6 +177,7 @@ class ItemResultado:
     moeda: str | None
     base_preco: str | None
     conversoes: tuple[str, ...] = ()  # frases legíveis de cada conversão aplicada
+    populacao: Populacao | None = None  # tamanho do universo; None quando a fonte não o publica
 
 
 @dataclass(frozen=True)

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Calculadora social",
-    "version": "2"
+    "version": "3"
   },
   "paths": {
     "/api/v1/saude": {
@@ -1261,6 +1261,30 @@
             "type": "array",
             "title": "Filtros",
             "description": "campos de filtros que mudam o resultado da camada"
+          },
+          "recortes": {
+            "$ref": "#/components/schemas/Recortes",
+            "description": "faixas etárias e sexos com séries na camada; vazios sem recorte"
+          },
+          "anos_projecao": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Anos Projecao",
+            "description": "anos que são projeção ou nowcast da fonte, não observação"
+          },
+          "ano_padrao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano Padrao",
+            "description": "ano usado quando o pedido não diz o ano: o último observado"
           }
         },
         "type": "object",
@@ -1272,7 +1296,10 @@
           "entradas",
           "datasets",
           "anos",
-          "filtros"
+          "filtros",
+          "recortes",
+          "anos_projecao",
+          "ano_padrao"
         ],
         "title": "Camada"
       },
@@ -1995,6 +2022,17 @@
             "title": "Conversoes",
             "description": "cada conversão aplicada, em português"
           },
+          "populacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Populacao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "tamanho do universo e quantos ficam abaixo do perfil; null quando o release não o tem"
+          },
           "codigo": {
             "type": "string",
             "title": "Codigo",
@@ -2047,6 +2085,7 @@
           "moeda",
           "base_preco",
           "conversoes",
+          "populacao",
           "codigo",
           "sigla",
           "nome",
@@ -2130,6 +2169,17 @@
             "type": "array",
             "title": "Conversoes",
             "description": "cada conversão aplicada, em português"
+          },
+          "populacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Populacao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "tamanho do universo e quantos ficam abaixo do perfil; null quando o release não o tem"
           }
         },
         "type": "object",
@@ -2141,7 +2191,8 @@
           "ano",
           "moeda",
           "base_preco",
-          "conversoes"
+          "conversoes",
+          "populacao"
         ],
         "title": "ItemResultado"
       },
@@ -2775,6 +2826,96 @@
           "avisos"
         ],
         "title": "PontoSerieUsuario"
+      },
+      "Populacao": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "tamanho do universo da distribuição (pessoas, declarantes ou famílias)"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade",
+            "description": "\"pessoas\", \"declarantes\" ou \"famílias\""
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/Fonte",
+            "description": "de onde vem a contagem"
+          },
+          "n_amostra": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Amostra",
+            "description": "entrevistas na célula, quando a fonte é uma pesquisa amostral"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota",
+            "description": "quando a contagem vem de outro dataset da mesma pesquisa"
+          },
+          "abaixo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abaixo",
+            "description": "quantos do universo ficam abaixo do perfil (total vezes percentil, sobre 100); null sem percentil pontual (cauda aberta, faixa ou indisponível)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "unidade",
+          "fonte",
+          "n_amostra",
+          "nota",
+          "abaixo"
+        ],
+        "title": "Populacao"
+      },
+      "Recortes": {
+        "properties": {
+          "faixas_etarias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Faixas Etarias",
+            "description": "faixas etárias com séries publicadas, pela idade inicial"
+          },
+          "sexos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sexos",
+            "description": "sexos com séries publicadas (sem o total)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "faixas_etarias",
+          "sexos"
+        ],
+        "title": "Recortes"
       },
       "Release": {
         "properties": {

@@ -88,3 +88,19 @@ def test_fontes_inclui_as_auxiliares_de_conversao(cliente: TestClient) -> None:
         assert doc["sha256"] and doc["baixado_em"], dataset_id  # o download do manifesto
     assert fontes["BCB_SGS_433"]["anos"][0] == 1980
     assert fontes["IBGE_SIDRA_7526"]["anos"] == list(range(2012, 2026))
+
+
+def test_camadas_listam_recortes_projecoes_e_ano_padrao(cliente: TestClient) -> None:
+    camadas = {c["id"]: c for c in cliente.get("/api/v1/metadados/camadas").json()}
+    cond = camadas["br_condicional"]["recortes"]
+    assert cond["faixas_etarias"] == ["0-17", "14-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
+    assert cond["sexos"] == ["feminino", "masculino"]
+    scf = camadas["eua_patrimonio"]["recortes"]
+    assert scf["faixas_etarias"] == ["<35", "35-44", "45-54", "55-64", "65-74", "75+"]
+    assert camadas["br_populacao_pc"]["recortes"] == {"faixas_etarias": [], "sexos": []}
+
+    mundo = camadas["mundo_bem_estar"]
+    assert mundo["anos_projecao"] == [2019, 2025, 2026]  # o PIP marca 2019 como projeção (tipo_estimativa)
+    assert mundo["ano_padrao"] == 2024  # o último observado, não a projeção
+    assert camadas["br_populacao_pc"]["anos_projecao"] == []
+    assert camadas["br_populacao_pc"]["ano_padrao"] == 2025

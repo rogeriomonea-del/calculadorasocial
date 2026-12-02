@@ -17,7 +17,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from app.engine.dados import Dados
-from app.engine.tipos import Distribuicao, Fonte, Referencia
+from app.engine.tipos import Distribuicao, Fonte, Populacao, Referencia
 
 
 class ErroRelease(RuntimeError):
@@ -150,6 +150,8 @@ _VARIAVEL_MUNDO = "welfare_per_capita_dia"
 # média do país e média do bin nacional que cruza P10 … P99, em ordem
 METRICAS_PAIS = ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))
 SIDRA_7526 = "IBGE_SIDRA_7526"
+_SIDRA_7438 = "IBGE_SIDRA_7438"
+_PNADC_RDPC = "IBGE_PNADC_2025_RDPC"
 # tabelas auxiliares das conversões: dataset_id e unidade no catálogo de fontes
 IPCA = "BCB_SGS_433"
 PTAX = "BCB_SGS_3694"
@@ -198,7 +200,7 @@ _COLUNAS: dict[str, list[str]] = {
     ],
     "mundo_cdf": [
         "ano", "percentil", "valor", "moeda", "base_preco", "dataset_id", "ano_ref", "fonte", "url",
-        "localizacao", "projecao",
+        "localizacao", "projecao", "pop_total", "unidade_pop",
     ],
     "mundo_paises": [
         "ano", "code", *METRICAS_PAIS, "moeda", "base_preco", "dataset_id", "ano_ref", "fonte", "url",
@@ -213,8 +215,14 @@ _COLUNAS: dict[str, list[str]] = {
     "ppc": ["pais", "ano", "fator_ppc", *_RASTREIO],
     "cambio": ["ano", "brl_por_usd", *_RASTREIO],
     "ufs": ["codigo", "sigla", "nome"],
-    "pnadc_celulas": ["dataset_id", "recorte_geo", "faixa_idade", "sexo", "disponivel", "motivo"],
-    "scf_celulas": ["dataset_id", "faixa_idade", "implicate", "n_percentis_disponiveis", "motivo"],
+    "pnadc_celulas": [
+        "dataset_id", "recorte_geo", "faixa_idade", "sexo", "disponivel", "motivo", "n_amostra",
+        "populacao_estimada", *_RASTREIO,
+    ],
+    "scf_celulas": [
+        "dataset_id", "faixa_idade", "implicate", "n_percentis_disponiveis", "motivo", "n_familias", "peso",
+        *_RASTREIO,
+    ],
     "benchmarks_irpf": [
         "dataset_id", "ano_ref", "fonte", "url", "localizacao", "recorte_geo", "faixa_idade", "sexo",
         "variavel", "estatistica", "valor", "moeda", "periodicidade", "rotulo", "notas",
@@ -322,6 +330,7 @@ class Release(Dados):
         self._carregar_auxiliares()
         self._carregar_paises()
         self._carregar_7526()
+        self._carregar_populacoes(distribuicoes, mundo)
         self._catalogo = self._montar_catalogo(downloads, distribuicoes, mundo, benchmarks)
         self._fontes_auxiliares = self._montar_fontes_auxiliares()
 
@@ -581,6 +590,75 @@ class Release(Dados):
             },
         }
 
+    def _carregar_populacoes(self, distribuicoes: list[dict[str, Any]], mundo: list[dict[str, Any]]) -> None:
+        """Tamanho do universo de cada distribuição, por (dataset_id, ano, recorte_geo, faixa, sexo).
+
+        PNADC: a população expandida da célula (e a da SIDRA 7438 de 2025, que é a mesma pesquisa). RFB:
+        a soma dos declarantes dos centis, sem as linhas que agregam o 1% e o 0,1% do topo. SCF: a soma
+        dos pesos dos 5 implicates (os pesos vêm divididos por 5). Mundo: a população somada do ano.
+        """
+        pops: dict[tuple[str, int, str, str, str], Populacao] = {}
+
+        def rastreio(r: dict[str, Any], localizacao: str | None = None) -> Fonte:
+            return Fonte(r["dataset_id"], r["ano_ref"], r["fonte"], r["url"], localizacao or r["localizacao"])
+
+        for r in self._ler("pnadc_celulas"):
+            if not r["disponivel"] or r["populacao_estimada"] is None:
+                continue
+            pop = Populacao(r["populacao_estimada"], "pessoas", rastreio(r), n_amostra=r["n_amostra"])
+            pops[(r["dataset_id"], r["ano_ref"], r["recorte_geo"], r["faixa_idade"], r["sexo"])] = pop
+            if r["dataset_id"] == _PNADC_RDPC and r["faixa_idade"] == "total" and r["sexo"] == "total":
+                nota = (
+                    f"contagem da PNAD Contínua {r['ano_ref']} (microdados, {_PNADC_RDPC}), a mesma pesquisa "
+                    f"de que sai a {_SIDRA_7438}"
+                )
+                pops[(_SIDRA_7438, r["ano_ref"], r["recorte_geo"], "total", "total")] = Populacao(
+                    pop.total, "pessoas", pop.fonte, n_amostra=pop.n_amostra, nota=nota
+                )
+
+        centis: dict[tuple[str, int, str], list[dict[str, Any]]] = defaultdict(list)
+        for linha in distribuicoes:
+            if (
+                linha["dataset_id"].startswith("RFB_CENTIS_")
+                and linha["estatistica"] == "contagem"
+                and linha["variavel"] == "contribuintes"
+                and linha["outro_recorte"] not in _AGREGADOS
+            ):
+                centis[(linha["dataset_id"], linha["ano_ref"], linha["recorte_geo"])].append(linha)
+        for (dataset_id, ano, recorte), linhas in centis.items():
+            linhas.sort(key=lambda linha: int(linha["outro_recorte"].rsplit("_", 1)[1]))
+            local = _intervalo([linha["localizacao"] for linha in linhas])
+            fonte = Fonte(dataset_id, ano, linhas[0]["orgao"], linhas[0]["url"], local)
+            pops[(dataset_id, ano, recorte, "total", "total")] = Populacao(
+                sum(linha["valor"] for linha in linhas), "declarantes", fonte
+            )
+
+        for r in self._ler("scf_celulas", lambda t: pc.is_null(t["implicate"])):
+            if r["peso"] is None:
+                continue
+            pops[(r["dataset_id"], r["ano_ref"], "Estados Unidos", r["faixa_idade"], "total")] = Populacao(
+                r["peso"], "famílias", rastreio(r), n_amostra=r["n_familias"]
+            )
+
+        por_ano: dict[int, dict[str, Any]] = {}
+        for linha in mundo:
+            if linha["pop_total"] is not None:
+                por_ano.setdefault(linha["ano"], linha)
+        for ano, linha in por_ano.items():
+            if linha["unidade_pop"] != "milhoes":
+                raise ErroRelease(
+                    f"mundo_cdf {ano}: unidade de população inesperada ({linha['unidade_pop']})"
+                )
+            pops[(MUNDO, ano, RECORTE_MUNDO, "total", "total")] = Populacao(
+                linha["pop_total"] * 1e6, "pessoas", rastreio(linha, f"mundo_cdf ano={ano} pop_total")
+            )
+        self._populacoes = pops
+
+    def populacao(self, d: Distribuicao) -> Populacao | None:
+        return self._populacoes.get(
+            (d.fonte.dataset_id, d.fonte.ano_ref, d.recorte_geo, d.faixa_idade, d.sexo)
+        )
+
     def _carregar_paises(self) -> None:
         malha = self.pasta / "malhas" / "mundo.geojson"
         try:
@@ -747,6 +825,17 @@ class Release(Dados):
         """Se há distribuição do dataset neste recorte em algum ano."""
         pais = self._pais(dataset_id, recorte_geo, pais)
         return (dataset_id, recorte_geo, pais, faixa_idade, sexo) in self._recortes
+
+    def recortes(self, datasets: tuple[str, ...]) -> tuple[list[str], list[str]]:
+        """(faixas etárias, sexos) com limiares em algum dos datasets, sem o "total"; faixas pela idade."""
+        faixas = {r[3] for r in self._recortes if r[0] in datasets} - {"total"}
+        sexos = {r[4] for r in self._recortes if r[0] in datasets} - {"total"}
+
+        def inicio(faixa: str) -> tuple[int, str]:
+            numero = re.match(r"\d+", faixa.lstrip("<"))
+            return (0 if faixa.startswith("<") or numero is None else int(numero.group()), faixa)
+
+        return sorted(faixas, key=inicio), sorted(sexos)
 
     def projecao(self, dataset_id: str, ano: int) -> bool:
         return (dataset_id, ano) in self._projetados

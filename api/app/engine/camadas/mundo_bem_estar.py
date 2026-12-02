@@ -8,6 +8,7 @@ from app.engine.camadas._comum import (
     Indisponivel,
     _fator,
     buscar,
+    com_populacao,
     concluir,
     indisponivel,
     montar,
@@ -62,7 +63,7 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
     def mundo() -> ItemResultado:
         ano = _ano_mundo(filtros, dados, avisos)
         d = buscar(dados, MUNDO, filtros.model_copy(update={"ano": ano}), recorte_geo="Mundo")
-        return montar("mundo", diario, d, conversoes)
+        return com_populacao(montar("mundo", diario, d, conversoes), dados.populacao(d))
 
     def nacional(rotulo: str, pais: str) -> ItemResultado:
         d = buscar(dados, PIP, filtros, recorte_geo="national", pais=pais)

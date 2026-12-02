@@ -2,12 +2,21 @@
 
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from app.engine.conversoes import converter_moeda, deflacionar, renda_per_capita
 from app.engine.dados import Dados
 from app.engine.percentil import percentil
-from app.engine.tipos import Camada, Distribuicao, Filtros, ItemResultado, Resultado, ResultadoCamada
+from app.engine.tipos import (
+    Camada,
+    Distribuicao,
+    Filtros,
+    ItemResultado,
+    Populacao,
+    Resultado,
+    ResultadoCamada,
+)
 
 
 class Indisponivel(Exception):
@@ -180,7 +189,17 @@ def posicionar(
     deflacao = para_dezembro if estoque else para_media_anual
     ano = ano_base(d)
     convertido, frase = deflacao(valor, d.fonte.ano_ref if ano is None else ano, filtros, dados)
-    return montar(rotulo, convertido, d, (*conversoes, frase))
+    return com_populacao(montar(rotulo, convertido, d, (*conversoes, frase)), dados.populacao(d))
+
+
+def com_populacao(item: ItemResultado, populacao: Populacao | None) -> ItemResultado:
+    """Anexa o tamanho do universo e quantos ficam abaixo do perfil: total vezes percentil, sobre 100, só com
+    percentil pontual (cauda aberta, faixa ou indisponível não dizem quantos)."""
+    if populacao is None:
+        return item
+    p = item.resultado.percentil
+    abaixo = None if p is None or not item.resultado.disponivel else populacao.total * p / 100
+    return replace(item, populacao=replace(populacao, abaixo=abaixo))
 
 
 def montar(rotulo: str, valor: float, d: Distribuicao, conversoes: tuple[str, ...]) -> ItemResultado:

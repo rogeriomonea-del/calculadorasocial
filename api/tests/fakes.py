@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.engine.tipos import Distribuicao, Fonte, Referencia
+from app.engine.tipos import Distribuicao, Fonte, Populacao, Referencia
 
 # índices escolhidos para fatores redondos: out/2026 → média de 2025 = 0,8; → dez/2021 = 0,5
 IPCA_MENSAL = {(2026, 10): 1000.0, (2021, 12): 500.0, (2025, 6): 800.0}
@@ -36,6 +36,8 @@ class FakeDados:
     projetados: set[tuple[str, int]] = field(default_factory=set)
     referencias: list[tuple[dict[str, str], Referencia]] = field(default_factory=list)
     chamadas: list[dict[str, Any]] = field(default_factory=list)  # pedidos a distribuicao()
+    # (dataset_id, ano, recorte_geo, faixa, sexo) -> tamanho do universo
+    populacoes: dict[tuple[str, int, str, str, str], Populacao] = field(default_factory=dict)
 
     def adicionar(
         self,
@@ -126,6 +128,11 @@ class FakeDados:
 
     def contagem(self, dataset_id: str, ano: int, outro_recorte: str) -> float | None:
         return self.contagens.get((dataset_id, ano, outro_recorte))
+
+    def populacao(self, d: Distribuicao) -> Populacao | None:
+        return self.populacoes.get(
+            (d.fonte.dataset_id, d.fonte.ano_ref, d.recorte_geo, d.faixa_idade, d.sexo)
+        )
 
     def celula_disponivel(self, tabela: str, **chave: str) -> tuple[bool, str | None]:
         return self.celulas.get((tabela, frozenset(chave.items())), (False, "combinação sem dados na fonte"))

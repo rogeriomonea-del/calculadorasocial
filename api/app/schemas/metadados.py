@@ -42,3 +42,13 @@ class Camada(BaseModel):
     datasets: list[str]
     anos: list[int] = Field(description="anos com dados em algum dos datasets da camada")
     filtros: list[str] = Field(description="campos de filtros que mudam o resultado da camada")
+    recortes: "Recortes" = Field(
+        description="faixas etárias e sexos com séries na camada; vazios sem recorte"
+    )
+    anos_projecao: list[int] = Field(description="anos que são projeção ou nowcast da fonte, não observação")
+    ano_padrao: int | None = Field(description="ano usado quando o pedido não diz o ano: o último observado")
+
+
+class Recortes(BaseModel):
+    faixas_etarias: list[str] = Field(description="faixas etárias com séries publicadas, pela idade inicial")
+    sexos: list[str] = Field(description="sexos com séries publicadas (sem o total)")

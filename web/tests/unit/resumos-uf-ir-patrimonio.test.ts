@@ -46,6 +46,7 @@ function itemUf(sigla: string, nome: string, codigo: string, r: S["Resultado"]):
     moeda: "BRL",
     base_preco: "precos_medios_2025",
     conversoes: [],
+    populacao: null,
     codigo,
     sigla,
     nome,
@@ -145,6 +146,7 @@ describe("resumoDeclarantes (aba Declarantes de IR)", () => {
     moeda: "BRL",
     base_preco: "corrente_2024",
     conversoes: ["renda mensal multiplicada por 12", "deflacionado de 10/2026 para a média de 2024 pelo IPCA (fator 0,9021)"],
+    populacao: null,
   };
   const serie: SerieDistribuicao = {
     rotulo: "Brasil",

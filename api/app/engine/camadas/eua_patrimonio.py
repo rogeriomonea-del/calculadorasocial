@@ -9,6 +9,7 @@ from app.engine.camadas._comum import (
     aviso_base_dolar,
     aviso_modo,
     buscar,
+    com_populacao,
     concluir,
     faixa_scf,
     indisponivel,
@@ -45,15 +46,14 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
         ok, motivo = dados.celula_disponivel("scf_celulas", dataset_id=DS, faixa_idade=fx)
         if not ok:
             return indisponivel(rotulo, motivo or "combinação sem dados na fonte")
-        return montar(
-            rotulo, dolares, buscar(dados, DS, filtros, recorte_geo=EUA, faixa_idade=fx), conversoes
-        )
+        df = buscar(dados, DS, filtros, recorte_geo=EUA, faixa_idade=fx)
+        return com_populacao(montar(rotulo, dolares, df, conversoes), dados.populacao(df))
 
     avisos = [aviso_modo(filtros), *aviso_base_dolar(d, ano)]
     if perfil.dividas is None:
         avisos.append("dívidas não informadas: consideradas zero")
     itens = (
-        montar(TODAS, dolares, d, conversoes),
+        com_populacao(montar(TODAS, dolares, d, conversoes), dados.populacao(d)),
         tentar("faixa etária", faixa),
         _divida(perfil, filtros, dados, d),
     )

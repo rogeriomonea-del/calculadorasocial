@@ -211,6 +211,18 @@ export interface components {
              * @description campos de filtros que mudam o resultado da camada
              */
             filtros: string[];
+            /** @description faixas etárias e sexos com séries na camada; vazios sem recorte */
+            recortes: components["schemas"]["Recortes"];
+            /**
+             * Anos Projecao
+             * @description anos que são projeção ou nowcast da fonte, não observação
+             */
+            anos_projecao: number[];
+            /**
+             * Ano Padrao
+             * @description ano usado quando o pedido não diz o ano: o último observado
+             */
+            ano_padrao: number | null;
         };
         /** Concentracao */
         Concentracao: {
@@ -516,6 +528,8 @@ export interface components {
              * @description cada conversão aplicada, em português
              */
             conversoes: string[];
+            /** @description tamanho do universo e quantos ficam abaixo do perfil; null quando o release não o tem */
+            populacao: components["schemas"]["Populacao"] | null;
             /**
              * Codigo
              * @description código IBGE da UF ou código do país (ISO_A3 das malhas)
@@ -572,6 +586,8 @@ export interface components {
              * @description cada conversão aplicada, em português
              */
             conversoes: string[];
+            /** @description tamanho do universo e quantos ficam abaixo do perfil; null quando o release não o tem */
+            populacao: components["schemas"]["Populacao"] | null;
         };
         /** Limiares */
         Limiares: {
@@ -870,6 +886,49 @@ export interface components {
             itens: components["schemas"]["ItemResultado"][];
             /** Avisos */
             avisos: string[];
+        };
+        /** Populacao */
+        Populacao: {
+            /**
+             * Total
+             * @description tamanho do universo da distribuição (pessoas, declarantes ou famílias)
+             */
+            total: number;
+            /**
+             * Unidade
+             * @description "pessoas", "declarantes" ou "famílias"
+             */
+            unidade: string;
+            /** @description de onde vem a contagem */
+            fonte: components["schemas"]["Fonte"];
+            /**
+             * N Amostra
+             * @description entrevistas na célula, quando a fonte é uma pesquisa amostral
+             */
+            n_amostra: number | null;
+            /**
+             * Nota
+             * @description quando a contagem vem de outro dataset da mesma pesquisa
+             */
+            nota: string | null;
+            /**
+             * Abaixo
+             * @description quantos do universo ficam abaixo do perfil (total vezes percentil, sobre 100); null sem percentil pontual (cauda aberta, faixa ou indisponível)
+             */
+            abaixo: number | null;
+        };
+        /** Recortes */
+        Recortes: {
+            /**
+             * Faixas Etarias
+             * @description faixas etárias com séries publicadas, pela idade inicial
+             */
+            faixas_etarias: string[];
+            /**
+             * Sexos
+             * @description sexos com séries publicadas (sem o total)
+             */
+            sexos: string[];
         };
         /** Release */
         Release: {

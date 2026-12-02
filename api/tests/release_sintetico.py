@@ -49,6 +49,8 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "url": _S,
         "localizacao": _S,
         "projecao": _B,
+        "pop_total": _F,
+        "unidade_pop": _S,
     },
     "mundo_paises": {
         "ano": _I,
@@ -87,6 +89,9 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "sexo": _S,
         "disponivel": _B,
         "motivo": _S,
+        "n_amostra": _I,
+        "populacao_estimada": _F,
+        **_RASTREIO,
     },
     "scf_celulas": {
         "dataset_id": _S,
@@ -94,6 +99,9 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "implicate": _I,
         "n_percentis_disponiveis": _I,
         "motivo": _S,
+        "n_familias": _I,
+        "peso": _F,
+        **_RASTREIO,
     },
     "benchmarks_irpf": {
         "dataset_id": _S,

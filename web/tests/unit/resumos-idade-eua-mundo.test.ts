@@ -35,7 +35,7 @@ function resultado(percentil: number | null, extra: Partial<S["Resultado"]> = {}
 }
 
 function item(rotulo: string, r: S["Resultado"], extra: Partial<Item> = {}): Item {
-  return { rotulo, valor_usado: 6000, resultado: r, fonte: FONTE, ano: 2025, moeda: "BRL", base_preco: "b", conversoes: [], ...extra };
+  return { rotulo, valor_usado: 6000, resultado: r, fonte: FONTE, ano: 2025, moeda: "BRL", base_preco: "b", conversoes: [], populacao: null, ...extra };
 }
 
 describe("idadeDaFaixaPnadc", () => {

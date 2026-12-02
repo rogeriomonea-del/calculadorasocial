@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from app.engine.tipos import Distribuicao, Referencia
+from app.engine.tipos import Distribuicao, Populacao, Referencia
 
 
 class Dados(Protocol):
@@ -44,6 +44,9 @@ class Dados(Protocol):
 
     def contagem(self, dataset_id: str, ano: int, outro_recorte: str) -> float | None:
         """Contagem publicada (ex. declarantes do centil_0_bens_zerados)."""
+
+    def populacao(self, d: Distribuicao) -> Populacao | None:
+        """Tamanho do universo da distribuição (sem `abaixo`); None se o release não o tem."""
 
     def celula_disponivel(self, tabela: str, **chave: str) -> tuple[bool, str | None]:
         """(disponível, motivo) da célula em pnadc_celulas ou scf_celulas."""

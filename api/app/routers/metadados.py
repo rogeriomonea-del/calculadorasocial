@@ -44,16 +44,25 @@ def release_(release: ReleaseCarregado) -> s.Release:
 @router.get("/camadas", response_model=list[s.Camada])
 def camadas(release: ReleaseCarregado) -> list[s.Camada]:
     anos = {f.dataset_id: f.anos for f in release.fontes()}
-    return [
-        s.Camada(
-            id=c.id,
-            titulo=c.titulo,
-            universo=c.universo,
-            unidade=c.unidade,
-            entradas=list(c.entradas),
-            datasets=list(c.datasets),
-            anos=sorted({a for d in c.datasets for a in anos.get(d, ())}),
-            filtros=["ano", *_FILTROS_EXTRAS[c.id]],
+    saida = []
+    for c in camadas_registradas():
+        anos_camada = sorted({a for d in c.datasets for a in anos.get(d, ())})
+        projecao = [a for a in anos_camada if any(release.projecao(d, a) for d in c.datasets)]
+        observados = [a for a in anos_camada if a not in projecao]
+        faixas, sexos = release.recortes(c.datasets)
+        saida.append(
+            s.Camada(
+                id=c.id,
+                titulo=c.titulo,
+                universo=c.universo,
+                unidade=c.unidade,
+                entradas=list(c.entradas),
+                datasets=list(c.datasets),
+                anos=anos_camada,
+                filtros=["ano", *_FILTROS_EXTRAS[c.id]],
+                recortes=s.Recortes(faixas_etarias=faixas, sexos=sexos),
+                anos_projecao=projecao,
+                ano_padrao=max(observados) if observados else None,
+            )
         )
-        for c in camadas_registradas()
-    ]
+    return saida
