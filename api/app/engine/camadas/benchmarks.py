@@ -43,6 +43,8 @@ def _referencia(rotulo: str, filtros: Filtros, dados: Dados, **chave: str) -> It
         if filtros.ano is not None:
             raise Indisponivel(f"sem dados de {filtros.ano} para este recorte")
         raise Indisponivel("combinação sem dados na fonte")
+    if len(refs) > 1:  # não há como escolher; vira motivo do item, sem derrubar a camada
+        raise Indisponivel("referência ambígua")
     (ref,) = refs
     if ref.valor is None:
         raise Indisponivel(ref.notas or "valor suprimido na fonte")

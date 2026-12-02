@@ -93,6 +93,21 @@ def test_notas_da_fonte_viram_aviso_do_item() -> None:
     assert item.resultado.avisos == ("Brasil = soma das UFs",)
 
 
+def test_mais_de_uma_referencia_casando_deixa_so_o_item_indisponivel() -> None:
+    dados = _dados()
+    # sem ano filtrado, 2023 e 2024 casam com a mesma chave (dados de dois anos no mesmo release)
+    dados.referencia(
+        9.0, dataset_id=GN, ano_ref="2023", recorte_geo="Brasil", faixa_idade="31-40", sexo="feminino",
+        variavel="rendimento_total", estatistica="media",
+    )  # fmt: skip
+    rc = CAMADA.calcular(PERFIL, Filtros(), dados)
+    assert rc.disponivel
+    total, bens, *_ = rc.resultados
+    assert not total.resultado.disponivel
+    assert total.resultado.motivo == "referência ambígua"
+    assert bens.resultado.disponivel
+
+
 def test_sem_uf_ou_uf_inexistente() -> None:
     sem_uf = CAMADA.calcular(Perfil(idade=35, sexo="feminino"), Filtros(), _dados()).resultados
     assert len(sem_uf) == 5
