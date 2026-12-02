@@ -124,12 +124,12 @@
       "url": "https://api.worldbank.org/v2/country/BRA;USA/indicator/PA.NUS.PRVT.PP?format=json&per_page=500"
     }
   },
-  "gerado_em": "2026-12-01T18:32:09+00:00",
+  "gerado_em": "2026-12-02T01:44:13+00:00",
   "linhas_por_dataset_id": {
     "BCB_SGS_3694": 83,
     "BCB_SGS_433": 609,
     "BCB_SGS_433_IPCA": 9,
-    "CENSUS_P60_289_T6": 580,
+    "CENSUS_P60_289_T6": 590,
     "CONV_IPCA_BR": 7,
     "FED_SCF_2025_INC_AGE": 12,
     "FED_SCF_2025_INC_CUT": 6,
@@ -159,7 +159,7 @@
     "RFB_GN_AC2024_TAB11": 174,
     "RFB_GN_AC2024_TAB3": 3930,
     "SPE_2025_COMB_2023": 10,
-    "SPE_2025_IRPF2023": 8,
+    "SPE_2025_IRPF2023": 13,
     "SPE_2025_T2_GENERO": 10,
     "SPE_2025_T3_RACA": 26,
     "WB_PIP_1000BIN_2021PPP": 45029,
@@ -176,8 +176,8 @@
       "sha256": "cffde0cb170fa40fb7caf3a9c9af1276db76e6fc7612b466644d194f71ca9338"
     },
     "distribuicoes.parquet": {
-      "linhas": 177780,
-      "sha256": "33dfade4cde067da8dc3964546a58f399a3347579dcc7ffe383be0c690b92fe4"
+      "linhas": 177795,
+      "sha256": "2056b4f0e43a5bf55248b5f33517bbbf06cc00ffbb6e96bd079df65d1ab54656"
     },
     "ipca_anual.parquet": {
       "linhas": 47,
@@ -197,11 +197,11 @@
     },
     "mundo_cdf.parquet": {
       "linhas": 36963,
-      "sha256": "2248054aedd15928b4e54436e374f91aed7da428af5aadf974f6b0fde909bb10"
+      "sha256": "47768e61c0271b01158f15dfe2ff2f7ca56fbeee1e9f287e3110a686ee762d43"
     },
     "mundo_paises.parquet": {
       "linhas": 8066,
-      "sha256": "3df1659055276e9c0c2ca07dc3391c6c9055b205eaf49041dae651e646c9ae28"
+      "sha256": "973ab18854c7e8203b776872cb80cf488a37aa4083e8865e3e9581fbd28a56ff"
     },
     "pnadc_celulas.parquet": {
       "linhas": 1344,

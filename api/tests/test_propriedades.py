@@ -106,6 +106,9 @@ def test_percentil_de_inverso_volta_ao_percentil_fora_de_platos(data: st.DataObj
     p = data.draw(st.floats(q0, q1, exclude_min=True, exclude_max=True))
     x = inverso(p, d)
     assert x is not None
+    # p a um ulp do fim do segmento pode arredondar x para o próprio limiar; aí x está NO platô
+    # seguinte e a regra 3 (maior percentil do platô) vale, não esta propriedade
+    assume(all(x != v for _, v in d.limiares))
     assert percentil(x, d).percentil == pytest.approx(p, abs=1e-6)
 
 
