@@ -241,9 +241,8 @@ function ControleFiltro({
           valor={filtros.moeda}
           onValorChange={(v) => void setFiltros({ moeda: v })}
           opcoes={[
-            { valor: "brl", rotulo: "R$" },
-            { valor: "usd-ppc", rotulo: "US$ PPC" },
-            { valor: "usd-cambio", rotulo: "US$ câmbio" },
+            { valor: "usd-ppc", rotulo: "PPC" },
+            { valor: "usd-cambio", rotulo: "Câmbio" },
           ]}
         />
       );
@@ -273,7 +272,7 @@ function ControleFiltro({
           onValorChange={(v) => void setFiltros({ modo: v })}
           opcoes={[
             { valor: "percentil", rotulo: "Percentil" },
-            { valor: "acima", rotulo: "Acima de N pessoas" },
+            { valor: "acima", rotulo: "Acima de N" },
             { valor: "cem", rotulo: "Se fossem 100" },
           ]}
         />

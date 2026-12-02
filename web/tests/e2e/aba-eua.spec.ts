@@ -59,19 +59,17 @@ test.describe("aba EUA em 1440", () => {
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
     const renda = main.getByRole("article", { name: RENDA });
     await expect(renda.getByText("P25,8", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
-    await expect(main.getByText("Em reais, a aba usa a PPC")).toBeVisible();
-
-    await filtros.getByRole("radio", { name: "US$ PPC" }).click();
-    await expect.poll(() => filtrosDaUrl(page)).toEqual({ moeda: "usd-ppc" });
-    await expect(main.getByText("Em reais, a aba usa a PPC")).toHaveCount(0);
+    // só PPC e câmbio: o padrão é a PPC, sem opção "R$" que não muda nada
+    await expect(filtros.getByRole("radio", { name: "R$" })).toHaveCount(0);
+    await expect(filtros.getByRole("radio", { name: "PPC" })).toBeChecked();
     await expect(main.getByText("Pela PPC (em uso nesta aba)").first()).toBeVisible();
 
-    await filtros.getByRole("radio", { name: "US$ câmbio" }).click();
+    await filtros.getByRole("radio", { name: "Câmbio" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ moeda: "usd-cambio" });
     await expect(renda.getByText("P10,3", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(main.getByText("Pelo câmbio (em uso nesta aba)").first()).toBeVisible();
     await expect(main.getByRole("heading", { name: "Sua posição nos EUA (câmbio)" })).toBeVisible();
-    await filtros.getByRole("radio", { name: "R$" }).click();
+    await filtros.getByRole("radio", { name: "PPC" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({});
 
     const p2000 = await percentil(page, "eua_renda", { ano: 2000, conversao_eua: "ppc" });

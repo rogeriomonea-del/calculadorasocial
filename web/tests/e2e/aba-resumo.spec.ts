@@ -58,7 +58,7 @@ test.describe("aba Resumo em 1440", () => {
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ modo: "cem" });
     await expect(main.getByRole("figure", { name: /Se os residentes do Brasil fossem 100 pessoas/ })).toBeVisible();
     await expect(heroi).toContainText("você estaria à frente de 81 deles");
-    await filtros.getByRole("radio", { name: "Acima de N pessoas" }).click();
+    await filtros.getByRole("radio", { name: "Acima de N" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ modo: "acima" });
     // A contagem é a da API: total do universo (PNAD Contínua 2025) e quantos ficam abaixo do perfil.
     const pop = (api.camadas.find((c) => c.camada === "br_populacao_pc")!.resultados[0] as unknown as {

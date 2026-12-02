@@ -209,3 +209,21 @@ for (const vp of [
     });
   });
 }
+
+test.describe("filtros no celular", () => {
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+
+  test("o painel de filtros cabe em 390 px (\"Exibir como\" sem cortar)", async ({ page }) => {
+    for (const aba of ["/brasil", "/idade-e-perfil", "/eua"]) {
+      await page.goto(aba);
+      await page.getByRole("button", { name: "Filtros" }).click();
+      const dialogo = page.getByRole("dialog", { name: /Filtros/ });
+      await expect(dialogo.getByRole("radio", { name: "Se fossem 100" })).toBeVisible();
+      const medidas = await dialogo.evaluate((el) => ({ scroll: el.scrollWidth, cliente: el.clientWidth }));
+      expect(medidas.scroll, aba).toBeLessThanOrEqual(medidas.cliente);
+      const caixa = await dialogo.getByRole("radio", { name: "Se fossem 100" }).boundingBox();
+      expect((caixa?.x ?? 0) + (caixa?.width ?? 0), aba).toBeLessThanOrEqual(390);
+      await page.keyboard.press("Escape");
+    }
+  });
+});

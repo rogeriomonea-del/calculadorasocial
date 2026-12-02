@@ -1,6 +1,5 @@
 "use client";
 
-import { UserRound } from "lucide-react";
 import { useQueryStates } from "nuqs";
 import * as React from "react";
 
@@ -8,31 +7,21 @@ import { ResultCard } from "@/components/cards/result-card";
 import { DensityBars } from "@/components/charts/density-bars";
 import { DistributionCurve, type MarcadorUsuario } from "@/components/charts/distribution-curve";
 import { HundredPeople } from "@/components/charts/hundred-people";
-import { LorenzCurve } from "@/components/charts/lorenz-curve";
 import { TimeSeries } from "@/components/charts/time-series";
-import { EmptyState, ErrorState, InlineNotice } from "@/components/ui/feedback";
+import { ErrorState, InlineNotice } from "@/components/ui/feedback";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
 import type { IdCamada } from "@/lib/abas";
 import type { components } from "@/lib/api/client";
 import type { ErroApi } from "@/lib/api/erros";
-import { useConcentracao, useDistribuicao, usePosicoes, useSeriesDoUsuario, type CorpoPosicao } from "@/lib/api/hooks";
-import { pontosCdf, pontosLorenz, seriesDoUsuario } from "@/lib/charts/dados";
+import { useDistribuicao, usePosicoes, useSeriesDoUsuario, type CorpoPosicao } from "@/lib/api/hooks";
+import { pontosCdf, seriesDoUsuario } from "@/lib/charts/dados";
 import { ufPorSigla } from "@/lib/data/ufs";
-import {
-  fraseFalta,
-  frasePosicao,
-  fraseSerie,
-  type CamadaComResultados,
-  type Frase,
-  type Item,
-  type PontoSerie,
-} from "@/lib/resumos";
+import { fraseFalta, fraseSerie, type CamadaComResultados, type Frase, type Item, type PontoSerie } from "@/lib/resumos";
 import { OPCOES_URL, PARSERS_FILTROS, type Filtros } from "@/lib/state/filtros";
 import { perfilParaApi, type PerfilApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
-import { cn } from "@/lib/utils";
 
 import { estadoDoErro, juntarCamada, ufsDoRecorte } from "./recorte";
 import { AvisoModoAcima, Avisos, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
@@ -48,8 +37,8 @@ function Cabecalho() {
         Brasil
       </h1>
       <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-        A sua renda entre os residentes do Brasil (PNAD Contínua, IBGE): per capita, dividindo a renda da família pelas pessoas, e
-        pessoal, entre quem tem 14 anos ou mais.
+        A sua renda entre os residentes do Brasil (PNAD Contínua, IBGE): per capita, dividindo a renda da família pelas pessoas, e pessoal,
+        entre quem tem 14 anos ou mais.
       </p>
     </header>
   );
@@ -58,7 +47,10 @@ function Cabecalho() {
 export function AbaBrasil() {
   const [filtros, setFiltros] = useQueryStates(PARSERS_FILTROS, OPCOES_URL);
   const { perfil, hidratado } = usePerfil();
-  const corpoPerfil = useDebounced(React.useMemo(() => perfilParaApi(perfil), [perfil]), 400);
+  const corpoPerfil = useDebounced(
+    React.useMemo(() => perfilParaApi(perfil), [perfil]),
+    400,
+  );
   const { fonteDe } = useFontes();
   const [grafico, setGrafico] = React.useState<"curva" | "densidade">("curva");
 
@@ -71,7 +63,10 @@ export function AbaBrasil() {
     const base: PerfilApi = hidratado ? corpoPerfil : {};
     const filtrosAno = filtros.ano === null ? {} : { ano: filtros.ano };
     if (!chaveUfs) return [{ perfil: base, filtros: filtrosAno }];
-    return chaveUfs.split(",").map((uf) => ({ perfil: Object.keys(base).length ? { ...base, uf } : {}, filtros: filtrosAno }));
+    return chaveUfs.split(",").map((uf) => ({
+      perfil: Object.keys(base).length ? { ...base, uf } : {},
+      filtros: filtrosAno,
+    }));
   }, [corpoPerfil, hidratado, chaveUfs, filtros.ano]);
 
   const posicoes = usePosicoes(corpos);
@@ -92,10 +87,13 @@ export function AbaBrasil() {
 
   const dist = useDistribuicao(
     idCamada ?? "br_populacao_pc",
-    { ...(filtros.ano === null ? {} : { ano: filtros.ano }), ...(ufCurva ? { uf: ufCurva } : {}), pontos: 200 },
+    {
+      ...(filtros.ano === null ? {} : { ano: filtros.ano }),
+      ...(ufCurva ? { uf: ufCurva } : {}),
+      pontos: 200,
+    },
     { enabled: !!idCamada },
   );
-  const conc = useConcentracao(idCamada ?? "br_populacao_pc", filtros.ano === null ? {} : { ano: filtros.ano }, { enabled: !!idCamada });
   const corposSerie = React.useMemo(() => corpos.map((c) => ({ perfil: c.perfil, filtros: {} })), [corpos]);
   const series = useSeriesDoUsuario(idCamada ?? "br_populacao_pc", corposSerie, !!idCamada);
 
@@ -135,48 +133,54 @@ export function AbaBrasil() {
   const recorteSemUf = filtros.recorte !== "br" && ufs.length === 0;
   const unidadeTexto = idCamada === "br_populacao_pessoal" ? "renda pessoal" : "renda domiciliar per capita";
 
-  // Resumo em texto: posição em cada recorte, a série e o quanto falta (todos templates de lib/resumos).
+  // Resumo em texto: só o que os cartões e o "quanto falta" não mostram — a variação no tempo (templates de lib/resumos).
   const frases: Frase[] = [];
-  for (const c of [pc, pessoal]) if (c) frases.push(...c.resultados.map((i) => frasePosicao(c, i, filtros.modo)));
   if (camada && serieJunta) {
     for (const r of ["Brasil", ...nomesUfs]) {
       const f = fraseSerie(camada, serieJunta.pontos as PontoSerie[], r);
       if (f.tipo !== "indisponivel") frases.push(f);
     }
   }
-  const faltas = camada && itemCurva && serieDist ? ALVOS.map((a) => fraseFalta(camada, itemCurva, serieDist, a)) : [];
-  frases.push(...faltas.filter((f) => f.tipo !== "indisponivel"));
+  // Metas acima da posição atual: quem já passou do P75 não precisa de uma linha sobre ele.
+  const rAtual = itemCurva?.resultado;
+  const pAtual = !rAtual?.disponivel ? null : rAtual.cauda_aberta ? 100 : (rAtual.faixa?.[1] ?? rAtual.percentil);
+  const alvos = ALVOS.filter((a) => pAtual === null || a > pAtual);
+  const faltas =
+    camada && itemCurva && serieDist
+      ? alvos.map((a) => ({
+          alvo: a,
+          frase: fraseFalta(camada, itemCurva, serieDist, a),
+        }))
+      : [];
+  const tituloFalta = alvos.length
+    ? `Quanto falta para ${alvos
+        .map((a) => `P${a}`)
+        .join(alvos.length > 2 ? ", " : " e ")
+        .replace(/, (P\d+)$/, " e $1")}`
+    : "Quanto falta";
 
   const textoUnidadeSemDados = {
     titulo: "Sem distribuição da renda domiciliar total",
     descricao:
-      "A API publica a renda domiciliar per capita e a renda pessoal, mas não a distribuição da renda domiciliar total. Escolha “Per capita” ou “Pessoal” na unidade de renda.",
+      "Os dados publicados trazem a renda domiciliar per capita e a renda pessoal, mas não a distribuição da renda domiciliar total. Escolha “Per capita” ou “Pessoal” na unidade de renda.",
   };
   const vazioPerfil = {
     titulo: "Preencha o perfil para ver isto",
     descricao: `Preencha ${idCamada === "br_populacao_pessoal" ? "a sua renda pessoal mensal" : "a renda familiar mensal e as pessoas na família"} para ver a sua posição.`,
   };
 
-  if (semPerfil) {
-    return (
-      <section aria-labelledby="titulo-aba" className="grid gap-8">
-        <Cabecalho />
-        <EmptyState
-          icone={<UserRound />}
-          titulo="Preencha o perfil para ver a sua posição no Brasil"
-          descricao="Com a renda familiar mensal e as pessoas na família aparece a renda per capita; com a sua renda pessoal, a posição entre quem tem 14 anos ou mais."
-          className="max-w-3xl items-start py-6 text-left"
-        />
-      </section>
-    );
-  }
-
   const estadoDist = !idCamada ? "vazio" : (estadoDoErro(dist.error) ?? (dist.data ? (serieDist ? "pronto" : "vazio") : "carregando"));
   const textoVazioDist = !idCamada
     ? textoUnidadeSemDados
     : dist.error
-      ? { titulo: "Sem distribuição para este recorte", descricao: comoFrase(dist.error.message) }
-      : { titulo: "Sem distribuição para este recorte", descricao: `A API não devolveu a distribuição de ${rotuloCurva} neste ano.` };
+      ? {
+          titulo: "Sem distribuição para este recorte",
+          descricao: comoFrase(dist.error.message),
+        }
+      : {
+          titulo: "Sem distribuição para este recorte",
+          descricao: `Não há distribuição publicada de ${rotuloCurva} neste ano.`,
+        };
   const subtituloCurva = serieDist ? `${serieDist.universo} · ${serieDist.ano} · ${serieDist.unidade}` : undefined;
   const notaCurva = serieDist ? (
     <span className="flex flex-wrap items-center gap-x-2">
@@ -190,7 +194,13 @@ export function AbaBrasil() {
       <div className="grid gap-4">
         <Cabecalho />
         <div className="grid max-w-3xl gap-3">
-          <AvisoModoAcima modo={filtros.modo} />
+          {semPerfil ? (
+            <InlineNotice titulo="Preencha a renda para se ver na curva">
+              {`As distribuições abaixo não dependem do perfil. Com ${idCamada === "br_populacao_pessoal" ? "a sua renda pessoal mensal" : "a renda familiar mensal e as pessoas na família"}, aparecem a sua posição, o marcador “Você” e quanto falta para cada percentil.`}
+            </InlineNotice>
+          ) : (
+            <AvisoModoAcima modo={filtros.modo} />
+          )}
           {recorteSemUf ? (
             <InlineNotice titulo="Escolha a UF">
               {filtros.recorte === "uf"
@@ -201,34 +211,36 @@ export function AbaBrasil() {
         </div>
       </div>
 
-      <section aria-labelledby="titulo-posicao" className="grid gap-6">
-        <h2 id="titulo-posicao" className="text-lg font-semibold text-foreground">
-          Sua posição na população
-        </h2>
-        {erroPosicao && !pronto ? (
-          <ErrorState
-            titulo="Não foi possível calcular a sua posição"
-            descricao={`A API recusou o pedido: ${erroPosicao.message}.`}
-            onTentarDeNovo={() => posicoes.forEach((p) => void p.refetch())}
-          />
-        ) : (
-          <div className="grid gap-x-8 gap-y-10 md:grid-cols-2">
-            {pc && pessoal ? (
-              <>
-                <CartaoCamada camada={pc} modo={filtros.modo} fonteDe={fonteDe} titulo="Renda domiciliar per capita" />
-                <CartaoCamada camada={pessoal} modo={filtros.modo} fonteDe={fonteDe} titulo="Renda pessoal (14 anos ou mais)" />
-              </>
-            ) : (
-              <>
-                <ResultCard titulo="Renda domiciliar per capita" universo="" ano={null} estado={{ tipo: "carregando" }} />
-                <ResultCard titulo="Renda pessoal (14 anos ou mais)" universo="" ano={null} estado={{ tipo: "carregando" }} />
-              </>
-            )}
-          </div>
-        )}
-      </section>
+      {semPerfil ? null : (
+        <section aria-labelledby="titulo-posicao" className="grid gap-6">
+          <h2 id="titulo-posicao" className="text-lg font-semibold text-foreground">
+            Sua posição na população
+          </h2>
+          {erroPosicao && !pronto ? (
+            <ErrorState
+              titulo="Não foi possível calcular a sua posição"
+              descricao={`A API recusou o pedido: ${erroPosicao.message}.`}
+              onTentarDeNovo={() => posicoes.forEach((p) => void p.refetch())}
+            />
+          ) : (
+            <div className="grid gap-x-8 gap-y-10 md:grid-cols-2">
+              {pc && pessoal ? (
+                <>
+                  <CartaoCamada camada={pc} modo={filtros.modo} fonteDe={fonteDe} titulo="Renda domiciliar per capita" />
+                  <CartaoCamada camada={pessoal} modo={filtros.modo} fonteDe={fonteDe} titulo="Renda pessoal (14 anos ou mais)" />
+                </>
+              ) : (
+                <>
+                  <ResultCard titulo="Renda domiciliar per capita" universo="" ano={null} estado={{ tipo: "carregando" }} />
+                  <ResultCard titulo="Renda pessoal (14 anos ou mais)" universo="" ano={null} estado={{ tipo: "carregando" }} />
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
-      {filtros.modo === "cem" ? (
+      {filtros.modo === "cem" && !semPerfil ? (
         <HundredPeople
           titulo={`Se os residentes fossem 100 pessoas — ${rotuloCurva}`}
           subtitulo={itemCurva?.ano ? `${unidadeTexto} · ${itemCurva.ano}` : undefined}
@@ -243,7 +255,14 @@ export function AbaBrasil() {
                 : itemCurva.resultado.percentil
           }
           caudaAberta={!!itemCurva?.resultado.cauda_aberta}
-          textoVazio={!idCamada ? textoUnidadeSemDados : { titulo: "Sem posição", descricao: comoFrase(itemCurva?.resultado.motivo ?? camada?.motivo ?? "sem resultado neste recorte") }}
+          textoVazio={
+            !idCamada
+              ? textoUnidadeSemDados
+              : {
+                  titulo: "Sem posição",
+                  descricao: comoFrase(itemCurva?.resultado.motivo ?? camada?.motivo ?? "sem resultado neste recorte"),
+                }
+          }
           className="max-w-3xl"
         />
       ) : null}
@@ -300,114 +319,81 @@ export function AbaBrasil() {
         )}
       </section>
 
-      <section aria-labelledby="titulo-falta" className="grid max-w-3xl gap-3">
-        <h2 id="titulo-falta" className="text-lg font-semibold text-foreground">
-          Quanto falta para P75, P90 e P99
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          A diferença entre a sua renda e o limiar publicado de cada percentil, no mesmo recorte, ano e base de preço. Percentil que a
-          fonte não publica fica indisponível: nada é interpolado.
-        </p>
-        {!idCamada ? (
-          <p className="text-sm text-foreground-soft">{textoUnidadeSemDados.descricao}</p>
-        ) : dist.error && estadoDoErro(dist.error) === "erro" ? (
-          <InlineNotice motivo="parcial" acao={<button type="button" className="min-h-11 text-sm font-medium underline underline-offset-4 sm:min-h-0" onClick={() => void dist.refetch()}>Tentar de novo</button>}>
-            Não foi possível carregar os limiares da distribuição: {dist.error.message}.
-          </InlineNotice>
-        ) : !itemCurva || !serieDist ? (
-          carregando || dist.isPending ? (
-            <Skeleton role="status" aria-label="Carregando os limiares" className="h-24 w-full" />
+      {semPerfil ? null : (
+        <section aria-labelledby="titulo-falta" className="grid max-w-3xl gap-3">
+          <h2 id="titulo-falta" className="text-lg font-semibold text-foreground">
+            {tituloFalta}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            A diferença entre a sua renda e o limiar publicado de cada percentil, no mesmo recorte, ano e base de preço. Percentil que a
+            fonte não publica fica indisponível: nada é interpolado.
+          </p>
+          {!idCamada ? (
+            <p className="text-sm text-foreground-soft">{textoUnidadeSemDados.descricao}</p>
+          ) : dist.error && estadoDoErro(dist.error) === "erro" ? (
+            // o mesmo estado de erro parcial dos gráficos da aba
+            <ErrorState
+              descricao={`Os limiares da distribuição não vieram: ${dist.error.message}.`}
+              onTentarDeNovo={() => void dist.refetch()}
+            />
+          ) : !itemCurva || !serieDist ? (
+            carregando || dist.isPending ? (
+              <Skeleton role="status" aria-label="Carregando os limiares" className="h-24 w-full" />
+            ) : (
+              <p className="text-sm text-foreground-soft">
+                {comoFrase(itemCurva?.resultado.motivo ?? camada?.motivo ?? vazioPerfil.descricao)}
+              </p>
+            )
+          ) : !faltas.length ? (
+            <p className="text-sm text-foreground-soft">Você já está acima do P99: não há percentil publicado acima para mirar.</p>
           ) : (
-            <p className="text-sm text-foreground-soft">{comoFrase(itemCurva?.resultado.motivo ?? camada?.motivo ?? vazioPerfil.descricao)}</p>
-          )
-        ) : (
-          <ul className="grid gap-3 border-t border-border pt-4">
-            {faltas.map((f, i) => (
-              <li key={ALVOS[i]} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 text-sm">
-                <span className="font-semibold tabular-nums text-foreground">P{ALVOS[i]}</span>
-                <span className={cn(f.tipo === "indisponivel" ? "text-muted-foreground" : "text-foreground-soft")}>
-                  {f.texto}
-                  <span className="mt-1 grid gap-1">
-                    <Avisos avisos={f.avisos} />
+            <ul className="grid gap-3 border-t border-border pt-4">
+              {faltas.map(({ alvo, frase: f }) => (
+                <li key={alvo} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 text-sm">
+                  <span className="font-semibold tabular-nums text-foreground">P{alvo}</span>
+                  <span className={f.tipo === "indisponivel" ? "text-muted-foreground" : "text-foreground-soft"}>
+                    {f.texto}
+                    <span className="mt-1 grid gap-1">
+                      <Avisos avisos={f.avisos} />
+                    </span>
                   </span>
-                </span>
+                </li>
+              ))}
+              <li className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                Limiares: {serieDist.universo}, {serieDist.ano}.
+                <SourcePopover fonte={fonteDe(serieDist.fonte)} />
               </li>
-            ))}
-            <li className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-              Limiares: {serieDist.universo}, {serieDist.ano}.
-              <SourcePopover fonte={fonteDe(serieDist.fonte)} />
-            </li>
-          </ul>
-        )}
-      </section>
+            </ul>
+          )}
+        </section>
+      )}
 
-      <LorenzCurve
-        titulo="Concentração da renda (curva de Lorenz)"
-        subtitulo={conc.data?.disponivel && conc.data.universo ? `${conc.data.universo} · ${conc.data.ano}` : undefined}
-        estado={
-          !idCamada
-            ? "vazio"
-            : conc.error
-              ? (estadoDoErro(conc.error) ?? "erro")
-              : !conc.data
-                ? "carregando"
-                : conc.data.disponivel
-                  ? "pronto"
-                  : "vazio"
-        }
-        textoVazio={
-          !idCamada
-            ? textoUnidadeSemDados
-            : {
-                titulo: "Curva de Lorenz indisponível para esta camada",
-                descricao: comoFrase(conc.data?.motivo ?? conc.error?.message ?? "a API não devolveu a concentração"),
-              }
-        }
-        onTentarDeNovo={() => void conc.refetch()}
-        pontos={conc.data?.disponivel ? pontosLorenz(conc.data) : undefined}
-        participacoes={
-          conc.data?.participacoes
-            ? {
-                top1: conc.data.participacoes.top_1,
-                top10: conc.data.participacoes.top_10,
-                metadeInferior: conc.data.participacoes.metade_inferior,
-              }
-            : undefined
-        }
-        gini={conc.data?.gini_aproximado}
-        nota={conc.data?.fonte ? <SourcePopover fonte={fonteDe(conc.data.fonte)} /> : undefined}
-        className="max-w-4xl"
-      />
-
-      <TimeSeries
-        titulo="A sua renda de hoje em cada ano, de 2012 a 2025"
-        subtitulo={`percentil da ${unidadeTexto} com o mesmo poder de compra (deflacionada pelo IPCA até a média de cada ano) · entre residentes`}
-        estado={
-          !idCamada
-            ? "vazio"
-            : erroSerie
-              ? (estadoDoErro(erroSerie) ?? "erro")
-              : serieJunta
-                ? undefined
-                : "carregando"
-        }
-        textoVazio={
-          !idCamada
-            ? textoUnidadeSemDados
-            : { titulo: "Sem série histórica", descricao: comoFrase(erroSerie?.message ?? "a API não devolveu a série") }
-        }
-        onTentarDeNovo={() => series.forEach((s) => void s.refetch())}
-        dados={serieJunta ? seriesDoUsuario(serieJunta) : undefined}
-        nota={
-          serieJunta ? (
-            <span className="flex flex-wrap items-center gap-x-2">
-              {serieJunta.universo}; deflator: IPCA (IBGE, via Banco Central). Anos sem resultado ficam em branco.
-              {fonteSerie ? <SourcePopover fonte={fonteDe(fonteSerie)} /> : null}
-            </span>
-          ) : undefined
-        }
-        className="max-w-4xl"
-      />
+      {semPerfil ? null : (
+        <TimeSeries
+          titulo="A sua renda de hoje em cada ano, de 2012 a 2025"
+          subtitulo={`percentil da ${unidadeTexto} com o mesmo poder de compra (deflacionada pelo IPCA até a média de cada ano) · entre residentes`}
+          estado={!idCamada ? "vazio" : erroSerie ? (estadoDoErro(erroSerie) ?? "erro") : serieJunta ? undefined : "carregando"}
+          textoVazio={
+            !idCamada
+              ? textoUnidadeSemDados
+              : {
+                  titulo: "Sem série histórica",
+                  descricao: comoFrase(erroSerie?.message ?? "a API não devolveu a série"),
+                }
+          }
+          onTentarDeNovo={() => series.forEach((s) => void s.refetch())}
+          dados={serieJunta ? seriesDoUsuario(serieJunta) : undefined}
+          nota={
+            serieJunta ? (
+              <span className="flex flex-wrap items-center gap-x-2">
+                {serieJunta.universo}; deflator: IPCA (IBGE, via Banco Central). Anos sem resultado ficam em branco.
+                {fonteSerie ? <SourcePopover fonte={fonteDe(fonteSerie)} /> : null}
+              </span>
+            ) : undefined
+          }
+          className="max-w-4xl"
+        />
+      )}
     </section>
   );
 }

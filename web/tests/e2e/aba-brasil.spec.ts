@@ -35,15 +35,19 @@ test.describe("aba Brasil em 1440", () => {
     const usado = (api.camadas.find((c) => c.camada === "br_populacao_pc")!.resultados[0] as unknown as { valor_usado: number }).valor_usado;
     const falta = Math.round(p90 - usado).toLocaleString("pt-BR");
     expect(falta).toBe("1.451");
-    const secaoFalta = main.getByRole("region", { name: "Quanto falta para P75, P90 e P99" });
+    // P81,5: a meta do P75 já foi alcançada e não aparece
+    const secaoFalta = main.getByRole("region", { name: "Quanto falta para P90 e P99" });
     await expect(secaoFalta).toContainText(`faltam R$ ${falta} por mês por pessoa`);
-    await expect(secaoFalta).toContainText("o P75 não está entre os pontos publicados");
+    await expect(secaoFalta).not.toContainText("P75");
+    // o "Em resumo" não repete o "quanto falta"
+    await expect(main.getByRole("region", { name: "Em resumo" })).not.toContainText("faltam");
 
     const curva = main.getByRole("figure", { name: "Curva de distribuição — Brasil" });
     await expect(curva).toContainText("entre residentes no Brasil · 2025");
     await expect(curva.getByRole("button", { name: "Ver dados" })).toBeVisible();
     await expect(curva.getByRole("button", { name: "Exportar" })).toBeVisible();
-    await expect(main.getByRole("figure", { name: /curva de Lorenz/ })).toContainText("não publica somas por faixa");
+    // a PNAD Contínua não publica somas por faixa: sem seção de Lorenz só para dizer "indisponível"
+    await expect(main.getByRole("figure", { name: /curva de Lorenz/ })).toHaveCount(0);
     const serie = main.getByRole("figure", { name: /A sua renda de hoje em cada ano/ });
     await expect(serie.getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("Com o mesmo poder de compra, sua renda domiciliar per capita ficaria no");
@@ -117,6 +121,17 @@ test.describe("aba Brasil em 1440", () => {
     await expect.poll(() => filtrosDaUrl(page)).toMatchObject({ modo: "cem" });
     await expect(main.getByRole("figure", { name: "Se os residentes fossem 100 pessoas — Brasil" })).toBeVisible();
     await expect(cartao(page, CARTAO_PC)).toContainText("você estaria à frente de 81 deles");
+  });
+
+  test("sem perfil: as distribuições aparecem sem o \"Você\", com um convite, e o PDF fica desligado", async ({ page }) => {
+    await page.goto("/brasil");
+    const main = page.getByRole("main");
+    await expect(main.getByText("Preencha a renda para se ver na curva")).toBeVisible();
+    const curva = main.getByRole("figure", { name: "Curva de distribuição — Brasil" });
+    await expect(curva.getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
+    await expect(curva).not.toContainText("Você");
+    await expect(main.getByRole("heading", { name: "Sua posição na população" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Exportar PDF" })).toBeDisabled();
   });
 
   test("perfil incompleto: a camada que falta diz o que preencher", async ({ page }) => {

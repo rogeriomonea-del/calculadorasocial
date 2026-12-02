@@ -28,11 +28,11 @@ const TODOS: Filtros = {
 describe("filtros na URL", () => {
   it("padrões não aparecem na URL", () => {
     expect(serializarFiltros(FILTROS_PADRAO)).toBe("");
-    expect(serializarFiltros({ conceito: "RB4", modo: "percentil", moeda: "brl", ufs: [] })).toBe("");
+    expect(serializarFiltros({ conceito: "RB4", modo: "percentil", moeda: "usd-ppc", ufs: [] })).toBe("");
     expect(hrefDaAba("/brasil", FILTROS_PADRAO)).toBe("/brasil");
   });
 
-  it("padrões: Brasil, per capita, RB4, BRL, linear, percentil; ano e recortes demográficos vazios", () => {
+  it("padrões: Brasil, per capita, RB4, US$ PPC, linear, percentil; ano e recortes demográficos vazios", () => {
     expect(FILTROS_PADRAO).toEqual({
       ano: null,
       recorte: "br",
@@ -42,7 +42,7 @@ describe("filtros na URL", () => {
       conceito: "RB4",
       faixa: null,
       sexo: null,
-      moeda: "brl",
+      moeda: "usd-ppc",
       escala: "linear",
       modo: "percentil",
     });
@@ -89,7 +89,6 @@ describe("filtros na URL", () => {
   it("conversão dos EUA: câmbio só com usd-cambio; BRL e USD PPC usam PPC", () => {
     expect(conversaoEua("usd-cambio")).toBe("cambio");
     expect(conversaoEua("usd-ppc")).toBe("ppc");
-    expect(conversaoEua("brl")).toBe("ppc");
   });
 
   it("ano fora dos disponíveis da aba vira null (o mais recente)", () => {

@@ -21,7 +21,8 @@ export const UNIDADES = ["per-capita", "domiciliar", "pessoal"] as const;
 export const CONCEITOS_IR = ["RTB", "RB1", "RB2", "RB3", "RB4", "RB5", "RB6", "RB7", "RB8", "RB9", "RB10"] as const;
 /** "total" = ambos os sexos: a célula publicada da PNADC com homens e mulheres (`filtros.recorte.sexo`). */
 export const SEXOS_FILTRO = ["masculino", "feminino", "total"] as const;
-export const MOEDAS = ["brl", "usd-ppc", "usd-cambio"] as const;
+/** Só dólares: as distribuições americanas vêm da API em US$; a escolha é a conversão (PPC ou câmbio). */
+export const MOEDAS = ["usd-ppc", "usd-cambio"] as const;
 export const ESCALAS = ["linear", "log"] as const;
 export const MODOS = ["percentil", "acima", "cem"] as const;
 
@@ -114,7 +115,7 @@ export const PARSERS_FILTROS = {
   conceito: parseAsStringLiteral(CONCEITOS_IR).withDefault("RB4"),
   faixa: parseAsFaixa,
   sexo: parseAsStringLiteral(SEXOS_FILTRO),
-  moeda: parseAsStringLiteral(MOEDAS).withDefault("brl"),
+  moeda: parseAsStringLiteral(MOEDAS).withDefault("usd-ppc"),
   escala: parseAsStringLiteral(ESCALAS).withDefault("linear"),
   modo: parseAsStringLiteral(MODOS).withDefault("percentil"),
 };

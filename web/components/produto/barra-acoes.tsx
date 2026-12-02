@@ -149,7 +149,16 @@ function ExportarPdf() {
   }
 
   return (
-    <Button variant="outline" size="sm" className="max-sm:size-11 max-sm:px-0" aria-label="Exportar PDF" carregando={gerando} onClick={() => void exportar()}>
+    <Button
+      variant="outline"
+      size="sm"
+      className="max-sm:size-11 max-sm:px-0"
+      aria-label="Exportar PDF"
+      title={posicao.vazio ? "Preencha o perfil para gerar o relatório" : undefined}
+      disabled={posicao.vazio}
+      carregando={gerando}
+      onClick={() => void exportar()}
+    >
       <FileDown />
       <span className="hidden sm:inline">Exportar PDF</span>
     </Button>

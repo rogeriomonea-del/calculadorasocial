@@ -169,12 +169,6 @@ export function AbaEua() {
           <InlineNotice motivo="conversao" titulo="Domicílio e ano, em dólares">
             {`A renda americana é medida em ${unidadeRenda}: a sua renda familiar mensal entra vezes 12, e o domicílio inteiro conta como uma unidade, sem dividir por pessoa. O patrimônio é o da família, em dólares.`}
           </InlineNotice>
-          {filtros.moeda === "brl" ? (
-            <InlineNotice motivo="conversao" titulo="Em reais, a aba usa a PPC">
-              As distribuições americanas vêm da API só em dólares; a comparação é feita convertendo a sua renda pela PPC. Escolha “US$
-              câmbio” para converter pela cotação de mercado.
-            </InlineNotice>
-          ) : null}
           <AvisoModoAcima modo={filtros.modo} />
         </div>
       </div>

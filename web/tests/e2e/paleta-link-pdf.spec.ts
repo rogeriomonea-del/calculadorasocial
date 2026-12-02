@@ -150,9 +150,10 @@ test.describe("relatório em PDF", () => {
     expect(vigia.vazamentos).toEqual([]);
   });
 
-  test("sem perfil, o botão explica o que falta", async ({ page }) => {
+  test("sem perfil, o botão fica desligado e explica o que falta", async ({ page }) => {
     await page.goto("/metodologia");
-    await page.getByRole("button", { name: "Exportar PDF" }).click();
-    await expect(page.getByText("Preencha o perfil para gerar o relatório")).toBeVisible();
+    const botao = page.getByRole("button", { name: "Exportar PDF" });
+    await expect(botao).toBeDisabled();
+    await expect(botao).toHaveAttribute("title", "Preencha o perfil para gerar o relatório");
   });
 });
