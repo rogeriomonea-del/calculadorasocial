@@ -35,9 +35,7 @@ def referencias(
     return servico.referencias(release, camada, params.ano, params.uf, params.sexo)
 
 
-@router.post(
-    "/referencias/{camada}", response_model=Referencias, responses={**_RESPOSTAS, **RESPOSTAS_CORPO}
-)
+@router.post("/referencias/{camada}", response_model=Referencias, responses={**_RESPOSTAS, **RESPOSTAS_CORPO})
 def referencias_do_perfil(
     camada: str, params: ParametrosReferencias, release: ReleaseCarregado
 ) -> Referencias:
