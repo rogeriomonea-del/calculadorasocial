@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from app.engine.conversoes import deflacionar
+from app.engine.conversoes import deflacionar, renda_per_capita
 from app.engine.dados import Dados
 from app.engine.percentil import percentil
 from app.engine.tipos import Camada, Distribuicao, Filtros, ItemResultado, Resultado, ResultadoCamada
@@ -58,6 +58,12 @@ def para_dezembro(valor: float, ano: int, filtros: Filtros, dados: Dados) -> tup
     if destino is None:
         raise Indisponivel(f"IPCA de {_mes(ano, 12)} indisponível")
     return _deflacionar(valor, destino, _mes(ano, 12), filtros, dados)
+
+
+def por_pessoa(renda_familiar: float, pessoas: int) -> tuple[float, str]:
+    """Renda per capita e a frase da conversão."""
+    plural = "pessoa" if pessoas == 1 else "pessoas"
+    return renda_per_capita(renda_familiar, pessoas), f"renda familiar dividida por {pessoas} {plural}"
 
 
 def resolver_uf(sigla: str, dados: Dados) -> tuple[str, str]:

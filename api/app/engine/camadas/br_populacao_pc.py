@@ -1,7 +1,14 @@
 """Renda domiciliar per capita entre residentes (SIDRA 7438), no Brasil e na UF do perfil."""
 
-from app.engine.camadas._comum import Indisponivel, buscar, concluir, posicionar, resolver_uf, tentar
-from app.engine.conversoes import renda_per_capita
+from app.engine.camadas._comum import (
+    Indisponivel,
+    buscar,
+    concluir,
+    por_pessoa,
+    posicionar,
+    resolver_uf,
+    tentar,
+)
 from app.engine.dados import Dados
 from app.engine.registro import registrar
 from app.engine.tipos import Camada, Filtros, ItemResultado, Perfil, ResultadoCamada
@@ -11,9 +18,8 @@ DS = "IBGE_SIDRA_7438"
 
 def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada:
     assert perfil.renda_familiar_mensal is not None and perfil.pessoas_na_familia is not None
-    pessoas = perfil.pessoas_na_familia
-    valor = renda_per_capita(perfil.renda_familiar_mensal, pessoas)
-    conversoes = (f"renda familiar dividida por {pessoas} {'pessoa' if pessoas == 1 else 'pessoas'}",)
+    valor, conversao = por_pessoa(perfil.renda_familiar_mensal, perfil.pessoas_na_familia)
+    conversoes = (conversao,)
 
     def brasil() -> ItemResultado:
         d = buscar(dados, DS, filtros, recorte_geo="Brasil")
