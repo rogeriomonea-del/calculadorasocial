@@ -1,0 +1,78 @@
+"""Registro das camadas e cálculo de todas para um perfil.
+
+As camadas ficam em app.engine.camadas, um módulo por camada; são descobertas e importadas no fim deste
+módulo, e cada uma se registra com registrar().
+"""
+
+import importlib
+import pkgutil
+
+from app.engine.dados import Dados
+from app.engine.tipos import Camada, Filtros, Perfil, ResultadoCamada
+
+__all__ = ["Camada", "calcular_todas", "camadas", "registrar"]
+
+_REGISTRO: dict[str, Camada] = {}
+
+# nome legível de cada campo do Perfil, para "preencha <campo> para ver isto"
+_CAMPOS = {
+    "renda_pessoal_mensal": "renda pessoal mensal",
+    "renda_familiar_mensal": "renda familiar mensal",
+    "pessoas_na_familia": "pessoas na família",
+    "idade": "idade",
+    "sexo": "sexo",
+    "uf": "UF",
+    "escolaridade": "escolaridade",
+    "bens": "bens e direitos",
+    "dividas": "dívidas",
+}
+
+
+def registrar(camada: Camada) -> Camada:
+    if camada.id in _REGISTRO:
+        raise ValueError(f"camada já registrada: {camada.id}")
+    desconhecidas = [e for e in camada.entradas if e not in _CAMPOS]
+    if desconhecidas:
+        raise ValueError(f"entrada desconhecida em {camada.id}: {', '.join(desconhecidas)}")
+    _REGISTRO[camada.id] = camada
+    return camada
+
+
+def camadas() -> tuple[Camada, ...]:
+    return tuple(_REGISTRO.values())
+
+
+def campos_legiveis(campos: list[str]) -> str:
+    """'a', 'a e b', 'a, b e c' com os nomes legíveis dos campos do Perfil."""
+    nomes = [_CAMPOS[c] for c in campos]
+    return nomes[0] if len(nomes) == 1 else f"{', '.join(nomes[:-1])} e {nomes[-1]}"
+
+
+def _indisponivel(c: Camada, motivo: str) -> ResultadoCamada:
+    return ResultadoCamada(c.id, c.titulo, c.universo, c.unidade, (), False, motivo, ())
+
+
+def calcular_todas(perfil: Perfil, filtros: Filtros, dados: Dados) -> tuple[ResultadoCamada, ...]:
+    resultados = []
+    for c in camadas():
+        faltando = [e for e in c.entradas if getattr(perfil, e) is None]
+        if faltando:
+            resultados.append(_indisponivel(c, f"preencha {campos_legiveis(faltando)} para ver isto"))
+            continue
+        try:
+            resultados.append(c.calcular(perfil, filtros, dados))
+        except Exception:
+            # a mensagem da exceção pode conter valores do usuário: não é repassada
+            resultados.append(_indisponivel(c, "erro interno na camada"))
+    return tuple(resultados)
+
+
+def _descobrir() -> None:
+    import app.engine.camadas as pacote
+
+    for modulo in pkgutil.iter_modules(pacote.__path__):
+        if not modulo.name.startswith("_"):
+            importlib.import_module(f"{pacote.__name__}.{modulo.name}")
+
+
+_descobrir()
