@@ -18,7 +18,7 @@ import type { components } from "@/lib/api/client";
 import { usePosicoes, type CorpoPosicao } from "@/lib/api/hooks";
 import { linhasComparacao, pessoasAbaixo, type LinhaComparacao } from "@/lib/charts/dados";
 import { ufPorSigla, UFS_POR_NOME } from "@/lib/data/ufs";
-import { NBSP } from "@/lib/format";
+import { formatarContagem, NBSP } from "@/lib/format";
 import {
   deltaPercentil,
   formatarDelta,
@@ -234,6 +234,10 @@ function valorNoModo(item: Item, modo: ModoExibicao): string {
   const r = item.resultado;
   if (modo === "cem" && r.percentil !== null && !r.cauda_aberta && !r.cauda_inferior) {
     return `à frente de ${pessoasAbaixo(r.percentil)} em 100`;
+  }
+  // a contagem é da API (total do universo × percentil); sem ela, o percentil
+  if (modo === "acima" && item.populacao?.abaixo != null) {
+    return `à frente de ${formatarContagem(item.populacao.abaixo, item.populacao.unidade)}`;
   }
   return rotuloPosicao(r);
 }

@@ -4,6 +4,8 @@ import {
   formatarBRL,
   formatarInteiro,
   formatarInteiroCompacto,
+  formatarContagem,
+  formatarPessoas,
   formatarMoedaCompacta,
   formatarPercentil,
   formatarPorcentagem,
@@ -150,5 +152,26 @@ describe("parseMoedaBR", () => {
     "Infinity",
   ])("rejeita %j", (entrada) => {
     expect(parseMoedaBR(entrada)).toBeNull();
+  });
+});
+
+describe("formatarPessoas", () => {
+  it.each([
+    [416765, "416.765"],
+    [1_000_000, "1 milhão"],
+    [1_940_000, "1,9 milhão"],
+    [185_612_345, "185,6 milhões"],
+    [41_676_499, "41,7 milhões"],
+    [8_141_808_945, "8,1 bilhões"],
+  ])("%d → %s", (valor, esperado) => {
+    expect(formatarPessoas(valor)).toBe(esperado);
+  });
+});
+
+describe("formatarContagem", () => {
+  it("põe o \"de\" depois de milhões e bilhões", () => {
+    expect(formatarContagem(416765, "declarantes")).toBe("416.765 declarantes");
+    expect(formatarContagem(185_612_345, "pessoas")).toBe("185,6 milhões de pessoas");
+    expect(formatarContagem(1_200_000, "famílias")).toBe("1,2 milhão de famílias");
   });
 });

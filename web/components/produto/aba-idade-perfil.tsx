@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
 import { useDistribuicao, usePosicao, usePosicoes } from "@/lib/api/hooks";
 import { pontosCdf, type LinhaComparacao } from "@/lib/charts/dados";
+import { formatarContagem, formatarInteiro } from "@/lib/format";
 import { frasePosicao, partesRotuloCondicional, resumoCicloDeVida, type CamadaComResultados, type Frase, type Item } from "@/lib/resumos";
 import { FAIXAS_PNADC, idadeDaFaixaPnadc, OPCOES_URL, PARSERS_FILTROS, rotuloFaixa, type FaixaPnadc } from "@/lib/state/filtros";
 import { perfilParaApi, type PerfilApi } from "@/lib/state/perfil";
@@ -200,6 +201,13 @@ export function AbaIdadePerfil() {
             <Skeleton className="h-48 w-full" />
           ) : null}
         </div>
+        {item?.resultado.disponivel ? (
+          <p className="max-w-prose text-sm text-foreground-soft" data-testid="tamanho-celula">
+            {item.populacao?.n_amostra != null
+              ? `Tamanho da célula: ${formatarInteiro(item.populacao.n_amostra)} pessoas entrevistadas na PNAD Contínua ${item.populacao.fonte.ano_ref}, que representam ${formatarContagem(item.populacao.total, item.populacao.unidade)}.`
+              : "Tamanho da célula: a API não informou quantas pessoas foram entrevistadas nesta célula."}
+          </p>
+        ) : null}
       </section>
 
       {frases.length ? <TextoResumo frases={frases} /> : carregando ? <Skeleton className="h-32 w-full max-w-prose" /> : null}

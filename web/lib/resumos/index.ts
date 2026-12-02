@@ -7,11 +7,12 @@
  * - "percentil": "acima de 81,5% dos residentes (Brasil, 2025)";
  * - "cem": "se os residentes fossem 100, você estaria à frente de 81 deles" — a parte inteira do
  *   percentil, nunca arredondada para cima;
- * - "acima" (acima de N pessoas): exige o tamanho da população, que a API não informa; a frase diz isso.
+ * - "acima" (acima de N pessoas): quantos do universo ficam abaixo, como a API conta (`populacao.abaixo`);
+ *   sem o tamanho do universo na fonte, a frase diz isso; sem percentil pontual, vale a frase do percentil.
  */
 
 import type { components } from "@/lib/api/client";
-import { formatarPercentil, formatarPorcentagem, NBSP } from "@/lib/format";
+import { formatarContagem, formatarPercentil, formatarPessoas, formatarPorcentagem, NBSP } from "@/lib/format";
 import { rotuloFaixa, type ModoExibicao } from "@/lib/state/filtros";
 
 type S = components["schemas"];
@@ -212,11 +213,23 @@ export function frasePosicao(camada: CamadaResultado, item: Item, modo: ModoExib
   const grupoDe = comDe(d.grupo);
 
   if (modo === "acima") {
-    return {
-      tipo: "indisponivel",
-      texto: `Acima de quantas pessoas: indisponível para ${d.grupo}${onde}, porque a API não informa o tamanho da população de cada universo.`,
-      avisos,
-    };
+    const pop = item.populacao;
+    if (!pop) {
+      return {
+        tipo: "indisponivel",
+        texto: `Acima de quantas pessoas: indisponível para ${d.grupo}${onde}, porque a fonte desta distribuição não publica o tamanho do universo.`,
+        avisos,
+      };
+    }
+    // sem percentil pontual (cauda aberta, faixa) a API não conta quantos ficam abaixo: vale a frase do percentil
+    if (pop.abaixo !== null) {
+      return {
+        tipo: "posicao",
+        texto: `Você está à frente de ${formatarContagem(pop.abaixo, pop.unidade)} em ${d.medida}, de um total de ${formatarPessoas(pop.total)} entre ${d.grupo}${onde}.`,
+        avisos: pop.nota ? [...avisos, `Total de ${pop.unidade}: ${pop.nota}.`] : avisos,
+      };
+    }
+    return frasePosicao(camada, item, "percentil");
   }
 
   const [inicio, fim] = r.faixa ?? [r.percentil ?? 0, r.percentil ?? 0];

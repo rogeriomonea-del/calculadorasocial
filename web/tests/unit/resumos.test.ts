@@ -140,13 +140,36 @@ describe("modos de exibição", () => {
     );
   });
 
-  it("acima de N pessoas: indisponível, explicando que a API não informa a população", () => {
+  it("acima de N pessoas: sem o tamanho do universo na resposta, indisponível com o motivo", () => {
     expect(frasePosicao(pc, brasil, "acima")).toEqual({
       tipo: "indisponivel",
       texto:
-        "Acima de quantas pessoas: indisponível para os residentes (Brasil, 2025), porque a API não informa o tamanho da população de cada universo.",
+        "Acima de quantas pessoas: indisponível para os residentes (Brasil, 2025), porque a fonte desta distribuição não publica o tamanho do universo.",
       avisos: [],
     });
+  });
+
+  it("acima de N pessoas: conta com o total e o abaixo que a API devolve, e cita a nota da contagem", () => {
+    const pop = {
+      total: 212_624_284.8,
+      unidade: "pessoas",
+      fonte: brasil.fonte!,
+      n_amostra: 408243,
+      nota: "contagem da PNAD Contínua 2025",
+      abaixo: 171_000_000,
+    };
+    expect(frasePosicao(pc, { ...brasil, populacao: pop }, "acima")).toEqual({
+      tipo: "posicao",
+      texto:
+        "Você está à frente de 171 milhões de pessoas em renda domiciliar per capita, de um total de 212,6 milhões entre os residentes (Brasil, 2025).",
+      avisos: ["Total de pessoas: contagem da PNAD Contínua 2025."],
+    });
+  });
+
+  it("acima de N pessoas: sem percentil pontual (cauda aberta), vale a frase do percentil", () => {
+    const topo = { ...brasil, resultado: { ...brasil.resultado, percentil: null, cauda_aberta: true, faixa: [99, 100] as [number, number] } };
+    const pop = { total: 1000, unidade: "pessoas", fonte: brasil.fonte!, n_amostra: null, nota: null, abaixo: null };
+    expect(frasePosicao(pc, { ...topo, populacao: pop }, "acima")).toEqual(frasePosicao(pc, topo, "percentil"));
   });
 });
 

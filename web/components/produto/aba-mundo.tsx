@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
 import { useDistribuicao, useMapa, usePosicao } from "@/lib/api/hooks";
 import { mapaDoUsuario, marcarForaDoMapa, pontosCdf } from "@/lib/charts/dados";
+import { comNomesEmPortugues } from "@/lib/data/paises";
 import { formatarPercentil } from "@/lib/format";
 import { frasePosicao, resumoFaixasPaises, resumoMapaMundo, type Frase } from "@/lib/resumos";
 import { OPCOES_URL, PARSERS_ESCALA_LOG } from "@/lib/state/filtros";
@@ -61,11 +62,14 @@ export function AbaMundo() {
 
   const renda = useMapa("mundo_bem_estar", filtrosAno);
   const posicoes = useMapa("mundo_bem_estar", {}, base, filtrosAno, { enabled: podePosicionar });
-  const mapaRenda = React.useMemo(() => (renda.data ? marcarForaDoMapa(renda.data) : undefined), [renda.data]);
+  // nomes dos países em português (Intl.DisplayNames pelo código ISO), com queda para o nome da API
+  const rendaPt = React.useMemo(() => (renda.data ? comNomesEmPortugues(renda.data) : undefined), [renda.data]);
+  const posicoesPt = React.useMemo(() => (posicoes.data ? comNomesEmPortugues(posicoes.data) : undefined), [posicoes.data]);
+  const mapaRenda = React.useMemo(() => (rendaPt ? marcarForaDoMapa(rendaPt) : undefined), [rendaPt]);
   const mapaPosicao = React.useMemo(() => {
-    const m = posicoes.data ? mapaDoUsuario(posicoes.data) : undefined;
+    const m = posicoesPt ? mapaDoUsuario(posicoesPt) : undefined;
     return m ? marcarForaDoMapa(m) : undefined;
-  }, [posicoes.data]);
+  }, [posicoesPt]);
   const [escolha, setEscolha] = React.useState<Metrica | null>(null);
   const metrica: Metrica = escolha ?? (podePosicionar ? "posicao" : "renda");
   const mapa = metrica === "renda" ? mapaRenda : mapaPosicao;
@@ -89,11 +93,11 @@ export function AbaMundo() {
       const f = frasePosicao(mundo, i, filtros.modo);
       frases.push(n === 0 ? f : { ...f, avisos: f.avisos.filter((a) => !mundo.avisos.includes(a)) });
     });
-  if (posicoes.data) {
-    const f = resumoFaixasPaises(posicoes.data);
+  if (posicoesPt) {
+    const f = resumoFaixasPaises(posicoesPt);
     if (f) frases.push(f);
   }
-  if (renda.data) frases.push(...resumoMapaMundo(renda.data, BRASIL));
+  if (rendaPt) frases.push(...resumoMapaMundo(rendaPt, BRASIL));
 
   const estadoMapa =
     metrica === "posicao" && !podePosicionar ? "vazio" : (estadoDoErro(erroMapa) ?? (mapa ? "pronto" : "carregando"));

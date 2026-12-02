@@ -56,15 +56,32 @@ function Rotulo({ id, children }: { id: string; children: React.ReactNode }) {
   );
 }
 
-/** Anos com dados nas camadas da aba, do mais recente ao mais antigo (de /metadados/camadas). */
+/**
+ * Anos com dados nas camadas da aba, do mais recente ao mais antigo, os que são projeção e o ano que a
+ * API usa sem filtro (o último observado), tudo de /metadados/camadas.
+ */
 function useAnosDaAba(aba: Aba) {
   const meta = useMetadados("camadas");
-  const anos = React.useMemo(() => {
-    const camadas: readonly string[] = aba.anosDe ?? aba.camadas;
-    const todos = (meta.data ?? []).filter((c) => camadas.includes(c.id)).flatMap((c) => c.anos);
-    return [...new Set(todos)].sort((a, b) => b - a);
+  const { anos, projecao, padrao } = React.useMemo(() => {
+    const ids: readonly string[] = aba.anosDe ?? aba.camadas;
+    const camadas = (meta.data ?? []).filter((c) => ids.includes(c.id));
+    const padroes = camadas.map((c) => c.ano_padrao).filter((a): a is number => a !== null);
+    return {
+      anos: [...new Set(camadas.flatMap((c) => c.anos))].sort((a, b) => b - a),
+      projecao: new Set(camadas.flatMap((c) => c.anos_projecao)),
+      padrao: padroes.length ? Math.max(...padroes) : null,
+    };
   }, [meta.data, aba.camadas, aba.anosDe]);
-  return { anos, carregando: meta.isPending, erro: meta.isError };
+  return { anos, projecao, padrao, carregando: meta.isPending, erro: meta.isError };
+}
+
+/** As faixas etárias que a barra oferece e que a API lista para a camada (`recortes`). */
+function useFaixasDaAba(aba: Aba): readonly string[] {
+  const meta = useMetadados("camadas");
+  const scf = aba.slug === "patrimonio";
+  const daApi = meta.data?.find((c) => c.id === (scf ? "eua_patrimonio" : "br_condicional"))?.recortes.faixas_etarias;
+  const conhecidas: readonly string[] = scf ? FAIXAS_SCF : FAIXAS_PNADC;
+  return daApi ? conhecidas.filter((f) => daApi.includes(f)) : conhecidas;
 }
 
 function ControleFiltro({
@@ -82,7 +99,9 @@ function ControleFiltro({
 }) {
   const id = React.useId();
   const { perfil } = usePerfil();
-  const { anos, carregando, erro } = useAnosDaAba(aba);
+  const { anos, projecao, padrao, carregando, erro } = useAnosDaAba(aba);
+  const faixas = useFaixasDaAba(aba);
+  const anoPadrao = padrao ?? anos[0];
   const tamanho = empilhado ? "md" : "sm";
   const largura = empilhado ? "w-full" : undefined;
 
@@ -95,16 +114,20 @@ function ControleFiltro({
         <select
           aria-labelledby={id}
           disabled={erro || anos.length === 0}
-          value={filtros.ano !== null && anos.includes(filtros.ano) ? String(filtros.ano) : ""}
+          value={filtros.ano !== null && filtros.ano !== anoPadrao && anos.includes(filtros.ano) ? String(filtros.ano) : ""}
           onChange={(e) => void setFiltros({ ano: e.target.value ? Number(e.target.value) : null })}
           className={cn(SELECT, empilhado && "w-full")}
         >
-          <option value="">{aba.rotuloAnoPadrao ?? (anos[0] ? `Mais recente (${anos[0]})` : "Mais recente")}</option>
-          {anos.slice(1).map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
+          <option value="">
+            {anoPadrao ? `${aba.rotuloAnoPadrao ?? "Mais recente"} (${anoPadrao})` : (aba.rotuloAnoPadrao ?? "Mais recente")}
+          </option>
+          {anos
+            .filter((a) => a !== anoPadrao)
+            .map((a) => (
+              <option key={a} value={a}>
+                {projecao.has(a) ? `${a} (projeção)` : a}
+              </option>
+            ))}
         </select>
       );
       break;
@@ -183,7 +206,7 @@ function ControleFiltro({
           className={cn(SELECT, empilhado && "w-full")}
         >
           <option value="">A da sua idade</option>
-          {(aba.slug === "patrimonio" ? FAIXAS_SCF : FAIXAS_PNADC).map((f) => (
+          {faixas.map((f) => (
             <option key={f} value={f}>
               {rotuloFaixa(f)}
             </option>

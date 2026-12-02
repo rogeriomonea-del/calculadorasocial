@@ -232,13 +232,14 @@ export function TextoResumo({ frases, className }: { frases: readonly Frase[]; c
   );
 }
 
-/** Explicação do modo "acima de N pessoas", que a API ainda não permite calcular. */
+/** Explicação do modo "acima de N pessoas": de onde vem o tamanho de cada universo e quando não há conta. */
 export function AvisoModoAcima({ modo }: { modo: ModoExibicao }) {
   if (modo !== "acima") return null;
   return (
-    <InlineNotice titulo="“Acima de N pessoas” indisponível">
-      Para dizer acima de quantas pessoas você está seria preciso o tamanho da população de cada universo, e a API não o informa.
-      Os resultados seguem em percentil.
+    <InlineNotice titulo="Como contamos as pessoas">
+      O total de cada universo vem da fonte: população expandida da PNAD Contínua, declarantes da Receita, famílias do SCF ou
+      população do Banco Mundial. Quantos ficam abaixo de você é o percentil vezes esse total, calculado pela API. Onde a fonte
+      não publica o total, ou acima do último limiar publicado, o resultado diz isso e segue em percentil.
     </InlineNotice>
   );
 }

@@ -60,6 +60,31 @@ export function formatarInteiro(valor: number): string {
   return normalizar(formatador({ maximumFractionDigits: 0 }).format(valor));
 }
 
+/**
+ * Uma contagem de pessoas por extenso: 416765 → "416.765"; 185_612_345 → "185,6 milhões";
+ * 8_141_808_945 → "8,1 bilhões". Abaixo de um milhão, o inteiro exato.
+ */
+export function formatarPessoas(valor: number): string {
+  const escalas: [number, string, string][] = [
+    [1e9, "bilhão", "bilhões"],
+    [1e6, "milhão", "milhões"],
+  ];
+  for (const [base, singular, plural] of escalas) {
+    if (Math.abs(valor) >= base) {
+      const n = Math.round((valor / base) * 10) / 10;
+      const texto = normalizar(formatador({ minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(n));
+      return `${texto} ${n < 2 ? singular : plural}`;
+    }
+  }
+  return formatarInteiro(valor);
+}
+
+/** Contagem com a unidade: "416.765 declarantes", "185,6 milhões de pessoas". */
+export function formatarContagem(valor: number, unidade: string): string {
+  const texto = formatarPessoas(valor);
+  return /(?:milh|bilh)(?:ão|ões)$/.test(texto) ? `${texto} de ${unidade}` : `${texto} ${unidade}`;
+}
+
 /** 1_234_567 → "1,2 mi" */
 export function formatarInteiroCompacto(valor: number): string {
   return normalizar(
