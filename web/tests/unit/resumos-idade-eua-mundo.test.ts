@@ -8,6 +8,7 @@ import {
   partesRotuloCondicional,
   resumoCicloDeVida,
   resumoConversaoEua,
+  resumoConversaoMundo,
   resumoFaixasPaises,
   resumoMapaMundo,
   type Item,
@@ -112,6 +113,26 @@ describe("resumoConversaoEua (aba EUA)", () => {
 });
 
 describe("aba Mundo", () => {
+  it("resumoConversaoMundo: o valor em dólares que a API usou, com a unidade e os passos da conversão", () => {
+    const mundo = item("mundo", resultado(82.756), {
+      valor_usado: 33.82725107224548,
+      moeda: "USD_PPP2021",
+      ano: 2024,
+      conversoes: [
+        "renda familiar dividida por 3 pessoas",
+        "deflacionado de 10/2026 para a média de 2021 pelo IPCA (fator 0,7562)",
+        "convertido em US$ PPC de 2021 por dia: vezes 12, dividido por 365 e pela PPC de 2021 do Brasil (2,4499 R$ por US$ PPC)",
+      ],
+    });
+    expect(t(resumoConversaoMundo(mundo)!.texto)).toBe(
+      "Em dólares, a sua renda per capita entra como US$ 33,83 (PPC de 2021) por dia por pessoa: renda familiar dividida por 3 pessoas; " +
+        "deflacionado de 10/2026 para a média de 2021 pelo IPCA (fator 0,7562); " +
+        "convertido em US$ PPC de 2021 por dia: vezes 12, dividido por 365 e pela PPC de 2021 do Brasil (2,4499 R$ por US$ PPC).",
+    );
+    expect(resumoConversaoMundo(undefined)).toBeNull();
+    expect(resumoConversaoMundo({ ...mundo, resultado: resultado(null, { disponivel: false }) })).toBeNull();
+  });
+
   const mapa = {
     rotulo_metrica: "média do bin nacional que cruza P50",
     unidade: "US$ PPC 2021/dia por pessoa",

@@ -719,6 +719,22 @@ export function resumoConversaoEua(medida: string, periodo: string, ppc: Item | 
 /* Aba Mundo                                                                                   */
 /* ------------------------------------------------------------------------------------------ */
 
+/**
+ * O valor em dólares com que a API posicionou a renda no mundo e os passos que ela aplicou, na ordem:
+ * "Em dólares, a sua renda per capita entra como US$ 33,83 (PPC de 2021) por dia por pessoa:
+ * renda familiar dividida por 3 pessoas; deflacionado …; convertido em US$ PPC de 2021 por dia: …".
+ * A camada mundo_bem_estar é sempre em US$ PPC 2021 por dia por pessoa (como em `resumoMapaMundo`).
+ */
+export function resumoConversaoMundo(item: Item | undefined): Frase | null {
+  if (!item || !item.resultado.disponivel || item.valor_usado === null) return null;
+  const passos = item.conversoes.length ? `: ${item.conversoes.join("; ")}` : "";
+  return {
+    tipo: "posicao",
+    texto: `Em dólares, a sua renda per capita entra como ${formatarValor(item.valor_usado, item.moeda)} por dia por pessoa${passos}.`,
+    avisos: [],
+  };
+}
+
 /** O que o resumo usa de `GET /mapa/mundo_bem_estar`. */
 export interface MapaPaises {
   rotulo_metrica: string;

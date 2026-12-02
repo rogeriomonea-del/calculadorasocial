@@ -30,6 +30,11 @@ test.describe("aba Mundo em 1440", () => {
     await expect(global).toContainText("2024");
     await expect(global).toContainText("no mundo, no Brasil e nos Estados Unidos");
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("você estaria na metade de cima em");
+    // o valor em dólares que a API usou e os passos da conversão ficam à vista, não só em "Ver dados"
+    // US$ 33,83: o valor_usado do item "mundo" de POST /posicao para o perfil de referência (33,827…)
+    await expect(main.getByRole("definition").filter({ hasText: "US$ 33,83 (PPC de 2021) por dia por pessoa" })).toBeVisible();
+    await expect(main.getByRole("definition").getByRole("listitem").filter({ hasText: "2,4499 R$ por US$ PPC" })).toBeVisible();
+    await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("Em dólares, a sua renda per capita entra como US$ 33,83 (PPC de 2021) por dia por pessoa");
 
     const posicao = main.getByRole("figure", { name: MAPA_POSICAO });
     await posicao.getByRole("button", { name: "Ver dados" }).click();

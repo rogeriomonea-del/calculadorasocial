@@ -15,7 +15,7 @@ import { useDistribuicao, useMapa, usePosicao } from "@/lib/api/hooks";
 import { mapaDoUsuario, marcarForaDoMapa, pontosCdf } from "@/lib/charts/dados";
 import { comNomesEmPortugues } from "@/lib/data/paises";
 import { formatarPercentil } from "@/lib/format";
-import { frasePosicao, resumoFaixasPaises, resumoMapaMundo, type Frase } from "@/lib/resumos";
+import { formatarValor, frasePosicao, resumoConversaoMundo, resumoFaixasPaises, resumoMapaMundo, type Frase, type Item } from "@/lib/resumos";
 import { OPCOES_URL, PARSERS_ESCALA_LOG } from "@/lib/state/filtros";
 import { perfilParaApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
@@ -40,6 +40,37 @@ function Cabecalho() {
         (Banco Mundial, Plataforma de Pobreza e Desigualdade).
       </p>
     </header>
+  );
+}
+
+/** O valor em dólares com que a API posicionou a renda, e os passos da conversão, como a API os descreve. */
+function ValorEmDolares({ item }: { item: Item }) {
+  if (!item.resultado.disponivel || item.valor_usado === null) return null;
+  return (
+    <div className="max-w-2xl">
+      <h3 className="text-sm font-semibold text-foreground">O seu valor em dólares</h3>
+      <dl className="mt-3 grid gap-y-3 border-t border-border pt-4">
+        <div>
+          <dt className="text-xs text-muted-foreground">Renda per capita usada na comparação ({item.ano})</dt>
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
+            {formatarValor(item.valor_usado, item.moeda)}
+            <span className="text-sm font-normal text-foreground-soft"> por dia por pessoa</span>
+          </dd>
+        </div>
+        {item.conversoes.length ? (
+          <div>
+            <dt className="text-xs text-muted-foreground">Como a API chegou a este valor</dt>
+            <dd className="mt-1">
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-soft">
+                {item.conversoes.map((c) => (
+                  <li key={c}>{comoFrase(c)}</li>
+                ))}
+              </ol>
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+    </div>
   );
 }
 
@@ -93,6 +124,8 @@ export function AbaMundo() {
       const f = frasePosicao(mundo, i, filtros.modo);
       frases.push(n === 0 ? f : { ...f, avisos: f.avisos.filter((a) => !mundo.avisos.includes(a)) });
     });
+  const conversao = resumoConversaoMundo(itemMundo);
+  if (conversao) frases.push(conversao);
   if (posicoesPt) {
     const f = resumoFaixasPaises(posicoesPt);
     if (f) frases.push(f);
@@ -128,7 +161,10 @@ export function AbaMundo() {
             className="max-w-3xl items-start py-6 text-left"
           />
         ) : mundo ? (
-          <CartaoCamada camada={mundo} modo={filtros.modo} fonteDe={fonteDe} titulo="Renda per capita entre as pessoas do mundo" itemPrincipal={itemMundo} destaque className="max-w-2xl" />
+          <>
+            <CartaoCamada camada={mundo} modo={filtros.modo} fonteDe={fonteDe} titulo="Renda per capita entre as pessoas do mundo" itemPrincipal={itemMundo} destaque className="max-w-2xl" />
+            {itemMundo ? <ValorEmDolares item={itemMundo} /> : null}
+          </>
         ) : pos.error ? (
           <ResultCard
             titulo="Renda per capita entre as pessoas do mundo"
