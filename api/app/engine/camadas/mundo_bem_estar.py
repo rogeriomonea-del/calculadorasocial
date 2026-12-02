@@ -23,7 +23,10 @@ from app.engine.tipos import Camada, Filtros, ItemResultado, Perfil, ResultadoCa
 MUNDO = "WB_PIP_1000BIN_2021PPP"
 PIP = "WB_PIP_PERCENTILES_2021PPP"
 ROTULOS = ("mundo", "Brasil", "Estados Unidos")
-_BIN = "os valores do mundo são a média de cada milésimo da distribuição, não o seu limite superior"
+_BIN = (
+    "os valores do mundo são a média de cada milésimo da distribuição, com a média do bin posicionada "
+    "no meio do bin"
+)
 
 
 def _ano_mundo(filtros: Filtros, dados: Dados, avisos: list[str]) -> int:

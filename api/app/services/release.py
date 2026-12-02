@@ -83,6 +83,8 @@ _LINHAS_MAXIMO = frozenset({"centil_rfb_100", "centil_rfb_110", "centil_rfb_120"
 MUNDO = "WB_PIP_1000BIN_2021PPP"
 RECORTE_MUNDO = "Mundo"
 _VARIAVEL_MUNDO = "welfare_per_capita_dia"
+# mundo_cdf traz a média de cada bin de 0,1% no percentil superior do bin; ela é posicionada no meio do bin
+_MEIO_BIN = 0.05
 
 # unidade dos valores de referência, por (dataset_id, periodicidade)
 _UNIDADES_REFERENCIA = {
@@ -296,8 +298,10 @@ class Release(Dados):
         for linha in mundo:
             if linha["dataset_id"] != MUNDO:
                 raise ErroRelease(f"mundo_cdf com dataset_id inesperado: {linha['dataset_id']}")
+            # arredondado para não carregar o ruído da subtração em ponto flutuante (0,2 - 0,05)
+            no_meio = {**linha, "percentil": round(linha["percentil"] - _MEIO_BIN, 10)}
             grupos[(MUNDO, linha["ano"], RECORTE_MUNDO, None, _VARIAVEL_MUNDO, "total", "total")].append(
-                linha
+                no_meio
             )
         for chave, linhas in grupos.items():
             self._registrar(chave, linhas, "percentil", "fonte")

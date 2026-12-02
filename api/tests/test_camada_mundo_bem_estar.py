@@ -11,7 +11,10 @@ MUNDO = "WB_PIP_1000BIN_2021PPP"
 PIP = "WB_PIP_PERCENTILES_2021PPP"
 # 3.000 / 3 pessoas = 1.000/mês; out/2026 para a média de 2021 = 0,48; * 12 / 365 / 2,5 (PPC 2021)
 DIARIO = 1000.0 * 0.48 * 12 / 365 / 2.5
-BIN = "os valores do mundo são a média de cada milésimo da distribuição, não o seu limite superior"
+BIN = (
+    "os valores do mundo são a média de cada milésimo da distribuição, com a média do bin posicionada "
+    "no meio do bin"
+)
 PERFIL = Perfil(renda_familiar_mensal=3000.0, pessoas_na_familia=3)
 
 
@@ -100,6 +103,7 @@ def test_release_real(release: Release) -> None:
     # 3.333,33 * 5827,731/7706,515 (IPCA médio de 2021 / out/2026) * 12 / 365 / 2,4499 (PPC de 2021)
     assert mundo.valor_usado == pytest.approx(33.82725107224548, rel=1e-12)
     assert mundo.ano == 2024  # 2025 e 2026 são nowcast
-    assert mundo.resultado.percentil == pytest.approx(82.75647700919428, rel=1e-12)
+    # 82,7565 antes do meio do bin; a interpolação entre dois bins desloca exatamente 0,05 p.p.
+    assert mundo.resultado.percentil == pytest.approx(82.70647700919429, rel=1e-12)
     assert brasil.ano == 2024 and brasil.resultado.percentil == pytest.approx(79.50698148926014, rel=1e-12)
     assert eua.ano == 2024 and eua.resultado.percentil == pytest.approx(16.88310987863939, rel=1e-12)
