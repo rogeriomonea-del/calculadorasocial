@@ -38,9 +38,9 @@ export function ResumoCamadas({ className }: { className?: string }) {
     }
     if (posicao.error) {
       return (
-        <InlineNotice motivo="parcial" className={className}>
-          Não foi possível calcular a posição: {posicao.error.message}.
-        </InlineNotice>
+        <div role="alert" className={className}>
+          <InlineNotice motivo="parcial">Não foi possível calcular a posição: {posicao.error.message}.</InlineNotice>
+        </div>
       );
     }
     return <Skeleton className={cn("h-10 w-full", className)} />;
