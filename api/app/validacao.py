@@ -1,6 +1,7 @@
 """Regras de entrada que dependem do release carregado (por isso fora dos schemas)."""
 
 from app.engine.registro import camadas
+from app.engine.tipos import Camada, Perfil
 from app.erros import ErroAPI
 from app.services.release import Release
 
@@ -23,7 +24,18 @@ def erro_de_uf(uf: str | None, release: Release, campo: str) -> dict[str, str] |
     return None
 
 
-def exigir_camada(camada: str) -> None:
-    """404 no formato único quando a camada não está registrada."""
-    if camada not in {c.id for c in camadas()}:
+def exigir_camada(camada: str) -> Camada:
+    """A camada registrada; 404 no formato único quando não está."""
+    registrada = next((c for c in camadas() if c.id == camada), None)
+    if registrada is None:
         raise ErroAPI("camada_inexistente", "camada inexistente", 404, camada=camada)
+    return registrada
+
+
+def erros_de_entradas(camada: Camada, perfil: Perfil) -> list[dict[str, str]]:
+    """Um erro por entrada que a camada exige e o perfil não trouxe (rotas de uma camada só)."""
+    return [
+        {"campo": f"perfil.{e}", "mensagem": "obrigatório nesta camada"}
+        for e in camada.entradas
+        if getattr(perfil, e) is None
+    ]

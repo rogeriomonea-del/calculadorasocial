@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from app.config import Config
 from app.erros import instalar_handlers
 from app.middleware import CacheHTTP
-from app.routers import concentracao, distribuicoes, metadados, posicao, saude
+from app.routers import concentracao, distribuicoes, mapa, metadados, posicao, saude
 from app.services.release import ErroRelease, Release
 
 _log = logging.getLogger("app.api")
@@ -43,6 +43,7 @@ def create_app(release: Release | None = None) -> FastAPI:
         posicao.router,
         distribuicoes.router,
         concentracao.router,
+        mapa.router,
     ):
         app.include_router(router, prefix=PREFIXO)
     return app
