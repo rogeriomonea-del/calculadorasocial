@@ -14,8 +14,12 @@ def release() -> Release:
 
 @pytest.fixture(scope="session")
 def cliente(release: Release) -> Iterator[TestClient]:
-    """API em processo sobre o release real; exceções viram 500 em vez de subir para o teste."""
+    """API em processo sobre o release real; exceções viram 500 em vez de subir para o teste.
+
+    Rate limit desligado: a sessão inteira faz centenas de requisições do mesmo IP.
+    """
+    from app.config import Config
     from app.main import create_app
 
-    with TestClient(create_app(release), raise_server_exceptions=False) as c:
+    with TestClient(create_app(release, Config(rate_limit=0)), raise_server_exceptions=False) as c:
         yield c
