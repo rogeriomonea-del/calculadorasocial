@@ -1,0 +1,72 @@
+"""/saude e /metadados/*."""
+
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.engine import registro
+from app.main import create_app
+from app.services.release import Release
+
+
+def test_saude_ok(cliente: TestClient, release: Release) -> None:
+    r = cliente.get("/api/v1/saude")
+    assert r.status_code == 200
+    corpo = r.json()
+    assert corpo["status"] == "ok"
+    assert corpo["release"] == release.versao
+    assert corpo["camadas"] == [c.id for c in registro.camadas()]
+    assert corpo["carregado_em"]
+
+
+def test_saude_503_quando_o_release_nao_carrega(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CALC_RELEASE_DIR", str(tmp_path / "nada"))
+    with TestClient(create_app()) as c:
+        for r in (c.get("/api/v1/saude"), c.post("/api/v1/posicao", json={"perfil": {}})):
+            assert r.status_code == 503
+            assert r.json() == {
+                "codigo": "release_indisponivel",
+                "mensagem": "os dados ainda não estão disponíveis; tente de novo mais tarde",
+                "detalhe": None,
+                "camada": None,
+            }
+            assert "nada" not in r.text  # o caminho do disco não vaza
+
+
+def test_fontes(cliente: TestClient) -> None:
+    fontes = {f["dataset_id"]: f for f in cliente.get("/api/v1/metadados/fontes").json()}
+    sidra = fontes["IBGE_SIDRA_7438"]
+    assert sidra["anos"] == list(range(2012, 2026))
+    assert sidra["unidade"] == "R$/mês por pessoa (rendimento domiciliar per capita)"
+    (doc,) = sidra["documentos"]
+    assert set(doc) == {"orgao", "documento", "url", "baixado_em", "sha256"}
+    assert doc["orgao"] == "IBGE" and doc["sha256"]
+
+
+def test_release(cliente: TestClient, release: Release) -> None:
+    corpo = cliente.get("/api/v1/metadados/release").json()
+    assert corpo["versao"] == release.versao
+    assert corpo["gerado_em"] == release.manifesto.gerado_em
+    assert corpo["tabelas"]["distribuicoes.parquet"]["linhas"] > 0
+    assert corpo["linhas_por_dataset_id"]["IBGE_SIDRA_7438"] > 0
+
+
+def test_camadas(cliente: TestClient) -> None:
+    camadas = {c["id"]: c for c in cliente.get("/api/v1/metadados/camadas").json()}
+    assert list(camadas) == [c.id for c in registro.camadas()]
+    irpf = camadas["br_irpf"]
+    assert irpf["entradas"] == ["renda_pessoal_mensal"]
+    assert irpf["filtros"] == ["ano", "data_referencia", "conceito_ir"]
+    assert irpf["anos"] == [2024]
+    assert camadas["eua_renda"]["filtros"] == ["ano", "data_referencia", "conversao_eua"]
+    assert camadas["benchmarks"]["filtros"] == ["ano"]
+    assert camadas["br_populacao_pc"]["anos"] == list(range(2012, 2026))
+    assert camadas["br_populacao_pc"]["titulo"]
+
+
+def test_startup_carrega_o_release_do_ambiente(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CALC_RELEASE_DIR", str(Release.DIRETORIO_PADRAO))
+    with TestClient(create_app()) as c:
+        r = c.get("/api/v1/saude")
+    assert r.status_code == 200 and r.json()["release"] == Release(Release.DIRETORIO_PADRAO).versao
