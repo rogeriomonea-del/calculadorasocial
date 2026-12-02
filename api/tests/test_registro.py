@@ -10,6 +10,7 @@ from app.services.release import Release
 from tests.fakes import FakeDados
 
 CAMADAS_INICIAIS = (
+    "benchmarks",
     "br_condicional",
     "br_irpf",
     "br_patrimonio_fiscal",
