@@ -6,6 +6,8 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2",
     "pyarrow",
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [dependency-groups]
@@ -15,6 +17,8 @@ dev = [
     "hypothesis",
     "ruff",
     "mypy",
+    "httpx>=0.29.0",
+    "schemathesis>=4.34.4",
 ]
 
 [build-system]
