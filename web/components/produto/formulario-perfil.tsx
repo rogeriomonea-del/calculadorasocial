@@ -11,7 +11,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { UfSelect } from "@/components/ui/uf-select";
-import { ESCOLARIDADES, LIMITES, validarPerfil, type Escolaridade, type Sexo } from "@/lib/state/perfil";
+import { LIMITES, validarPerfil, type Sexo } from "@/lib/state/perfil";
 import { usePerfil } from "@/lib/state/perfil-contexto";
 import { cn } from "@/lib/utils";
 
@@ -54,13 +54,12 @@ function Informar({ rotulo, descricao, onInformar }: { rotulo: string; descricao
 }
 
 /**
- * O perfil: renda, família, idade, sexo, UF, escolaridade, bens e dívidas. Todos os campos são
+ * O perfil: renda, família, idade, sexo, UF, bens e dívidas (escolaridade fica de fora até uma camada usá-la). Todos os campos são
  * opcionais; em branco, desligam as camadas que dependem deles. Os valores ficam só neste navegador.
  */
 export function FormularioPerfil({ className }: { className?: string }) {
   const { perfil, definir, limpar, geracao } = usePerfil();
   const erros = validarPerfil(perfil);
-  const idEscolaridade = React.useId();
   const [focarEm, setFocarEm] = React.useState<"idade" | "pessoas" | null>(null);
   const raiz = React.useRef<HTMLDivElement>(null);
 
@@ -162,28 +161,6 @@ export function FormularioPerfil({ className }: { className?: string }) {
           erro={erros.uf}
           onValorChange={(sigla) => definir("uf", sigla)}
         />
-        <Field
-          rotulo="Escolaridade"
-          id={`${idEscolaridade}-escolaridade`}
-          descricao="Ainda não muda nenhum resultado: nenhuma camada de dados usa a escolaridade."
-          erro={erros.escolaridade}
-        >
-          {(controle) => (
-            <select
-              {...controle}
-              value={perfil.escolaridade ?? ""}
-              onChange={(e) => definir("escolaridade", (e.target.value || null) as Escolaridade | null)}
-              className={cn(CAMPO, ALTURA_CONTROLE, "px-3")}
-            >
-              <option value="">Não informar</option>
-              {ESCOLARIDADES.map((e) => (
-                <option key={e.valor} value={e.valor}>
-                  {e.rotulo}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
       </Secao>
 
       <Secao titulo="Patrimônio">

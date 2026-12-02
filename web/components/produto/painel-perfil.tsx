@@ -11,7 +11,7 @@ import { usePerfil } from "@/lib/state/perfil-contexto";
 import { cn } from "@/lib/utils";
 
 import { FormularioPerfil } from "./formulario-perfil";
-import { ResumoCamadas } from "./status-camadas";
+import { ResumoCamadas, useContagemCamadas } from "./status-camadas";
 
 const PRIVACIDADE = "Fica só neste navegador e some ao fechar a aba. Não vai para o endereço da página.";
 
@@ -33,11 +33,18 @@ function EsqueletoFormulario() {
   );
 }
 
+/** "9 de 9 camadas", a mesma métrica do painel; perfil vazio: "perfil vazio". */
+function textoContagem(c: { com: number; total: number } | null, curto = false): string {
+  if (!c) return "";
+  if (c.total === 0) return curto ? "" : "perfil vazio";
+  return curto ? `${c.com}/${c.total}` : `${c.com} de ${c.total} camadas`;
+}
+
 /** Painel fixo à esquerda (desktop), recolhível a uma faixa estreita com o botão de reabrir. */
 export function PainelPerfilLateral() {
   const { hidratado } = usePerfil();
   const [aberto, setAberto] = React.useState(true);
-  const preenchidos = useCamposPreenchidos();
+  const contagem = useContagemCamadas();
   const idPainel = React.useId();
   const botao = React.useRef<HTMLButtonElement>(null);
   const alternou = React.useRef(false);
@@ -67,7 +74,7 @@ export function PainelPerfilLateral() {
             <PanelLeftOpen />
           </Button>
           <span className="text-2xs font-semibold tabular-nums text-muted-foreground" aria-hidden="true">
-            {preenchidos}/{CAMPOS_PERFIL.length}
+            {textoContagem(contagem, true)}
           </span>
         </div>
       </aside>
@@ -112,6 +119,7 @@ export function PainelPerfilLateral() {
 export function PainelPerfilMovel() {
   const { hidratado } = usePerfil();
   const preenchidos = useCamposPreenchidos();
+  const contagem = useContagemCamadas();
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
       <Sheet>
@@ -120,7 +128,7 @@ export function PainelPerfilMovel() {
             <UserRound aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             <span className="font-medium text-foreground">Seu perfil</span>
             <span className="truncate tabular-nums text-muted-foreground">
-              {hidratado ? `${preenchidos} de ${CAMPOS_PERFIL.length} campos` : ""}
+              {hidratado ? textoContagem(contagem) : ""}
             </span>
           </p>
           <SheetTrigger asChild>
