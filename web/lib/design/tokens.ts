@@ -50,22 +50,21 @@ export const TOKENS_COR = [
 
   // Gráficos (categórica, atribuída por índice)
   { nome: "chart-1", hex: "#818cf8", grupo: "gráfico", uso: "Série 1 (indigo)" },
-  { nome: "chart-2", hex: "#fbbf24", grupo: "gráfico", uso: "Série 2 (âmbar)" },
-  { nome: "chart-3", hex: "#a78bfa", grupo: "gráfico", uso: "Série 3 (violeta)" },
-  { nome: "chart-4", hex: "#22d3ee", grupo: "gráfico", uso: "Série 4 (ciano)" },
-  { nome: "chart-5", hex: "#fb7185", grupo: "gráfico", uso: "Série 5 (rosa)" },
-  { nome: "chart-6", hex: "#34d399", grupo: "gráfico", uso: "Série 6 (esmeralda)" },
-  { nome: "chart-7", hex: "#a3e635", grupo: "gráfico", uso: "Série 7 (lima)" },
-  { nome: "chart-8", hex: "#94a3b8", grupo: "gráfico", uso: "Série 8 / referência (neutro)" },
+  { nome: "chart-2", hex: "#d97706", grupo: "gráfico", uso: "Série 2 (âmbar)" },
+  { nome: "chart-3", hex: "#0891b2", grupo: "gráfico", uso: "Série 3 (ciano)" },
+  { nome: "chart-4", hex: "#e11d48", grupo: "gráfico", uso: "Série 4 (rosa)" },
+  { nome: "chart-5", hex: "#8b5cf6", grupo: "gráfico", uso: "Série 5 (violeta)" },
+  { nome: "chart-6", hex: "#059669", grupo: "gráfico", uso: "Série 6 (esmeralda)" },
+  { nome: "chart-7", hex: "#d946ef", grupo: "gráfico", uso: "Série 7 (fúcsia)" },
+  { nome: "chart-8", hex: "#65a30d", grupo: "gráfico", uso: "Série 8 (lima)" },
 
   // Sequencial para mapas: um só matiz, luminância crescente (valor maior = mais claro).
-  { nome: "sequential-1", hex: "#312e81", grupo: "sequencial", uso: "Faixa mais baixa" },
-  { nome: "sequential-2", hex: "#3730a3", grupo: "sequencial", uso: "Faixa 2" },
-  { nome: "sequential-3", hex: "#4338ca", grupo: "sequencial", uso: "Faixa 3" },
-  { nome: "sequential-4", hex: "#4f46e5", grupo: "sequencial", uso: "Faixa 4" },
-  { nome: "sequential-5", hex: "#6366f1", grupo: "sequencial", uso: "Faixa 5" },
-  { nome: "sequential-6", hex: "#818cf8", grupo: "sequencial", uso: "Faixa 6" },
-  { nome: "sequential-7", hex: "#a5b4fc", grupo: "sequencial", uso: "Faixa mais alta" },
+  { nome: "sequential-1", hex: "#4f46e5", grupo: "sequencial", uso: "Faixa mais baixa" },
+  { nome: "sequential-2", hex: "#6366f1", grupo: "sequencial", uso: "Faixa 2" },
+  { nome: "sequential-3", hex: "#818cf8", grupo: "sequencial", uso: "Faixa 3" },
+  { nome: "sequential-4", hex: "#a5b4fc", grupo: "sequencial", uso: "Faixa 4" },
+  { nome: "sequential-5", hex: "#c7d2fe", grupo: "sequencial", uso: "Faixa 5" },
+  { nome: "sequential-6", hex: "#e0e7ff", grupo: "sequencial", uso: "Faixa mais alta" },
 ] as const satisfies readonly TokenCor[];
 
 export type NomeTokenCor = (typeof TOKENS_COR)[number]["nome"];

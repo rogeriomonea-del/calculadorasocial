@@ -54,32 +54,44 @@ Convenção da coluna **origem**: "extraído de …" = valor que existe no Celes
 
 ### Gráficos (categórica, atribuída por índice)
 
-Ordem e matizes de `chart.1`–`chart.6` do painel_demo (#4f46e5, #d97706, #7c3aed, #0891b2, #e11d48, #059669), todos levados ao tom 400 para que cada série tenha ≥ 3:1 sobre `background` e `surface`.
+Matizes do painel_demo (`chart.1`–`chart.6`: #4f46e5, #d97706, #7c3aed, #0891b2, #e11d48, #059669) validados com o método da skill `dataviz` (`validate_palette.js`, modo escuro, OKLab ×100, simulação Machado 2009). A primeira versão (tons 400 + slate-400) **reprovou**: claridade fora da faixa escura (L 0,48–0,70) em 7 de 8, `chart-8` cinza demais (C 0,035), CVD adjacente 4,6 (esmeralda↔rosa) e visão normal 14,1 (lima↔esmeralda). A paleta atual saiu de uma busca sobre as rampas do Tailwind (passos 300–600 que cabem na faixa, C ≥ 0,10 e ≥ 3:1 sobre `background` e `surface`), fixando indigo-400 como série 1 e os cinco outros matizes do painel_demo nas posições 2–6, maximizando o pior par adjacente.
 
 | token | valor | origem |
 |---|---|---|
-| `chart-1` | `#818cf8` | derivado: `chart.1` (#4f46e5, indigo) no tom 400 |
-| `chart-2` | `#fbbf24` | derivado: `chart.2` (#d97706, âmbar) no tom 400 |
-| `chart-3` | `#a78bfa` | derivado: `chart.3` (#7c3aed, violeta) no tom 400 |
-| `chart-4` | `#22d3ee` | derivado: `chart.4` (#0891b2, ciano) no tom 400 |
-| `chart-5` | `#fb7185` | derivado: `chart.5` (#e11d48, rosa) no tom 400 |
-| `chart-6` | `#34d399` | derivado: `chart.6` (#059669, esmeralda) no tom 400 |
-| `chart-7` | `#a3e635` | derivado: o painel_demo tem 6 cores; lima-400 é o matiz mais distante dos seis (entre âmbar e esmeralda) |
-| `chart-8` | `#94a3b8` | derivado: `NEUTRAL_SERIES_COLOR` do painel_demo (#64748b) clareado para slate-400; série de referência ou "outros" |
+| `chart-1` | `#818cf8` | derivado: `chart.1` (indigo) no tom 400, igual a `primary` |
+| `chart-2` | `#d97706` | extraído de `chart.2` do painel_demo (âmbar-600) |
+| `chart-3` | `#0891b2` | extraído de `chart.4` do painel_demo (ciano-600) |
+| `chart-4` | `#e11d48` | extraído de `chart.5` do painel_demo (rosa-600) |
+| `chart-5` | `#8b5cf6` | derivado: `chart.3` (#7c3aed, violeta-600) no tom 500, para caber na faixa de claridade |
+| `chart-6` | `#059669` | extraído de `chart.6` do painel_demo (esmeralda-600) |
+| `chart-7` | `#d946ef` | derivado: fúcsia-500, escolhido pela busca (o painel_demo tem 6 cores) |
+| `chart-8` | `#65a30d` | derivado: lima-600, escolhido pela busca |
+
+Resultado do validador (`--mode dark`):
+
+| verificação | `--surface #1e293b` (cartão) | `--surface #0f172a` (fundo) |
+|---|---|---|
+| faixa de claridade L 0,48–0,70 | PASS, 8 de 8 | PASS |
+| croma ≥ 0,10 | PASS | PASS |
+| CVD adjacente (alvo ≥ 8) | PASS, pior 16,7 (rosa↔ciano, deutan) | PASS, 16,7 |
+| visão normal adjacente (≥ 15) | PASS, pior 27,2 (ciano↔âmbar) | PASS, 27,2 |
+| contraste ≥ 3:1 | PASS, menor 3,11:1 (rosa) | PASS, menor 3,80:1 |
+| todos os pares, 3 primeiras (`--pairs all`) | FAIL por 0,03: ciano↔indigo 14,97 na visão normal (CVD 10,4 passa) | — |
+
+Consequência: formas em que qualquer par pode se encostar (dispersão, pequenos múltiplos) levam no máximo **2 séries** (`chart-1`, `chart-2`, que passam todos os pares); o resto vira "Outros" ou faceta. Linhas e barras usam até 8 na ordem fixa, nunca recicladas. "Referência" e "outros" não são série: usam `muted-foreground` (linhas de referência) e `input` (barras não destacadas). Texto nunca usa a cor da série.
 
 ### Sequencial (mapas)
 
-Um só matiz (indigo da marca), luminância estritamente crescente: valor maior, cor mais clara. O painel_demo não tem escala sequencial; os sete passos são a rampa indigo-900 → indigo-300 do Tailwind. Os passos baixos ficam perto do fundo (1,6:1 para `sequential-1`), então o mapa precisa de contorno entre regiões em `border`.
+Um só matiz (indigo da marca), luminância estritamente crescente: valor maior, cor mais clara (no escuro a âncora inverte: o valor baixo fica perto da superfície). A rampa anterior (indigo-900 → indigo-300, 7 passos) **reprovou** no `--ordinal`: passos 900/800/700/600 com ΔL < 0,06 e a ponta baixa a 1,28:1 do cartão. A atual tem 6 passos, indigo-600 → indigo-100, e passa: claridade monotônica, ΔL ≥ 0,06 entre vizinhos, ponta baixa a 2,33:1 de `surface` (2,84:1 de `background`; mínimo 2:1), um só matiz (4° de variação). Entre regiões do mapa vai um contorno de 1 px na cor do fundo (o vão de superfície); região sem dado usa `muted` com hachura de `border` e aparece na legenda como "sem dado".
 
 | token | valor | origem |
 |---|---|---|
-| `sequential-1` | `#312e81` | derivado: indigo-900, faixa mais baixa |
-| `sequential-2` | `#3730a3` | derivado: indigo-800 |
-| `sequential-3` | `#4338ca` | derivado: indigo-700 |
-| `sequential-4` | `#4f46e5` | extraído de `primary` do painel_demo (#4f46e5, indigo-600) |
-| `sequential-5` | `#6366f1` | derivado: indigo-500 |
-| `sequential-6` | `#818cf8` | derivado: indigo-400 (= `primary` daqui) |
-| `sequential-7` | `#a5b4fc` | derivado: indigo-300, faixa mais alta |
+| `sequential-1` | `#4f46e5` | extraído de `primary` do painel_demo (indigo-600), faixa mais baixa |
+| `sequential-2` | `#6366f1` | derivado: indigo-500 |
+| `sequential-3` | `#818cf8` | derivado: indigo-400 (= `primary` daqui) |
+| `sequential-4` | `#a5b4fc` | derivado: indigo-300 |
+| `sequential-5` | `#c7d2fe` | derivado: indigo-200 |
+| `sequential-6` | `#e0e7ff` | derivado: indigo-100, faixa mais alta |
 
 ## Pares de contraste verificados
 

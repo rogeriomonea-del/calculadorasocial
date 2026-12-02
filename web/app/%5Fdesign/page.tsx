@@ -76,13 +76,13 @@ function Paleta() {
         <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Sequencial (mapas) — valor maior, cor mais clara
         </h3>
-        <div className="mt-3 grid grid-cols-7 overflow-hidden rounded-lg border border-border" aria-hidden="true">
+        <div className="mt-3 grid grid-cols-6 overflow-hidden rounded-lg border border-border" aria-hidden="true">
           {sequencial.map((t) => (
             <div key={t.nome} className="h-10" style={{ backgroundColor: `rgb(var(--${t.nome}))` }} />
           ))}
         </div>
         {/* No celular a legenda quebra em 4 colunas; a partir de sm alinha sob cada faixa. */}
-        <ol className="mt-2 grid grid-cols-4 gap-x-4 gap-y-2 sm:grid-cols-7 sm:gap-x-2">
+        <ol className="mt-2 grid grid-cols-3 gap-x-4 gap-y-2 sm:grid-cols-6 sm:gap-x-2">
           {sequencial.map((t) => (
             <li key={t.nome} className="min-w-0">
               <p className="text-2xs font-medium text-foreground">{t.nome}</p>

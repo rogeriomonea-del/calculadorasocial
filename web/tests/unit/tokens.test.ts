@@ -57,10 +57,15 @@ describe("consistência dos tokens", () => {
 
   it("a escala sequencial clareia a cada passo", () => {
     const seq = TOKENS_COR.filter((t) => t.grupo === "sequencial").map((t) => luminancia(t.hex));
-    expect(seq).toHaveLength(7);
+    expect(seq).toHaveLength(6);
     for (let i = 1; i < seq.length; i++) {
       expect(seq[i]).toBeGreaterThan(seq[i - 1] ?? Infinity);
     }
+  });
+
+  it("a ponta baixa da escala sequencial fica a pelo menos 2:1 do cartão (validador --ordinal)", () => {
+    const primeira = TOKENS_COR.find((t) => t.nome === "sequential-1");
+    expect(contraste(primeira?.hex ?? "#000000", tokenCor("surface").hex)).toBeGreaterThanOrEqual(2);
   });
 
   it("há 8 cores de gráfico distintas", () => {
