@@ -280,8 +280,8 @@ def test_mundo_cdf_exposta_como_distribuicao(tmp_path: Path) -> None:
     r = Release(rs.escrever(tmp_path, mundo_cdf=mundo))
     d = r.distribuicao("WB_PIP_1000BIN_2021PPP", recorte_geo="Mundo")
     assert d is not None
-    # a média de cada bin de 0,1% fica no meio do bin: percentil - 0,05
-    assert d.limiares == ((0.05, 0.3), (0.15, 0.5))
+    # mundo_cdf traz o limiar (quantil) em p: o percentil entra como está
+    assert d.limiares == ((0.1, 0.3), (0.2, 0.5))
     assert d.universo == "entre a população mundial"  # a unidade já diz US$ PPC 2021 por pessoa por dia
     assert d.fonte == Fonte("WB_PIP_1000BIN_2021PPP", 2025, "WB_1000BIN", "https://wb.invalido/", "year=2025")
     assert r.anos("WB_PIP_1000BIN_2021PPP", recorte_geo="Mundo") == (2025,)
@@ -431,7 +431,7 @@ def test_benchmark(release: Release) -> None:
 def test_mundo_real_e_pip_real(release: Release) -> None:
     m = release.distribuicao("WB_PIP_1000BIN_2021PPP", ano=2025, recorte_geo="Mundo")
     assert m is not None and len(m.limiares) == 999
-    assert m.limiares[0][0] == 0.05 and m.limiares[-1] == (99.85, 373.0592264839042)  # meio do bin
+    assert m.limiares[0][0] == 0.1 and m.limiares[-1] == (99.9, 373.0592264839042)
     # 2025 e 2026 são nowcast; 2019 é projeção (série 1990-2026 do 1000-bin)
     projetados = [a for a in range(2019, 2027) if release.projecao("WB_PIP_1000BIN_2021PPP", a)]
     assert projetados == [2019, 2025, 2026]

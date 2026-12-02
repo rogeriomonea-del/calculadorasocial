@@ -78,8 +78,7 @@ def test_subamostragem_respeita_o_limite_e_preserva_extremos_e_p50_p90_p99(clien
     for serie in _ok(cliente, "mundo_bem_estar", pontos=50)["series"]:
         percentis = _percentis(serie)
         assert len(percentis) <= 50
-        for alvo in (50.0, 90.0, 99.0):  # o mundo tem a média no meio do bin: o mais próximo de cada alvo
-            assert min(abs(p - alvo) for p in percentis) <= 0.05 + 1e-9
+        assert {50.0, 90.0, 99.0} <= set(percentis)  # os limiares do mundo estão em 0,1 … 99,9
 
 
 def test_serie_curta_vem_inteira(cliente: TestClient) -> None:
@@ -124,7 +123,7 @@ def test_mundo_bem_estar_mundo_brasil_e_eua(cliente: TestClient) -> None:
     mundo, brasil, eua = corpo["series"]
     assert [s["rotulo"] for s in corpo["series"]] == ["mundo", "Brasil", "Estados Unidos"]
     assert mundo["ano"] == 2024  # o mais recente observado (2025 e 2026 são projeção)
-    assert any("meio do bin" in a for a in mundo["avisos"])
+    assert any("resolução da fonte" in a for a in mundo["avisos"])
     assert brasil["fonte"]["dataset_id"] == eua["fonte"]["dataset_id"] == "WB_PIP_PERCENTILES_2021PPP"
     so_eua = _ok(cliente, "mundo_bem_estar", pais="USA")
     assert [s["rotulo"] for s in so_eua["series"]] == ["mundo", "Estados Unidos"]

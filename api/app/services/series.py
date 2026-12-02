@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 
+from app.engine.camadas.mundo_bem_estar import AVISO_RESOLUCAO
 from app.engine.conversoes import deflacionar
 from app.engine.percentil import _p, inverso
 from app.engine.registro import ERRO_INTERNO
@@ -40,7 +41,6 @@ SERIES = {
     "eua_renda": _Serie("CENSUS_P60_289_T6", "Estados Unidos", "Estados Unidos", "constante"),
     "mundo_bem_estar": _Serie(MUNDO, "Mundo", "mundo", "constante"),
 }
-_BIN = "os valores do mundo são a média de cada milésimo da distribuição, posicionada no meio do bin"
 
 
 def exigir_serie(camada: str) -> None:
@@ -72,7 +72,7 @@ def _limiares(release: Release, versao: str, camada: str, p: float, uf: str | No
             f"valores publicados em {recente.base_preco}, já a preços constantes: sem deflação pelo IPCA"
         )
     if cfg.dataset_id == MUNDO:
-        avisos.append(_BIN)
+        avisos.append(AVISO_RESOLUCAO)
     return Limiares(
         camada=camada,
         metrica=f"p{p:g}",

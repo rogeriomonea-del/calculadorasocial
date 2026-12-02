@@ -230,8 +230,23 @@ def test_tabelas_declaram_moeda_base_e_unidades(staging: Path, nome: str) -> Non
     assert set(t["unidade_pop"]) == {"milhoes"}
 
 
-def test_cdf_declara_que_o_valor_e_a_media_do_bin(staging: Path) -> None:
-    assert set(_ler(staging, "mundo_cdf")["estatistica"]) == {"media_do_bin"}
+def test_cdf_valor_e_o_limiar_em_p(staging: Path) -> None:
+    """O valor em p é o limiar: ao menos p% da população tem welf <= valor; menos de p%, welf < valor."""
+    cdf = _ler(staging, "mundo_cdf")
+    for ano in ANOS:
+        welf = np.array([_welf(p[3], ano, q) for p in PAISES for q in range(1, 1001)])
+        pop = np.array([p[4][ano] / 1000 for p in PAISES for _ in range(1000)])
+        for _, r in cdf[cdf["ano"] == ano].iterrows():
+            ate = pop[welf <= r["valor"]].sum() / pop.sum() * 100
+            abaixo = pop[welf < r["valor"]].sum() / pop.sum() * 100
+            assert abaixo < r["percentil"] <= ate * (1 + m.TOLERANCIA_REL), (ano, r["percentil"])
+
+
+def test_cdf_declara_limite_superior_e_a_resolucao(staging: Path) -> None:
+    cdf = _ler(staging, "mundo_cdf")
+    assert set(cdf["estatistica"]) == {"limite_superior"}
+    (resolucao,) = set(cdf["resolucao"])
+    assert "0,1 ponto percentual" in resolucao and "média de um bin nacional de 0,1%" in resolucao
 
 
 def test_paises_nomeia_as_colunas_como_media_do_bin(staging: Path) -> None:
@@ -299,6 +314,7 @@ def test_validar_pop_mundial_implausivel_e_nao_crescente(staging: Path) -> None:
         ("mundo_cdf", "unidade"),
         ("mundo_cdf", "unidade_pop"),
         ("mundo_cdf", "estatistica"),
+        ("mundo_cdf", "resolucao"),
         ("mundo_paises", "moeda"),
         ("mundo_paises", "unidade_pop"),
         ("mundo_paises", "media_bin_p50"),
@@ -312,7 +328,7 @@ def test_validar_exige_colunas_de_unidade(staging: Path, nome: str, coluna: str)
 
 def test_validar_recusa_valor_de_unidade_trocado(staging: Path) -> None:
     cdf = _ler(staging, "mundo_cdf")
-    cdf["estatistica"] = "limite_superior"
+    cdf["estatistica"] = "media_do_bin"
     _regravar(staging, "mundo_cdf", cdf)
     falhas = m.validar(staging)
     assert [(f.checagem, f.chave) for f in falhas] == [("mundo_colunas", "mundo_cdf.estatistica")]

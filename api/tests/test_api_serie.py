@@ -139,17 +139,20 @@ def test_get_mundo_interpola_e_marca_projecao(cliente: TestClient, release: Rele
     pontos = {p["ano"]: p for p in serie["pontos"]}
     assert sorted(pontos) == list(range(1990, 2027))
     assert [a for a, p in pontos.items() if p["projecao"]] == [2019, 2025, 2026]
-    # mundo_cdf: a média do bin vai para o meio (percentil - 0,05); P50 fica entre 49,95 e 50,05, em log
+    # mundo_cdf traz o limiar em p: P50 é publicado; P50,05 fica entre 50,0 e 50,1, em log
     linhas = {
         round(linha["percentil"], 1): linha["valor"]
         for linha in _tabela(release.pasta / "mundo_cdf.parquet")
         if linha["ano"] == 2024
     }
+    assert pontos[2024]["valor"] == linhas[50.0]
+    assert pontos[2024]["interpolado"] is False and pontos[2024]["valor_real"] == pontos[2024]["valor"]
+    assert any("resolução da fonte" in a for a in corpo["avisos"])
+    (meio,) = _get(cliente, "mundo_bem_estar", metrica="p50.05")["series"]
     v0, v1 = linhas[50.0], linhas[50.1]
     esperado = math.exp(math.log(v0) + 0.5 * (math.log(v1) - math.log(v0)))
-    assert pontos[2024]["valor"] == pytest.approx(esperado, rel=1e-9)
-    assert pontos[2024]["interpolado"] is True and pontos[2024]["valor_real"] == pontos[2024]["valor"]
-    assert any("meio do bin" in a for a in corpo["avisos"])
+    ponto = next(p for p in meio["pontos"] if p["ano"] == 2024)
+    assert ponto["valor"] == pytest.approx(esperado, rel=1e-9) and ponto["interpolado"] is True
 
 
 @pytest.mark.parametrize(

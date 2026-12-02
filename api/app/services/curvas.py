@@ -7,6 +7,7 @@ Release só têm limiares.
 from dataclasses import dataclass
 from functools import lru_cache
 
+from app.engine.camadas.mundo_bem_estar import AVISO_RESOLUCAO
 from app.engine.tipos import Distribuicao
 from app.erros import ErroAPI
 from app.schemas.comum import Fonte
@@ -30,7 +31,6 @@ OBRIGATORIOS: dict[str, tuple[str, ...]] = {"br_condicional": ("sexo", "faixa_et
 _EUA = "Estados Unidos"
 _MUNDO = "WB_PIP_1000BIN_2021PPP"
 _PIP = "WB_PIP_PERCENTILES_2021PPP"
-_BIN = "os valores do mundo são a média de cada milésimo da distribuição, posicionada no meio do bin"
 _PRESERVADOS = (50.0, 90.0, 99.0)
 
 
@@ -164,7 +164,7 @@ def _serie(release: Release, alvo: _Alvo, pontos: int) -> Serie | str:
     if d is None:
         return "sem dados para este recorte" + (f" em {alvo.ano}" if alvo.ano is not None else "")
     if alvo.dataset_id == _MUNDO:
-        avisos.append(_BIN)
+        avisos.append(AVISO_RESOLUCAO)
         if release.projecao(_MUNDO, d.fonte.ano_ref):
             avisos.append(f"o mundo em {d.fonte.ano_ref} é projeção do Banco Mundial, não observação")
     return Serie(

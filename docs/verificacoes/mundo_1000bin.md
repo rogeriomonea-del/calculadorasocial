@@ -40,13 +40,38 @@ da mesma versão marca:
 A marcação é do agregado mundial, por ano; não foi aplicada a `mundo_paises` (o tipo de estimativa
 de cada país-ano exigiria outra consulta ao PIP).
 
-## O que é cada valor: média do bin, não limite superior
+## O que é cada valor
 
-`welf` é a média do bin de 0,1% da população do país. Os valores do pacote são o `welf` do bin que
-cruza o percentil, logo ficam **abaixo** do limite superior do percentil (que está entre a média
-desse bin e a do seguinte). Por isso:
+`welf` é a média do bin de 0,1% da população do país.
 
-- `mundo_cdf.estatistica = "media_do_bin"`;
+### `mundo_cdf`: o limiar (quantil) em p
+
+O gerador escolhe, para cada p, o **menor `welf` de bin nacional cuja população acumulada (ordenada
+por `welf`) é ≥ p%** da população mundial. Esse valor é o quantil em p da distribuição mundial dos
+bins nacionais: ao menos p% da população tem `welf` ≤ valor, e menos de p% tem `welf` < valor.
+Conferência direta no CSV bruto, 2024 (`projecao = false`), somando `pop` de todos os bins de todos os
+países:
+
+| p | valor em `mundo_cdf` | população com `welf` ≤ valor | com `welf` < valor |
+|---|---|---|---|
+| 50 | 9,2028 | 50,0002% | 49,9824% |
+| 90 | 54,0229 | 90,0008% | 89,9997% |
+| 99 | 162,7117 | 99,0002% | 98,9996% |
+
+Logo o valor **é** o limiar em p, e posicioná-lo no "meio do bin" (`p − 0,05`), como a API chegou a
+fazer, introduzia um viés de −0,05 p.p.; o deslocamento foi revertido. A resolução é a da fonte: os
+limiares mundiais estão em passos de 0,1 ponto percentual, e cada limiar é a média de um bin nacional
+de 0,1% (não um limite exato de bin). Por isso:
+
+- `mundo_cdf.estatistica = "limite_superior"` (antes `"media_do_bin"`), com a coluna `resolucao`
+  (texto constante) explicando a resolução; o `validar` exige as duas;
+- o carregador da API não lê `estatistica` de `mundo_cdf`, e o percentil entra como está.
+
+### `mundo_paises`: média do bin nacional que cruza o percentil
+
+Os valores nacionais são o `welf` do bin que cruza o percentil do país, logo ficam **abaixo** do limite
+superior do percentil (que está entre a média desse bin e a do seguinte). Por isso:
+
 - em `mundo_paises` as colunas são `media_bin_p10`, `media_bin_p25`, `media_bin_p50`,
   `media_bin_p75`, `media_bin_p90`, `media_bin_p99` (antes `p10`...`p99`);
 - as duas tabelas trazem `moeda = "USD_PPP2021"`, `base_preco = "PPP_2021"`,

@@ -23,9 +23,9 @@ from app.engine.tipos import Camada, Filtros, ItemResultado, Perfil, ResultadoCa
 MUNDO = "WB_PIP_1000BIN_2021PPP"
 PIP = "WB_PIP_PERCENTILES_2021PPP"
 ROTULOS = ("mundo", "Brasil", "Estados Unidos")
-_BIN = (
-    "os valores do mundo são a média de cada milésimo da distribuição, com a média do bin posicionada "
-    "no meio do bin"
+AVISO_RESOLUCAO = (
+    "limiares mundiais em passos de 0,1 ponto percentual; cada limiar é a média de um bin nacional de "
+    "0,1% (resolução da fonte)"
 )
 
 
@@ -57,7 +57,7 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
         "convertido em US$ PPC de 2021 por dia: vezes 12, dividido por 365 e pela PPC de 2021 do Brasil "
         f"({_fator(ppc)} R$ por US$ PPC)",
     )
-    avisos = [_BIN]
+    avisos = [AVISO_RESOLUCAO]
 
     def mundo() -> ItemResultado:
         ano = _ano_mundo(filtros, dados, avisos)

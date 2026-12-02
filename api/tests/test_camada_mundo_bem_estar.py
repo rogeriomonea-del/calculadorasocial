@@ -1,8 +1,10 @@
 """Camada mundo_bem_estar: renda per capita em US$ PPC 2021 por dia no mundo, no Brasil e nos EUA."""
 
+import pyarrow.parquet as pq
 import pytest
 
 from app.engine.camadas.mundo_bem_estar import CAMADA
+from app.engine.percentil import percentil
 from app.engine.tipos import Filtros, Perfil
 from app.services.release import Release
 from tests.fakes import FakeDados
@@ -12,8 +14,8 @@ PIP = "WB_PIP_PERCENTILES_2021PPP"
 # 3.000 / 3 pessoas = 1.000/mês; out/2026 para a média de 2021 = 0,48; * 12 / 365 / 2,5 (PPC 2021)
 DIARIO = 1000.0 * 0.48 * 12 / 365 / 2.5
 BIN = (
-    "os valores do mundo são a média de cada milésimo da distribuição, com a média do bin posicionada "
-    "no meio do bin"
+    "limiares mundiais em passos de 0,1 ponto percentual; cada limiar é a média de um bin nacional de "
+    "0,1% (resolução da fonte)"
 )
 PERFIL = Perfil(renda_familiar_mensal=3000.0, pessoas_na_familia=3)
 
@@ -103,7 +105,25 @@ def test_release_real(release: Release) -> None:
     # 3.333,33 * 5827,731/7706,515 (IPCA médio de 2021 / out/2026) * 12 / 365 / 2,4499 (PPC de 2021)
     assert mundo.valor_usado == pytest.approx(33.82725107224548, rel=1e-12)
     assert mundo.ano == 2024  # 2025 e 2026 são nowcast
-    # 82,7565 antes do meio do bin; a interpolação entre dois bins desloca exatamente 0,05 p.p.
-    assert mundo.resultado.percentil == pytest.approx(82.70647700919429, rel=1e-12)
+    # cada valor de mundo_cdf é o limiar em p (ver docs/verificacoes/mundo_1000bin.md)
+    assert mundo.resultado.percentil == pytest.approx(82.75647700919428, rel=1e-12)
     assert brasil.ano == 2024 and brasil.resultado.percentil == pytest.approx(79.50698148926014, rel=1e-12)
     assert eua.ano == 2024 and eua.resultado.percentil == pytest.approx(16.88310987863939, rel=1e-12)
+
+
+# --- portão: cada valor de mundo_cdf é o limiar exato do seu percentil (sem deslocamento) -------------
+
+
+@pytest.mark.parametrize("k", [500, 900, 990])
+def test_limiar_do_parquet_volta_exatamente_ao_seu_percentil(release: Release, k: int) -> None:
+    """No ano observado mais recente, percentil(v_k) == k/10 exatamente, com v_k lido do parquet."""
+    ano = max(a for a in release.anos(MUNDO, recorte_geo="Mundo") if not release.projecao(MUNDO, a))
+    linhas = pq.read_table(
+        release.pasta / "mundo_cdf.parquet", filters=[("ano", "=", ano)], columns=["percentil", "valor"]
+    ).to_pylist()
+    (v_k,) = [linha["valor"] for linha in linhas if round(linha["percentil"] * 10) == k]
+    d = release.distribuicao(MUNDO, ano=ano, recorte_geo="Mundo")
+    assert d is not None
+    resultado = percentil(v_k, d)
+    assert resultado.percentil == k / 10
+    assert resultado.faixa == (k / 10, k / 10)

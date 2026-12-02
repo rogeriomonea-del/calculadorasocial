@@ -3,8 +3,10 @@
 Lê o CSV (809 MB) direto com DuckDB, sem pandas, e grava duas tabelas auxiliares:
 
 - `mundo_cdf`: por ano, a CDF global ponderada por população; para p = 0,1 ... 99,9 o valor é o
-  `welf` do bin cuja população acumulada (ordenada por `welf`) atinge p% da população mundial.
-  `welf` é a MÉDIA do bin de 0,1% de um país (não o limite superior): `estatistica = media_do_bin`.
+  menor `welf` de bin nacional cuja população acumulada (ordenada por `welf`) atinge p% da população
+  mundial. É o QUANTIL em p (ao menos p% da população tem `welf` <= valor e menos de p% tem
+  `welf` < valor): `estatistica = limite_superior`. A resolução é a da fonte: cada limiar é a média
+  de um bin nacional de 0,1% (coluna `resolucao`).
 - `mundo_paises`: por país-ano, população, média ponderada e `media_bin_p10`...`media_bin_p99`, a
   média do bin nacional que cruza o percentil (fica até ~2% abaixo do limite superior no topo).
 
@@ -87,9 +89,14 @@ UNIDADES: dict[str, str] = {
     "unidade": "por_pessoa_por_dia",
     "unidade_pop": "milhoes",
 }
-ESTATISTICA_CDF = "media_do_bin"
+# o valor em p é o quantil em p (limiar), não a média de um bin global; ver docs/verificacoes/mundo_1000bin.md
+ESTATISTICA_CDF = "limite_superior"
+RESOLUCAO_CDF = (
+    "limiares mundiais em passos de 0,1 ponto percentual; cada limiar é a média de um bin nacional de "
+    "0,1% (resolução da fonte)"
+)
 CONSTANTES: dict[str, dict[str, str]] = {
-    TABELA_CDF: {**UNIDADES, "estatistica": ESTATISTICA_CDF},
+    TABELA_CDF: {**UNIDADES, "estatistica": ESTATISTICA_CDF, "resolucao": RESOLUCAO_CDF},
     TABELA_PAISES: UNIDADES,
 }
 COLUNAS_BIN: tuple[str, ...] = tuple(f"media_bin_p{p}" for p in PERCENTIS_NACIONAIS)

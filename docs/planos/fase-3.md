@@ -53,7 +53,7 @@ Notas:
 - `/distribuicoes`: subamostragem preserva o primeiro e o último ponto e os percentis 50, 90, 99; nunca inclui as linhas-máximo da RFB. Camada ou combinação inexistente → 404 no formato de erro com `camada`.
 - `/serie` POST para `br_populacao_pc`: além do resultado por ano (2012–2025, SIDRA 7438 nominal de cada ano com a renda do usuário deflacionada pelo IPCA), compara o limiar P50 de cada ano levado a preços de 2025 pelo IPCA com a SIDRA 7526 (deflacionada pelo IBGE); se a diferença relativa passar de 2% em algum ano do recorte, entra um aviso nomeando os anos e a diferença máxima.
 - `/mapa` POST em `br_populacao_pc`: 27 UFs via SIDRA; em `br_irpf`: 27 UFs via RB4 por UF (outro conceito → 422 com mensagem); em `mundo_bem_estar`: por país, a faixa `media_bin_p10…p99` de `mundo_paises` em que a renda diária cai (rotulado como faixa, não percentil exato).
-- Percentil mundial: o carregador passa a posicionar a média de cada bin de 0,1% no **meio** do bin (`percentil − 0,05`), eliminando o viés de +0,05 p.p.; o aviso correspondente é atualizado.
+- Percentil mundial: o deslocamento para o "meio do bin" (`percentil − 0,05`) foi revertido, porque a conferência no CSV bruto mostrou que `mundo_cdf` já guarda o quantil em p (ver `docs/verificacoes/mundo_1000bin.md`) e o deslocamento criava um viés de −0,05 p.p.; os limiares do mundo ficam em 0,1 … 99,9.
 
 ## Validação de entrada
 
@@ -75,7 +75,7 @@ Notas:
 
 | # | Tarefa |
 |---|---|
-| 1 | `create_app`, config, erros, `/saude`, `/metadados/*`, `/posicao`, validação; ajuste do meio do bin no carregador |
+| 1 | `create_app`, config, erros, `/saude`, `/metadados/*`, `/posicao`, validação |
 | 2 | `/distribuicoes`, `/concentracao`, ETag e cache |
 | 3 | `/mapa` (GET e POST), `/serie` (GET e POST) com a validação cruzada da 7526 |
 | 4 | rate limit, CORS, log, `openapi.json`, schemathesis, medição de latência, CI |

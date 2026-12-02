@@ -142,8 +142,8 @@ _AGREGADOS = {"centil_rfb_100": 99.0, "centil_rfb_110": 99.9}
 MUNDO = "WB_PIP_1000BIN_2021PPP"
 RECORTE_MUNDO = "Mundo"
 _VARIAVEL_MUNDO = "welfare_per_capita_dia"
-# mundo_cdf traz a média de cada bin de 0,1% no percentil superior do bin; ela é posicionada no meio do bin
-_MEIO_BIN = 0.05
+# mundo_cdf traz, em p = 0,1 … 99,9, o limiar (quantil) em p: o menor welf de bin nacional cuja população
+# acumulada atinge p% da mundial; o percentil entra como está. O rótulo `estatistica` da tabela não é lido.
 # média do país e média do bin nacional que cruza P10 … P99, em ordem
 METRICAS_PAIS = ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))
 SIDRA_7526 = "IBGE_SIDRA_7526"
@@ -408,10 +408,8 @@ class Release(Dados):
         for linha in mundo:
             if linha["dataset_id"] != MUNDO:
                 raise ErroRelease(f"mundo_cdf com dataset_id inesperado: {linha['dataset_id']}")
-            # arredondado para não carregar o ruído da subtração em ponto flutuante (0,2 - 0,05)
-            no_meio = {**linha, "percentil": round(linha["percentil"] - _MEIO_BIN, 10)}
             grupos[(MUNDO, linha["ano"], RECORTE_MUNDO, None, _VARIAVEL_MUNDO, "total", "total")].append(
-                no_meio
+                linha
             )
         for chave, linhas in grupos.items():
             self._registrar(chave, linhas, "percentil", "fonte")
