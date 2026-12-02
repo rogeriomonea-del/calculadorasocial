@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,42 +24,16 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { SecoesComponentes } from "./componentes";
+import { SECOES_COMPONENTES, SECOES_FUNDACAO, type ItemIndice } from "./indice";
+import { Secao } from "./vitrine";
+
 export const metadata: Metadata = {
   title: "Fundações",
   robots: { index: false, follow: false },
 };
 
 const ANEL_FORCADO = "ring-2 ring-ring ring-offset-2 ring-offset-background";
-
-function Secao({
-  id,
-  numero,
-  titulo,
-  descricao,
-  children,
-}: {
-  id: string;
-  numero: string;
-  titulo: string;
-  descricao: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-labelledby={`${id}-titulo`}
-      className="grid gap-6 border-t border-border py-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12"
-    >
-      <header className="max-w-sm">
-        <p className="text-xs font-medium tabular-nums text-muted-foreground">{numero}</p>
-        <h2 id={`${id}-titulo`} className="mt-1 text-lg font-semibold tracking-tight">
-          {titulo}
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{descricao}</p>
-      </header>
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
 
 const GRUPOS: { grupo: GrupoCor; titulo: string }[] = [
   { grupo: "superfície", titulo: "Superfícies e linhas" },
@@ -148,7 +121,8 @@ function declarado(frente: NomeTokenCor, fundo: NomeTokenCor): boolean {
 
 function Contraste() {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    // Rola na horizontal no celular: focável e rotulada para quem navega por teclado.
+    <div tabIndex={0} role="region" aria-label="Tabela de contraste" className="overflow-x-auto rounded-xl border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <table className="w-full min-w-[36rem] border-collapse text-sm">
         <caption className="sr-only">Razão de contraste WCAG de cada cor de texto sobre cada superfície</caption>
         <thead>
@@ -392,6 +366,53 @@ function Foco() {
   );
 }
 
+function GrupoIndice({ titulo, itens }: { titulo: string; itens: readonly ItemIndice[] }) {
+  return (
+    <div>
+      <p className="px-2 text-2xs font-medium uppercase tracking-wider text-muted-foreground">{titulo}</p>
+      <ul className="mt-2 grid grid-cols-2 gap-x-2 sm:grid-cols-3 lg:grid-cols-1">
+        {itens.map((item) => (
+          <li key={item.id}>
+            <a
+              href={`#${item.id}`}
+              className="flex min-h-11 items-center rounded-md px-2 text-sm text-foreground-soft transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
+            >
+              {item.titulo}
+            </a>
+            {item.itens ? (
+              <ul className="hidden lg:block">
+                {item.itens.map(([id, titulo]) => (
+                  <li key={id}>
+                    <a
+                      href={`#${id}`}
+                      className="flex min-h-7 items-center rounded-md py-0.5 pl-5 pr-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {titulo}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Índice: no celular fica no topo, em grade; a partir de lg vira coluna lateral fixa. */
+function Indice() {
+  return (
+    <nav
+      aria-label="Índice da página"
+      className="mb-10 grid gap-6 rounded-xl border border-border p-3 lg:sticky lg:top-20 lg:mb-0 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:border-0 lg:p-0"
+    >
+      <GrupoIndice titulo="Fundações" itens={SECOES_FUNDACAO} />
+      <GrupoIndice titulo="Componentes" itens={SECOES_COMPONENTES} />
+    </nav>
+  );
+}
+
 export default function PaginaDesign() {
   return (
     <div>
@@ -402,40 +423,47 @@ export default function PaginaDesign() {
           Tema escuro derivado do Celest.ia: neutros slate, marca indigo clareada para o fundo escuro, cartões
           planos com borda de 1 px e números tabulares em todo valor. Cada cor abaixo é uma CSS variable; a
           origem de cada uma está em <code className="whitespace-nowrap text-sm text-foreground">docs/design-tokens-calculadora.md</code>.
+          Os componentes vêm depois, com cada estado lado a lado.
         </p>
       </header>
 
-      <Secao id="cores" numero="01" titulo="Cores" descricao="Tokens semânticos. A elevação vem da luminosidade da superfície, não de sombra.">
-        <Paleta />
-      </Secao>
-      <Secao
-        id="contraste"
-        numero="02"
-        titulo="Contraste"
-        descricao="Razão WCAG de cada texto sobre cada superfície. Só pares declarados podem ser usados, e um teste falha se algum ficar abaixo de 4,5:1."
-      >
-        <Contraste />
-      </Secao>
-      <Secao id="tipografia" numero="03" titulo="Tipografia" descricao="Inter em três pesos. Escala de nove passos; títulos com tracking apertado.">
-        <Tipografia />
-      </Secao>
-      <Secao id="numeros" numero="04" titulo="Números" descricao="Formatação pt-BR de lib/format: moeda, compactos, inteiros e percentis.">
-        <div className="max-w-md">
-          <Numeros />
+      <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <Indice />
+        <div className="min-w-0">
+          <Secao id="cores" numero="01" titulo="Cores" descricao="Tokens semânticos. A elevação vem da luminosidade da superfície, não de sombra.">
+            <Paleta />
+          </Secao>
+          <Secao
+            id="contraste"
+            numero="02"
+            titulo="Contraste"
+            descricao="Razão WCAG de cada texto sobre cada superfície. Só pares declarados podem ser usados, e um teste falha se algum ficar abaixo de 4,5:1."
+          >
+            <Contraste />
+          </Secao>
+          <Secao id="tipografia" numero="03" titulo="Tipografia" descricao="Inter em três pesos. Escala de nove passos; títulos com tracking apertado.">
+            <Tipografia />
+          </Secao>
+          <Secao id="numeros" numero="04" titulo="Números" descricao="Formatação pt-BR de lib/format: moeda, compactos, inteiros e percentis.">
+            <div className="max-w-md">
+              <Numeros />
+            </div>
+          </Secao>
+          <Secao id="raios" numero="05" titulo="Raios" descricao="Cartões em xl; controles em md e lg; pills em full. Tabelas sem raio.">
+            <Raios />
+          </Secao>
+          <Secao id="espacos" numero="06" titulo="Espaçamento" descricao="Escala de 4 px do Tailwind. Ritmo de página em 6 e 10; grade com gap 4 e 6.">
+            <Espacos />
+          </Secao>
+          <Secao id="sombras" numero="07" titulo="Sombras" descricao="Só três. Cartões não têm sombra; a sombra fica para o que flutua.">
+            <Sombras />
+          </Secao>
+          <Secao id="foco" numero="08" titulo="Foco e estados" descricao="Todo elemento focável mostra o anel ao navegar por teclado.">
+            <Foco />
+          </Secao>
+          <SecoesComponentes inicio={9} />
         </div>
-      </Secao>
-      <Secao id="raios" numero="05" titulo="Raios" descricao="Cartões em xl; controles em md e lg; pills em full. Tabelas sem raio.">
-        <Raios />
-      </Secao>
-      <Secao id="espacos" numero="06" titulo="Espaçamento" descricao="Escala de 4 px do Tailwind. Ritmo de página em 6 e 10; grade com gap 4 e 6.">
-        <Espacos />
-      </Secao>
-      <Secao id="sombras" numero="07" titulo="Sombras" descricao="Só três. Cartões não têm sombra; a sombra fica para o que flutua.">
-        <Sombras />
-      </Secao>
-      <Secao id="foco" numero="08" titulo="Foco e estados" descricao="Todo elemento focável mostra o anel ao navegar por teclado.">
-        <Foco />
-      </Secao>
+      </div>
     </div>
   );
 }
