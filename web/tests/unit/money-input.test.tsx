@@ -100,6 +100,9 @@ describe("<MoneyInput>", () => {
   it("ponto digitado como decimal (teclado do celular ou numérico US) vira vírgula", async () => {
     const { campo, onValueChange, user } = montar();
     await user.type(campo, "1500.50");
+    // Até sair do campo, "1.500.50" ainda pode virar 1.500.500: nada sai como valor.
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    await user.tab();
     expect(campo.value).toBe("1.500,50");
     expect(onValueChange).toHaveBeenLastCalledWith(1500.5);
   });
@@ -179,5 +182,48 @@ describe("<MoneyInput>", () => {
     expect(screen.getByText("US$")).toBeTruthy();
     const descritor = document.getElementById(campo.getAttribute("aria-describedby")?.split(" ")[0] ?? "");
     expect(descritor?.textContent).toContain("em dólares");
+  });
+
+  // Achado 3 da revisão: o formato que a mensagem de erro recomenda tem de ser aceito ao digitar.
+  it.each([
+    ["10.000", "10.000", 10000],
+    ["2.500,50", "2.500,50", 2500.5],
+    ["1.234", "1.234", 1234],
+    ["1.234,56", "1.234,56", 1234.56],
+    ["1.234.567,89", "1.234.567,89", 1234567.89],
+  ])("digitar %s no formato brasileiro dá o mesmo que colar", async (entrada, texto, valor) => {
+    expect(lerMoedaColada(entrada)).toEqual({ texto, valor });
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, entrada);
+    expect(campo.value).toBe(texto);
+    expect(campo.getAttribute("aria-invalid")).toBeNull();
+    expect(onValueChange).toHaveBeenLastCalledWith(valor);
+  });
+
+  it("no meio de 10.000 nenhum valor intermediário errado sai como válido", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, "10.00");
+    expect(campo.value).toBe("10.00");
+    expect(campo.getAttribute("aria-invalid")).toBeNull();
+    await user.type(campo, "0");
+    expect(onValueChange.mock.calls.map(([v]) => v)).toEqual([1, 10, null, null, null, 10000]);
+  });
+
+  it("Enter decide o ponto pendente como vírgula", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, "12.5{Enter}");
+    expect(campo.value).toBe("12,5");
+    expect(onValueChange).toHaveBeenLastCalledWith(12.5);
+  });
+
+  it("vírgula depois de um ponto que não fecha milhar é inválida, não outro número", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, "10.5,");
+    expect(campo.getAttribute("aria-invalid")).toBe("true");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    // Apagar a vírgula volta ao ponto pendente, sem virar 105.
+    await user.type(campo, "{Backspace}");
+    expect(campo.value).toBe("10.5");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
   });
 });

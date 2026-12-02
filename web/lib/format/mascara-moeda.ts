@@ -40,22 +40,68 @@ export function mascararMoedaDigitada(entrada: string): ResultadoMascara | null 
   return { texto, valor };
 }
 
-/**
- * Converte em vírgula um "." que a pessoa acabou de digitar: o teclado decimal de muitos celulares
- * e o teclado numérico no layout americano só têm ponto. Os pontos que a própria máscara pôs
- * continuam sendo descartados por `mascararMoedaDigitada`. Só age quando a última edição inseriu
- * exatamente um "." na posição `cursor - 1`; se o campo já tem vírgula, o ponto é ignorado.
- */
-export function normalizarPontoDigitado(anterior: string, bruto: string, cursor: number): string {
-  if (bruto.length !== anterior.length + 1 || bruto[cursor - 1] !== ".") return bruto;
-  if (bruto.slice(0, cursor - 1) + bruto.slice(cursor) !== anterior) return bruto;
-  if (anterior.includes(",")) return anterior;
-  return `${bruto.slice(0, cursor - 1)},${bruto.slice(cursor)}`;
+/** Resultado de uma edição: `pendente` quando o texto termina num "." digitado ainda indeciso. */
+export interface ResultadoEdicao extends ResultadoMascara {
+  pendente: boolean;
 }
 
-/** A tecla foi recusada por formato numérico (segunda vírgula, terceira casa), não por ser letra. */
-export function recusaNumerica(entrada: string): boolean {
-  return /^[\d.,\s]+$/.test(entrada) && mascararMoedaDigitada(entrada) === null;
+/**
+ * Lê o texto inteiro no formato brasileiro, sem descartar pontos: "10.000" é 10000 e
+ * "2.500,50" é 2500,5, como ao colar. Um "." digitado seguido de até dois dígitos ("10.", "10.00",
+ * "1.500.5") ainda pode ser separador de milhar ou marca decimal: fica `pendente`, com valor
+ * `null`, até a pessoa completar três dígitos ou sair do campo (`resolverPontoPendente`). Devolve
+ * `null` se o texto não puder ser um valor ("12.3,4", "1..", "1,234.5").
+ */
+export function lerMoedaDigitadaEstrita(entrada: string): ResultadoEdicao | null {
+  const texto = entrada.replace(/\s/g, "");
+  if (texto === "") return { texto: "", valor: null, pendente: false };
+  if (/[^\d.,]/.test(texto)) return null;
+  const comZero = texto.startsWith(",") ? `0${texto}` : texto;
+  const semVirgulaFinal = comZero.endsWith(",") ? comZero.slice(0, -1) : comZero;
+  if (parseMoedaBR(semVirgulaFinal) !== null) {
+    const r = mascararMoedaDigitada(comZero.replace(/\./g, ""));
+    return r && { ...r, pendente: false };
+  }
+  const indeciso = /^([\d.]*)\.(\d{0,2})$/.exec(texto);
+  if (indeciso && parseMoedaBR(`${indeciso[1]}.${(indeciso[2] ?? "").padEnd(3, "0")}`) !== null) {
+    return { texto, valor: null, pendente: true };
+  }
+  return null;
+}
+
+/**
+ * Ao sair do campo (ou com Enter), um "." indeciso vira vírgula: o teclado decimal de muitos
+ * celulares e o teclado numérico no layout americano só têm ponto ("1500.50" → "1.500,50").
+ */
+export function resolverPontoPendente(texto: string): ResultadoMascara | null {
+  const i = texto.lastIndexOf(".");
+  return mascararMoedaDigitada(`${texto.slice(0, i)},${texto.slice(i + 1)}`);
+}
+
+/**
+ * Interpreta uma tecla (digitar ou apagar). Fora de um estado `estrito`, os pontos no campo são
+ * os da própria máscara: são descartados e recolocados. Um "." que a pessoa acabou de digitar
+ * (exatamente um a mais, na posição `cursor - 1`) passa à leitura estrita, que o aceita como
+ * separador de milhar ou o deixa pendente; se o campo já tem vírgula, o ponto é ignorado. Com
+ * `estrito` (ponto pendente ou texto inválido no campo), a leitura é sempre a estrita.
+ */
+export function editarMoedaDigitada(
+  anterior: string,
+  bruto: string,
+  cursor: number,
+  estrito: boolean,
+): ResultadoEdicao | null {
+  if (estrito) return lerMoedaDigitadaEstrita(bruto);
+  const inseriuPonto =
+    bruto.length === anterior.length + 1 &&
+    bruto[cursor - 1] === "." &&
+    bruto.slice(0, cursor - 1) + bruto.slice(cursor) === anterior;
+  if (inseriuPonto) {
+    if (anterior.includes(",")) return { ...(mascararMoedaDigitada(anterior) ?? { texto: anterior, valor: null }), pendente: false };
+    return lerMoedaDigitadaEstrita(bruto);
+  }
+  const r = mascararMoedaDigitada(bruto);
+  return r && { ...r, pendente: false };
 }
 
 const PREFIXOS = { BRL: /^R\$/i, USD: /^(?:US\$|\$)/i } as const;

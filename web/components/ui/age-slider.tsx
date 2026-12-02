@@ -53,22 +53,29 @@ export function AgeSlider({
   const [interno, setInterno] = React.useState(valorPadrao);
   const atual = valor ?? interno;
   const [rascunho, setRascunho] = React.useState<string | null>(null);
+  // "17.5" ou "-3" não viram outro número em silêncio: o texto fica no campo com erro.
+  const [rascunhoInvalido, setRascunhoInvalido] = React.useState(false);
 
   function mudar(novo: number) {
     const v = Math.min(IDADE_MAX, Math.max(0, Math.round(novo)));
     setInterno(v);
     setRascunho(null);
+    setRascunhoInvalido(false);
     if (v !== atual) onValorChange?.(v);
   }
 
   function confirmar() {
     if (rascunho === null) return;
+    if (/[^\d\s]/.test(rascunho)) {
+      setRascunhoInvalido(true);
+      return;
+    }
     const n = Number.parseInt(rascunho, 10);
     mudar(Number.isNaN(n) ? atual : n);
   }
 
   return (
-    <Field rotulo={rotulo} descricao={descricao} erro={erro} id={id} className={className}>
+    <Field rotulo={rotulo} descricao={descricao} erro={rascunhoInvalido ? "Digite a idade só com números inteiros, como 35." : erro} id={id} className={className}>
       {(controle) => (
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
@@ -123,7 +130,10 @@ export function AgeSlider({
               disabled={disabled}
               aria-invalid={controle["aria-invalid"]}
               value={rascunho ?? rotuloIdade(atual)}
-              onChange={(e) => setRascunho(e.target.value.replace(/[^\d]/g, ""))}
+              onChange={(e) => {
+              setRascunho(e.target.value);
+              setRascunhoInvalido(false);
+            }}
               onBlur={confirmar}
               onKeyDown={(e) => {
                 if (e.key === "Enter") confirmar();

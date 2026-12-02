@@ -58,22 +58,29 @@ export function NumberStepper({
   const [interno, setInterno] = React.useState(valorPadrao);
   const atual = valor ?? interno;
   const [rascunho, setRascunho] = React.useState<string | null>(null);
+  // "17.5" ou "-3" não viram outro número em silêncio: o texto fica no campo com erro.
+  const [rascunhoInvalido, setRascunhoInvalido] = React.useState(false);
 
   function mudar(novo: number) {
     const v = limitar(novo, min, max);
     setInterno(v);
     setRascunho(null);
+    setRascunhoInvalido(false);
     if (v !== atual) onValorChange?.(v);
   }
 
   function confirmarRascunho() {
     if (rascunho === null) return;
+    if (/[^\d\s]/.test(rascunho)) {
+      setRascunhoInvalido(true);
+      return;
+    }
     const n = Number.parseInt(rascunho, 10);
     mudar(Number.isNaN(n) ? atual : n);
   }
 
   return (
-    <Field rotulo={rotulo} descricao={descricao} erro={erro} id={id} className={className}>
+    <Field rotulo={rotulo} descricao={descricao} erro={rascunhoInvalido ? `Digite um número inteiro de ${min} a ${max}.` : erro} id={id} className={className}>
       {(controle) => (
         <div
           className={cn(
@@ -107,7 +114,10 @@ export function NumberStepper({
             disabled={disabled}
             data-forcar={forcar}
             value={rascunho ?? formatarInteiro(atual)}
-            onChange={(e) => setRascunho(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => {
+              setRascunho(e.target.value);
+              setRascunhoInvalido(false);
+            }}
             onBlur={confirmarRascunho}
             onKeyDown={(e) => {
               const passos: Record<string, () => number> = {
