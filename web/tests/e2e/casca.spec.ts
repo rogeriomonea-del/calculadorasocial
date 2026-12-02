@@ -55,7 +55,7 @@ test.describe("casca em 1440", () => {
 
   test("recarregar mantém o perfil (sessionStorage) e a URL não leva valores", async ({ page }) => {
     const vigia = vigiarRequisicoes(page);
-    await page.goto("/idade-e-perfil");
+    await page.goto("/comparar");
     const painel = page.getByRole("complementary", { name: "Seu perfil", exact: true });
     await preencherPerfil(page, painel);
     await esperarCamadas(page);
@@ -174,7 +174,7 @@ for (const vp of [
 
     test("perfil preenchido, aba em construção: axe A/AA, sem rolagem horizontal, screenshot", async ({ page }) => {
       mkdirSync(PASTA, { recursive: true });
-      await page.goto("/idade-e-perfil");
+      await page.goto("/comparar");
       if (vp.width < 1024) {
         await page.getByRole("button", { name: "Preencher" }).click();
         const sheet = page.getByRole("dialog", { name: "Seu perfil" });
@@ -196,7 +196,7 @@ for (const vp of [
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => window.scrollTo(0, 0));
       await semRolagemHorizontal(page);
-      await semViolacoesAxe(page, `/idade-e-perfil em ${vp.width}`);
+      await semViolacoesAxe(page, `/comparar em ${vp.width}`);
       await topoSemFoco(page, "aside");
       await page.screenshot({ path: resolve(PASTA, `casca-${vp.width}.png`), animations: "disabled" });
 

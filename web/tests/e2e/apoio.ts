@@ -43,7 +43,17 @@ export const ABAS = [
 ] as const;
 
 /** Abas que já são páginas reais (as outras mostram "Em construção"). */
-export const ABAS_PRONTAS: readonly string[] = ["/", "/brasil", "/por-uf", "/declarantes-ir", "/patrimonio", "/metodologia"];
+export const ABAS_PRONTAS: readonly string[] = [
+  "/",
+  "/brasil",
+  "/por-uf",
+  "/declarantes-ir",
+  "/patrimonio",
+  "/idade-e-perfil",
+  "/eua",
+  "/mundo",
+  "/metodologia",
+];
 
 /** Falha se a query string de alguma URL trouxer um valor ou um campo do perfil. */
 export function valoresNaUrl(url: string): string[] {
