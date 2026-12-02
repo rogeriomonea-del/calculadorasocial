@@ -1,5 +1,7 @@
 """Registro de camadas: registrar, camadas, calcular_todas (entradas ausentes e exceções)."""
 
+import logging
+
 import pytest
 
 from app.engine import registro
@@ -76,6 +78,20 @@ def test_excecao_vira_indisponivel_sem_vazar_valores_e_nao_derruba_as_outras() -
     assert quebra.motivo == "erro interno na camada"
     assert "98765" not in repr(quebra)
     assert ok.disponivel
+
+
+@pytest.mark.usefixtures("registro_vazio")
+def test_excecao_e_registrada_no_log_so_com_id_e_tipo(caplog: pytest.LogCaptureFixture) -> None:
+    registrar(_camada("quebra", ("renda_pessoal_mensal",), ValueError("valor 98765.43 inválido")))
+    with caplog.at_level(logging.DEBUG, logger="app.engine"):
+        calcular_todas(Perfil(renda_pessoal_mensal=98765.43), Filtros(), FakeDados())
+    (log,) = caplog.records
+    assert log.name == "app.engine"
+    assert log.levelno == logging.ERROR
+    assert "quebra" in log.getMessage() and "ValueError" in log.getMessage()
+    assert log.exc_info is None  # sem traceback: ele traria a mensagem da exceção
+    assert "98765" not in caplog.text
+    assert "inválido" not in caplog.text
 
 
 @pytest.mark.usefixtures("registro_vazio")
