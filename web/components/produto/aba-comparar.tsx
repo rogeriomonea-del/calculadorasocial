@@ -512,7 +512,7 @@ export function AbaComparar() {
       <EmptyState
         icone={<UserRound />}
         titulo="Preencha o perfil para comparar cenários"
-        descricao="Os cenários partem do seu perfil: comece pela renda familiar mensal e pelo número de pessoas na família. Cada cenário muda a renda, as pessoas ou a UF, e a API calcula a posição de cada um."
+        descricao="Os cenários partem do seu perfil: comece pela renda familiar mensal e pelo número de pessoas na família. Cada cenário muda a renda, as pessoas ou a UF, e a calculadora calcula a posição de cada um."
         className="max-w-3xl items-start py-6 text-left"
       />
     );
@@ -521,7 +521,7 @@ export function AbaComparar() {
       base?.consulta?.error && !base.consulta.error.apiFora ? (
         <ErrorState
           titulo="Não foi possível calcular a sua posição"
-          descricao={`A API recusou o pedido: ${base.consulta.error.message}. Confira o perfil e tente de novo.`}
+          descricao={`A calculadora recusou o pedido: ${base.consulta.error.message}. Confira o perfil e tente de novo.`}
           onTentarDeNovo={() => void base.consulta?.refetch()}
           tentando={!!base.consulta?.isFetching}
         />

@@ -29,7 +29,7 @@ const MEDIDAS = {
 } as const;
 
 const SEM_DOMICILIAR =
-  "A PNAD Contínua por idade, sexo e UF chega à API como renda domiciliar per capita e renda pessoal, sem a renda domiciliar total. Escolha “Per capita” ou “Pessoal” na unidade de renda.";
+  "A PNAD Contínua por idade, sexo e UF chega à calculadora como renda domiciliar per capita e renda pessoal, sem a renda domiciliar total. Escolha “Per capita” ou “Pessoal” na unidade de renda.";
 
 function Cabecalho() {
   return (
@@ -238,7 +238,7 @@ export function AbaIdadePerfil() {
               <p className="max-w-prose text-sm text-foreground-soft" data-testid="tamanho-celula">
                 {item.populacao?.n_amostra != null
                   ? `Tamanho da célula: ${formatarInteiro(item.populacao.n_amostra)} pessoas entrevistadas na PNAD Contínua ${item.populacao.fonte.ano_ref}, que representam ${formatarContagem(item.populacao.total, item.populacao.unidade)}.`
-                  : "Tamanho da célula: a API não informou quantas pessoas foram entrevistadas nesta célula."}
+                  : "Tamanho da célula: a fonte não informou quantas pessoas foram entrevistadas nesta célula."}
               </p>
             ) : null}
           </div>
@@ -264,7 +264,7 @@ export function AbaIdadePerfil() {
         estado={estadoRefIdade}
         textoVazio={{
           titulo: "Sem médias por faixa etária",
-          descricao: comoFrase(refsIdade.error?.message ?? refsIdade.data?.motivo ?? "a API não devolveu as médias de rendimento por idade"),
+          descricao: comoFrase(refsIdade.error?.message ?? refsIdade.data?.motivo ?? "a calculadora não recebeu as médias de rendimento por idade"),
         }}
         onTentarDeNovo={() => void refsIdade.refetch()}
         itens={itensRefIdade}
@@ -319,7 +319,7 @@ export function AbaIdadePerfil() {
         textoVazio={
           !celula
             ? { titulo: "Sem célula para desenhar", descricao: !medida ? SEM_DOMICILIAR : comoFrase(item?.resultado.motivo ?? cond?.motivo ?? "preencha idade, sexo, UF e a renda para ver isto") }
-            : { titulo: "Sem distribuição para esta célula", descricao: comoFrase(dist.error?.message ?? "a API não devolveu a distribuição") }
+            : { titulo: "Sem distribuição para esta célula", descricao: comoFrase(dist.error?.message ?? "a calculadora não recebeu a distribuição") }
         }
         onTentarDeNovo={() => void dist.refetch()}
         pontos={serie ? pontosCdf(serie) : undefined}

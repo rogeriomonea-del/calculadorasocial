@@ -219,7 +219,7 @@ export function AbaBrasil() {
           {erroPosicao && !pronto ? (
             <ErrorState
               titulo="Não foi possível calcular a sua posição"
-              descricao={`A API recusou o pedido: ${erroPosicao.message}.`}
+              descricao={`A calculadora recusou o pedido: ${erroPosicao.message}.`}
               onTentarDeNovo={() => posicoes.forEach((p) => void p.refetch())}
             />
           ) : (
@@ -378,7 +378,7 @@ export function AbaBrasil() {
               ? textoUnidadeSemDados
               : {
                   titulo: "Sem série histórica",
-                  descricao: comoFrase(erroSerie?.message ?? "a API não devolveu a série"),
+                  descricao: comoFrase(erroSerie?.message ?? "a calculadora não recebeu a série"),
                 }
           }
           onTentarDeNovo={() => series.forEach((s) => void s.refetch())}

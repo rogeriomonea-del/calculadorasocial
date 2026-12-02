@@ -183,7 +183,7 @@ function indisponivel(camada: CamadaResultado, motivo: string | null, item?: Ite
   const onde = item ? `${camada.titulo} (${item.rotulo})` : camada.titulo;
   return {
     tipo: "indisponivel",
-    texto: `Indisponível — ${onde}: ${motivo ?? "a API não informou o motivo"}.`,
+    texto: `Indisponível — ${onde}: ${motivo ?? "o motivo não foi informado"}.`,
     avisos: avisosDe(camada, item),
   };
 }
@@ -916,7 +916,7 @@ export function resumoComparacao(base: CenarioComResultados, outros: readonly Ce
   frases.push({
     tipo: "posicao",
     texto:
-      "Cada cenário é um perfil derivado do seu, com a posição calculada pela API. As diferenças comparam percentis do mesmo universo e do mesmo ano; quando o recorte muda (outra UF), a posição aparece sem diferença.",
+      "Cada cenário é um perfil derivado do seu, com a posição calculada sobre os mesmos dados publicados. As diferenças comparam percentis do mesmo universo e do mesmo ano; quando o recorte muda (outra UF), a posição aparece sem diferença.",
     avisos: [],
   });
   return frases;

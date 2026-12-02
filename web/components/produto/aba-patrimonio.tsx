@@ -94,7 +94,7 @@ export function AbaPatrimonio() {
       ]
     : undefined;
   const erroMedianas = medianas.q.error;
-  const semMedianas = medianas.q.data && !medianas.serie ? (medianas.q.data.motivo ?? "a API não devolveu as medianas por idade") : null;
+  const semMedianas = medianas.q.data && !medianas.serie ? (medianas.q.data.motivo ?? "a calculadora não recebeu as medianas por idade") : null;
   const fonteScf = medianas.faixas.find((m) => m.fonte)?.fonte;
   const medianaEscolhida = medianas.faixas.find((m) => m.faixa === faixaEscolhida);
 
@@ -191,7 +191,7 @@ export function AbaPatrimonio() {
         titulo="Bens e direitos declarados — curva de distribuição"
         subtitulo={serieBens ? `${serieBens.universo} · ${serieBens.unidade}` : undefined}
         estado={estadoDoErro(dist.error) ?? (dist.data ? (serieBens ? "pronto" : "vazio") : "carregando")}
-        textoVazio={{ titulo: "Sem distribuição de bens neste ano", descricao: comoFrase(dist.error?.message ?? "a API não devolveu a distribuição") }}
+        textoVazio={{ titulo: "Sem distribuição de bens neste ano", descricao: comoFrase(dist.error?.message ?? "a calculadora não recebeu a distribuição") }}
         onTentarDeNovo={() => void dist.refetch()}
         pontos={serieBens ? pontosCdf(serieBens) : undefined}
         moeda={serieBens?.moeda}
@@ -234,7 +234,7 @@ export function AbaPatrimonio() {
           estado={
             erroMedianas ? (estadoDoErro(erroMedianas) ?? "erro") : semMedianas ? "vazio" : itensIdade ? "pronto" : "carregando"
           }
-          textoVazio={{ titulo: "Sem medianas por idade", descricao: comoFrase(erroMedianas?.message ?? semMedianas ?? "a API não devolveu as faixas etárias") }}
+          textoVazio={{ titulo: "Sem medianas por idade", descricao: comoFrase(erroMedianas?.message ?? semMedianas ?? "a calculadora não recebeu as faixas etárias") }}
           onTentarDeNovo={() => void medianas.q.refetch()}
           itens={itensIdade}
           moeda="USD"

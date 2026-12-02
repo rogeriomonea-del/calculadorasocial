@@ -223,7 +223,7 @@ export function AbaEua() {
         titulo="Renda domiciliar nos EUA — curva de distribuição"
         subtitulo={serieRenda ? `${serieRenda.universo} · ${serieRenda.ano} · ${serieRenda.unidade}` : undefined}
         estado={estadoDoErro(distRenda.error) ?? (distRenda.data ? (serieRenda ? "pronto" : "vazio") : "carregando")}
-        textoVazio={{ titulo: "Sem distribuição de renda neste ano", descricao: comoFrase(distRenda.error?.message ?? "a API não devolveu a distribuição") }}
+        textoVazio={{ titulo: "Sem distribuição de renda neste ano", descricao: comoFrase(distRenda.error?.message ?? "a calculadora não recebeu a distribuição") }}
         onTentarDeNovo={() => void distRenda.refetch()}
         pontos={serieRenda ? pontosCdf(serieRenda) : undefined}
         moeda={serieRenda?.moeda}
@@ -246,7 +246,7 @@ export function AbaEua() {
         titulo="Patrimônio líquido nos EUA — curva de distribuição"
         subtitulo={seriePatr ? `${seriePatr.universo} · ${seriePatr.ano} · ${seriePatr.unidade}` : undefined}
         estado={estadoDoErro(distPatr.error) ?? (distPatr.data ? (seriePatr ? "pronto" : "vazio") : "carregando")}
-        textoVazio={{ titulo: "Sem distribuição de patrimônio", descricao: comoFrase(distPatr.error?.message ?? "a API não devolveu a distribuição") }}
+        textoVazio={{ titulo: "Sem distribuição de patrimônio", descricao: comoFrase(distPatr.error?.message ?? "a calculadora não recebeu a distribuição") }}
         onTentarDeNovo={() => void distPatr.refetch()}
         pontos={seriePatr ? pontosCdf(seriePatr) : undefined}
         moeda={seriePatr?.moeda}

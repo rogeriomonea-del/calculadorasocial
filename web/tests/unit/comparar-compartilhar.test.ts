@@ -194,7 +194,7 @@ describe("comparação de cenários", () => {
     const frases = resumoComparacao(base, [{ nome: "Com +30%", camadas: outras }]);
     expect(frases.map((f) => f.texto)).toEqual([
       `No cenário “Com +30%”, a sua posição sobe em 1 e cai em 1 de 15 comparações com “Eu hoje”. A maior mudança é em renda domiciliar per capita na população (Brasil, 2025): de P78,7 para P85,7 (+7${NBSP}pontos).`,
-      "Cada cenário é um perfil derivado do seu, com a posição calculada pela API. As diferenças comparam percentis do mesmo universo e do mesmo ano; quando o recorte muda (outra UF), a posição aparece sem diferença.",
+      "Cada cenário é um perfil derivado do seu, com a posição calculada sobre os mesmos dados publicados. As diferenças comparam percentis do mesmo universo e do mesmo ano; quando o recorte muda (outra UF), a posição aparece sem diferença.",
     ]);
     expect(resumoComparacao(base, [])).toEqual([]);
     const semNada = resumoComparacao(base, [{ nome: "Vazio", camadas: camadas.map((c) => ({ ...c, disponivel: false })) }]);

@@ -199,18 +199,18 @@ describe("aba Mundo", () => {
     ],
   };
 
-  it("mapaDoUsuario: nos países, o valor é o piso da faixa e o rótulo da API vai no nome", () => {
+  it("mapaDoUsuario: nos países, o valor é o piso da faixa e o nome é só o país (o rótulo longo da faixa não cabe no ranking)", () => {
     const m = mapaDoUsuario(mapaUsuario)!;
     expect(m.rotulo_metrica).toBe("Sua posição (piso da faixa)");
     expect(m.itens.map((i) => [i.codigo, i.valor, i.nome])).toEqual([
-      ["BRA", 75, "Brazil (entre as médias dos bins de P75 e P90)"],
+      ["BRA", 75, "Brazil"],
       ["ABW", null, "ABW"],
     ]);
   });
 
   it("marcarForaDoMapa: país sem geometria segue no ranking com a marca", () => {
     const m = marcarForaDoMapa(mapaDoUsuario(mapaUsuario) as RespostaMapa);
-    expect(m.itens.map((i) => i.nome)).toEqual(["Brazil (entre as médias dos bins de P75 e P90)", "ABW (fora do mapa)"]);
+    expect(m.itens.map((i) => i.nome)).toEqual(["Brazil", "ABW (fora do mapa)"]);
   });
 
   it("classesComLimites: as classes seguem os limites dados", () => {

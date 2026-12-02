@@ -72,7 +72,7 @@ export function AbaResumo() {
       posicao.error && !posicao.error.apiFora ? (
         <ErrorState
           titulo="Não foi possível calcular a sua posição"
-          descricao={`A API recusou o pedido: ${posicao.error.message}. Confira o perfil e tente de novo.`}
+          descricao={`A calculadora recusou o pedido: ${posicao.error.message}. Confira o perfil e tente de novo.`}
           onTentarDeNovo={() => void posicao.refetch()}
           tentando={posicao.isFetching}
         />

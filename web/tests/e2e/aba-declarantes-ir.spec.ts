@@ -64,7 +64,8 @@ test.describe("aba Declarantes de IR em 1440", () => {
     await lorenz.getByRole("button", { name: "Fonte" }).click();
     await expect(page.getByRole("dialog", { name: /Fonte/ })).toContainText("RFB_CENTIS_AC2024_RB4");
     await page.keyboard.press("Escape");
-    await expect(main.getByRole("figure", { name: "Composição da renda por centil" })).toContainText("Indisponível: a API não publica a composição da renda");
+    // a calculadora não publica a composição por centil: sem gráfico só para dizer "indisponível"
+    await expect(main.getByRole("figure", { name: "Composição da renda por centil" })).toHaveCount(0);
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("o do P99,99, o último publicado");
     expect(vigia.vazamentos).toEqual([]);
   });

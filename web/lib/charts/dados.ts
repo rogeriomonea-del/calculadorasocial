@@ -230,9 +230,7 @@ export function mapaDoUsuario(resp: Esquemas["MapaUsuario"]): RespostaMapa | und
           ? `${nome} (acima do último limiar)`
           : r.cauda_inferior
             ? `${nome} (abaixo do primeiro limiar)`
-            : faixa && r.rotulo
-              ? `${nome} (${r.rotulo})`
-              : nome,
+            : nome, // faixa: só o país (o valor é o piso da faixa, dito na métrica); o rótulo longo da fonte não cabe no ranking
         tem_geometria: i.tem_geometria,
         valor,
         disponivel: valor !== null,

@@ -59,7 +59,7 @@ function ValorEmDolares({ item }: { item: Item }) {
         </div>
         {item.conversoes.length ? (
           <div>
-            <dt className="text-xs text-muted-foreground">Como a API chegou a este valor</dt>
+            <dt className="text-xs text-muted-foreground">Como a calculadora chegou a este valor</dt>
             <dd className="mt-1">
               <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-soft">
                 {item.conversoes.map((c) => (
@@ -131,7 +131,7 @@ export function AbaMundo() {
   const textoVazioMapa =
     metrica === "posicao" && !podePosicionar
       ? { titulo: "Preencha o perfil para ver isto", descricao: falta ?? "Preencha o perfil para ver a sua posição em cada país." }
-      : { titulo: "Sem mapa para este ano", descricao: comoFrase(erroMapa?.message ?? "a API não devolveu o mapa") };
+      : { titulo: "Sem mapa para este ano", descricao: comoFrase(erroMapa?.message ?? "a calculadora não recebeu o mapa") };
 
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
@@ -206,7 +206,7 @@ export function AbaMundo() {
               <span className="flex flex-wrap items-center gap-x-2">
                 {metrica === "renda"
                   ? `Cada país: a ${mapa.rotulo_metrica}. ${comoFrase(mapa.avisos.join("; ") || "valor publicado pela fonte")}`
-                  : `A API dá a faixa entre as médias de bins nacionais em que a sua renda cai; o mapa pinta o piso da faixa.`}
+                  : `Em cada país, a posição é uma faixa de 0,1% da população, a que contém a sua renda; o mapa pinta o piso da faixa.`}
                 {foraDoMapa ? ` ${foraDoMapa} países sem desenho na malha aparecem no ranking e em “Ver dados”, marcados “fora do mapa”.` : ""}
                 <SourcePopover fonte={fonteDe(mapa.fonte)} />
               </span>
@@ -219,7 +219,7 @@ export function AbaMundo() {
         titulo="Renda per capita no mundo — curva de distribuição"
         subtitulo={serie ? `${serie.universo} · ${serie.ano} · ${serie.unidade}` : undefined}
         estado={estadoDoErro(dist.error) ?? (dist.data ? (serie ? "pronto" : "vazio") : "carregando")}
-        textoVazio={{ titulo: "Sem distribuição mundial neste ano", descricao: comoFrase(dist.error?.message ?? "a API não devolveu a distribuição") }}
+        textoVazio={{ titulo: "Sem distribuição mundial neste ano", descricao: comoFrase(dist.error?.message ?? "a calculadora não recebeu a distribuição") }}
         onTentarDeNovo={() => void dist.refetch()}
         pontos={serie ? pontosCdf(serie) : undefined}
         moeda={serie?.moeda}
@@ -237,9 +237,6 @@ export function AbaMundo() {
         }
         className="max-w-4xl"
       />
-      <InlineNotice className="max-w-3xl text-xs">
-        Os nomes dos países saem do código ISO de cada um, traduzidos pelo navegador; sem tradução, fica o nome que a API entrega ou o próprio código.
-      </InlineNotice>
     </section>
   );
 }

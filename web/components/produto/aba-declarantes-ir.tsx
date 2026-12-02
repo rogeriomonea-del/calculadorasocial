@@ -159,7 +159,7 @@ export function AbaDeclarantesIr() {
   const estadoDist = estadoDoErro(dist.error) ?? (dist.data ? (serieDist ? "pronto" : "vazio") : "carregando");
   const textoVazioDist = {
     titulo: `Sem distribuição para ${rotuloCurva} no conceito ${conceito}`,
-    descricao: comoFrase(indisponivelCurva?.motivo ?? dist.error?.message ?? "a API não devolveu esta distribuição"),
+    descricao: comoFrase(indisponivelCurva?.motivo ?? dist.error?.message ?? "a calculadora não recebeu esta distribuição"),
   };
   const subtituloCurva = serieDist ? `${serieDist.universo} · conceito ${conceito} · ${serieDist.unidade}` : undefined;
   const notaFonte = serieDist ? <SourcePopover fonte={fonteDe(serieDist.fonte)} /> : null;
@@ -204,7 +204,7 @@ export function AbaDeclarantesIr() {
         {erroPosicao && !pronto ? (
           <ErrorState
             titulo="Não foi possível calcular a sua posição"
-            descricao={`A API recusou o pedido: ${erroPosicao.message}.`}
+            descricao={`A calculadora recusou o pedido: ${erroPosicao.message}.`}
             onTentarDeNovo={() => posicoes.forEach((p) => void p.refetch())}
           />
         ) : irpf ? (
@@ -257,7 +257,7 @@ export function AbaDeclarantesIr() {
               </dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-xs text-muted-foreground">Conversões feitas pela API</dt>
+              <dt className="text-xs text-muted-foreground">Conversões feitas pela calculadora</dt>
               <dd className="mt-0.5 text-sm text-foreground-soft">{itemBrasil.conversoes.map(comoFrase).join(" ")}</dd>
             </div>
           </dl>
@@ -321,7 +321,7 @@ export function AbaDeclarantesIr() {
         estado={conc.error ? (estadoDoErro(conc.error) ?? "erro") : !conc.data ? "carregando" : conc.data.disponivel ? "pronto" : "vazio"}
         textoVazio={{
           titulo: `Curva de Lorenz indisponível no conceito ${conceito}`,
-          descricao: comoFrase(conc.data?.motivo ?? conc.error?.message ?? "a API não devolveu a concentração"),
+          descricao: comoFrase(conc.data?.motivo ?? conc.error?.message ?? "a calculadora não recebeu a concentração"),
         }}
         onTentarDeNovo={() => void conc.refetch()}
         pontos={conc.data?.disponivel ? pontosLorenz(conc.data) : undefined}
@@ -351,20 +351,6 @@ export function AbaDeclarantesIr() {
             </span>
           ) : undefined
         }
-        className="max-w-4xl"
-      />
-
-      <ChartFrame
-        titulo="Composição da renda por centil"
-        subtitulo="salários × lucros e dividendos × rendimentos isentos"
-        forma="barras"
-        altura={240}
-        estado="vazio"
-        textoVazio={{
-          titulo: "Indisponível: a API não publica a composição da renda",
-          descricao:
-            "A planilha de centis da Receita detalha, em cada centil, rendimentos do trabalho, lucros e dividendos e rendimentos isentos, mas a API desta calculadora publica só os limiares de cada conceito. Sem esses números, o gráfico não é desenhado.",
-        }}
         className="max-w-4xl"
       />
     </section>

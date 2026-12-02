@@ -107,3 +107,36 @@ describe("cabeçalho do produto (A1)", () => {
     expect(screen.getByRole("link", { name: /Calculadora social/ }).getAttribute("href")).toBe("/");
   });
 });
+
+describe("sem jargão interno no texto do usuário (M1) e ranking do Mundo com rótulo curto (M7)", () => {
+  it("indisponível sem motivo não fala de API", () => {
+    const i = com(pc.resultados[0]!, { disponivel: false, motivo: null });
+    const texto = frasePosicao(pc, i, "percentil").texto;
+    expect(texto).not.toMatch(/\bAPI\b/);
+    expect(texto).toContain("o motivo não foi informado");
+  });
+
+  it("no ranking de países, a faixa não entra no nome (só o país)", async () => {
+    const { mapaDoUsuario } = await import("@/lib/charts/dados");
+    const fonte = { dataset_id: "WB", fonte: "Banco Mundial", url: "https://x", ano_ref: 2024, localizacao: "x" };
+    const r = mapaDoUsuario({
+      camada: "mundo_bem_estar",
+      nivel: "pais",
+      universo: "entre residentes de cada país",
+      ano: 2024,
+      avisos: [],
+      itens: [
+        {
+          codigo: "AFG",
+          sigla: null,
+          nome: "Afeganistão",
+          rotulo: "AFG",
+          tem_geometria: true,
+          fonte,
+          resultado: { disponivel: true, percentil: null, faixa: [99, 99.9], cauda_aberta: false, cauda_inferior: false, rotulo: "acima da média do bin de P99", motivo: null, avisos: [] },
+        },
+      ],
+    } as never);
+    expect(r!.itens[0]!.nome).toBe("Afeganistão");
+  });
+});

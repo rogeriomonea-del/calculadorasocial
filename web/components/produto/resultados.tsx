@@ -43,7 +43,7 @@ export function useFontes() {
 /** O estado do cartão a partir do resultado da API: nunca inventa o número que a fonte não tem. */
 export function estadoDoItem(camada: CamadaComResultados, item: Item | undefined): EstadoResultado {
   if (!camada.disponivel) return { tipo: "indisponivel", motivo: comoFrase(camada.motivo ?? "indisponível") };
-  if (!item) return { tipo: "indisponivel", motivo: "A API não devolveu resultado para esta camada." };
+  if (!item) return { tipo: "indisponivel", motivo: "A calculadora não recebeu resultado para esta camada." };
   const r = item.resultado;
   if (!r.disponivel) return { tipo: "indisponivel", motivo: comoFrase(r.motivo ?? "indisponível") };
   const [inicio, fim] = r.faixa ?? [r.percentil ?? 0, r.percentil ?? 0];

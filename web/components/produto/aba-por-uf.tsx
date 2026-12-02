@@ -98,7 +98,7 @@ export function AbaPorUf() {
   const textoUnidadeSemDados = {
     titulo: "Sem distribuição da renda domiciliar total por UF",
     descricao:
-      "A API publica, por UF, a renda domiciliar per capita e a renda pessoal, mas não a renda domiciliar total. Escolha “Per capita” ou “Pessoal” na unidade de renda.",
+      "Os dados publicados trazem, por UF, a renda domiciliar per capita e a renda pessoal, mas não a renda domiciliar total. Escolha “Per capita” ou “Pessoal” na unidade de renda.",
   };
 
   // Resumo em texto (templates de lib/resumos sobre os números da API).
@@ -121,7 +121,7 @@ export function AbaPorUf() {
     ? textoUnidadeSemDados
     : metrica === "posicao" && !podePosicionar
       ? { titulo: "Preencha o perfil para ver isto", descricao: falta ?? "Preencha o perfil para ver a sua posição em cada UF." }
-      : { titulo: "Sem mapa para este recorte", descricao: comoFrase(erroMapa?.message ?? "a API não devolveu o mapa") };
+      : { titulo: "Sem mapa para este recorte", descricao: comoFrase(erroMapa?.message ?? "a calculadora não recebeu o mapa") };
   const mapa = metrica === "p50" ? p50.data : mapaPosicao;
   const subtituloMapa = mapa
     ? metrica === "p50"
