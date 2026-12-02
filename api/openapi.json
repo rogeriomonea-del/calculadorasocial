@@ -1209,6 +1209,158 @@
           }
         }
       }
+    },
+    "/api/v1/referencias/{camada}": {
+      "get": {
+        "tags": [
+          "referencias"
+        ],
+        "summary": "Referencias",
+        "description": "Médias e medianas publicadas em todas as faixas etárias (Grandes Números do IRPF, SCF), nunca\npercentis. Camadas sem referência por idade respondem disponivel=false com o motivo.",
+        "operationId": "referencias_api_v1_referencias__camada__get",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          },
+          {
+            "name": "ano",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1960,
+                  "maximum": 2026
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ano da fonte; null = mais recente",
+              "title": "Ano"
+            },
+            "description": "ano da fonte; null = mais recente"
+          },
+          {
+            "name": "uf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^([Rr][Oo]|[Aa][Cc]|[Aa][Mm]|[Rr][Rr]|[Pp][Aa]|[Aa][Pp]|[Tt][Oo]|[Mm][Aa]|[Pp][Ii]|[Cc][Ee]|[Rr][Nn]|[Pp][Bb]|[Pp][Ee]|[Aa][Ll]|[Ss][Ee]|[Bb][Aa]|[Mm][Gg]|[Ee][Ss]|[Rr][Jj]|[Ss][Pp]|[Pp][Rr]|[Ss][Cc]|[Rr][Ss]|[Mm][Ss]|[Mm][Tt]|[Gg][Oo]|[Dd][Ff])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "benchmarks: acrescenta as séries da UF às do Brasil",
+              "title": "Uf"
+            },
+            "description": "benchmarks: acrescenta as séries da UF às do Brasil"
+          },
+          {
+            "name": "sexo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "masculino",
+                    "feminino"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "benchmarks: só as séries deste sexo (padrão: as duas; a RFB não publica ambos os sexos por faixa etária)",
+              "title": "Sexo"
+            },
+            "description": "benchmarks: só as séries deste sexo (padrão: as duas; a RFB não publica ambos os sexos por faixa etária)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Referencias"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente ou sem referências no ano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2796,6 +2948,50 @@
         ],
         "title": "PontoLorenz"
       },
+      "PontoReferencia": {
+        "properties": {
+          "faixa_idade": {
+            "type": "string",
+            "title": "Faixa Idade",
+            "description": "faixa etária como a fonte a publica, ex. 31-40 ou <35"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor",
+            "description": "valor publicado; null quando a fonte o suprime"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas",
+            "description": "ressalva da fonte sobre este valor"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/Fonte"
+          }
+        },
+        "type": "object",
+        "required": [
+          "faixa_idade",
+          "valor",
+          "notas",
+          "fonte"
+        ],
+        "title": "PontoReferencia"
+      },
       "PontoSerieUsuario": {
         "properties": {
           "ano": {
@@ -2977,6 +3173,54 @@
           "sexos"
         ],
         "title": "Recortes"
+      },
+      "Referencias": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "por que a camada não tem referências por faixa etária"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SerieReferencia"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos",
+            "description": "ressalvas: referência não é percentil, moeda e base de preço"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "disponivel",
+          "motivo",
+          "series",
+          "avisos"
+        ],
+        "title": "Referencias"
       },
       "Release": {
         "properties": {
@@ -3358,6 +3602,80 @@
           "pontos"
         ],
         "title": "SerieLimiar"
+      },
+      "SerieReferencia": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo",
+            "description": "ex. \"média de rendimento total, Brasil, masculino\""
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo"
+          },
+          "recorte_geo": {
+            "type": "string",
+            "title": "Recorte Geo"
+          },
+          "variavel": {
+            "type": "string",
+            "title": "Variavel",
+            "description": "ex. rendimento_total, bens_e_direitos, net_worth"
+          },
+          "estatistica": {
+            "type": "string",
+            "enum": [
+              "media",
+              "mediana"
+            ],
+            "title": "Estatistica"
+          },
+          "sexo": {
+            "type": "string",
+            "title": "Sexo",
+            "description": "\"masculino\" ou \"feminino\"; \"total\" no SCF (famílias)"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "moeda": {
+            "type": "string",
+            "title": "Moeda"
+          },
+          "base_preco": {
+            "type": "string",
+            "title": "Base Preco"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "pontos": {
+            "items": {
+              "$ref": "#/components/schemas/PontoReferencia"
+            },
+            "type": "array",
+            "title": "Pontos",
+            "description": "uma faixa etária por ponto, da mais nova à mais velha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rotulo",
+          "universo",
+          "recorte_geo",
+          "variavel",
+          "estatistica",
+          "sexo",
+          "unidade",
+          "moeda",
+          "base_preco",
+          "ano",
+          "pontos"
+        ],
+        "title": "SerieReferencia"
       },
       "SerieUsuario": {
         "properties": {

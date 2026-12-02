@@ -14,7 +14,7 @@ from fastapi.routing import APIRoute
 from app.config import Config
 from app.erros import instalar_handlers, mapa_de_metodos
 from app.middleware import CacheHTTP, CapturaDeErros, LimiteDeCorpo, LimiteDeRequisicoes, LogDeAcesso
-from app.routers import concentracao, distribuicoes, mapa, metadados, posicao, saude, serie
+from app.routers import concentracao, distribuicoes, mapa, metadados, posicao, referencias, saude, serie
 from app.services.release import ErroRelease, Release
 from app.validacao import ano_corrente
 
@@ -87,6 +87,7 @@ def create_app(release: Release | None = None, config: Config | None = None) -> 
         concentracao.router,
         mapa.router,
         serie.router,
+        referencias.router,
     )
     for router in routers:
         app.include_router(router, prefix=PREFIXO)

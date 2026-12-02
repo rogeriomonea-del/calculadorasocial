@@ -180,6 +180,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/referencias/{camada}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Referencias
+         * @description Médias e medianas publicadas em todas as faixas etárias (Grandes Números do IRPF, SCF), nunca
+         *     percentis. Camadas sem referência por idade respondem disponivel=false com o motivo.
+         */
+        get: operations["referencias_api_v1_referencias__camada__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -870,6 +891,25 @@ export interface components {
              */
             renda_acum: number;
         };
+        /** PontoReferencia */
+        PontoReferencia: {
+            /**
+             * Faixa Idade
+             * @description faixa etária como a fonte a publica, ex. 31-40 ou <35
+             */
+            faixa_idade: string;
+            /**
+             * Valor
+             * @description valor publicado; null quando a fonte o suprime
+             */
+            valor: number | null;
+            /**
+             * Notas
+             * @description ressalva da fonte sobre este valor
+             */
+            notas: string | null;
+            fonte: components["schemas"]["Fonte"];
+        };
         /** PontoSerieUsuario */
         PontoSerieUsuario: {
             /** Ano */
@@ -949,6 +989,25 @@ export interface components {
              * @description sexos com séries publicadas (sem o total)
              */
             sexos: string[];
+        };
+        /** Referencias */
+        Referencias: {
+            /** Camada */
+            camada: string;
+            /** Disponivel */
+            disponivel: boolean;
+            /**
+             * Motivo
+             * @description por que a camada não tem referências por faixa etária
+             */
+            motivo: string | null;
+            /** Series */
+            series: components["schemas"]["SerieReferencia"][];
+            /**
+             * Avisos
+             * @description ressalvas: referência não é percentil, moeda e base de preço
+             */
+            avisos: string[];
         };
         /** Release */
         Release: {
@@ -1138,6 +1197,46 @@ export interface components {
             base_preco_real: string;
             /** Pontos */
             pontos: components["schemas"]["PontoLimiar"][];
+        };
+        /** SerieReferencia */
+        SerieReferencia: {
+            /**
+             * Rotulo
+             * @description ex. "média de rendimento total, Brasil, masculino"
+             */
+            rotulo: string;
+            /** Universo */
+            universo: string;
+            /** Recorte Geo */
+            recorte_geo: string;
+            /**
+             * Variavel
+             * @description ex. rendimento_total, bens_e_direitos, net_worth
+             */
+            variavel: string;
+            /**
+             * Estatistica
+             * @enum {string}
+             */
+            estatistica: "media" | "mediana";
+            /**
+             * Sexo
+             * @description "masculino" ou "feminino"; "total" no SCF (famílias)
+             */
+            sexo: string;
+            /** Unidade */
+            unidade: string;
+            /** Moeda */
+            moeda: string;
+            /** Base Preco */
+            base_preco: string;
+            /** Ano */
+            ano: number;
+            /**
+             * Pontos
+             * @description uma faixa etária por ponto, da mais nova à mais velha
+             */
+            pontos: components["schemas"]["PontoReferencia"][];
         };
         /** SerieUsuario */
         SerieUsuario: {
@@ -1859,6 +1958,82 @@ export interface operations {
             };
             /** @description corpo da requisição acima de 16 KiB */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    referencias_api_v1_referencias__camada__get: {
+        parameters: {
+            query?: {
+                /** @description ano da fonte; null = mais recente */
+                ano?: number | null;
+                /** @description benchmarks: acrescenta as séries da UF às do Brasil */
+                uf?: string | null;
+                /** @description benchmarks: só as séries deste sexo (padrão: as duas; a RFB não publica ambos os sexos por faixa etária) */
+                sexo?: ("masculino" | "feminino") | null;
+            };
+            header?: never;
+            path: {
+                camada: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Referencias"];
+                };
+            };
+            /** @description camada inexistente ou sem referências no ano */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

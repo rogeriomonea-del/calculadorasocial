@@ -72,6 +72,8 @@ class Referencia:
     unidade: str
     fonte: Fonte
     notas: str | None
+    moeda: str | None = None  # BRL, USD; None quando a linha não diz
+    base_preco: str | None = None  # ex. corrente_2024, constante_2025
 
 
 _CONCEITOS_IR = frozenset({"RTB", *(f"RB{i}" for i in range(1, 11))})

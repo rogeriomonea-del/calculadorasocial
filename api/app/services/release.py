@@ -174,7 +174,10 @@ _UNIDADES_REFERENCIA = {
     ("RFB_GN_AC2024_TAB11", "estoque_31dez"): "R$ por declarante (estoque em 31/12)",
     ("SPE_2025_COMB_2023", "anual"): "R$/ano por adulto",
     ("SPE_2025_IRPF2023", "anual"): "R$/ano por declarante",
+    ("FED_SCF_2025_NW_AGE", "estoque"): "US$ por família",
 }
+# referências publicadas por faixa etária na tabela distribuicoes (além das SPE), servidas em /referencias
+SCF_IDADE = "FED_SCF_2025_NW_AGE"
 _CHAVES_REFERENCIA = frozenset(
     {
         "dataset_id",
@@ -225,7 +228,7 @@ _COLUNAS: dict[str, list[str]] = {
     ],
     "benchmarks_irpf": [
         "dataset_id", "ano_ref", "fonte", "url", "localizacao", "recorte_geo", "faixa_idade", "sexo",
-        "variavel", "estatistica", "valor", "moeda", "periodicidade", "rotulo", "notas",
+        "variavel", "estatistica", "valor", "moeda", "base_preco", "periodicidade", "rotulo", "notas",
     ],
 }  # fmt: skip
 
@@ -538,6 +541,8 @@ class Release(Dados):
                 linha["dataset_id"], linha["ano_ref"], linha[fonte_col], linha["url"], linha["localizacao"]
             ),
             notas=None if notas in (None, "", "NA") else notas,
+            moeda=linha.get("moeda"),
+            base_preco=linha.get("base_preco"),
         )
         campos = {k: str(linha[k]) for k in _CHAVES_REFERENCIA if linha.get(k) is not None}
         return campos, ref
@@ -549,7 +554,8 @@ class Release(Dados):
         spe = [
             linha
             for linha in distribuicoes
-            if linha["dataset_id"].startswith("SPE_") and linha["estatistica"] in ("media", "mediana")
+            if (linha["dataset_id"].startswith("SPE_") or linha["dataset_id"] == SCF_IDADE)
+            and linha["estatistica"] in ("media", "mediana")
         ]
         for linha, fonte_col in [*((b, "fonte") for b in benchmarks), *((s, "orgao") for s in spe)]:
             campos, ref = self._referencia(linha, fonte_col)
@@ -888,6 +894,10 @@ class Release(Dados):
         else:
             candidatas = [c for lista in self._referencias.values() for c in lista]
         return tuple(ref for campos, ref in candidatas if all(campos.get(k) == v for k, v in chave.items()))
+
+    def referencias(self, dataset_id: str) -> tuple[tuple[dict[str, str], Referencia], ...]:
+        """Todas as referências de um dataset, com o recorte de cada uma (chaves de _CHAVES_REFERENCIA)."""
+        return tuple((dict(campos), ref) for campos, ref in self._referencias.get(dataset_id, []))
 
     def uf(self, sigla: str) -> tuple[str, str] | None:
         return self._ufs.get(sigla)

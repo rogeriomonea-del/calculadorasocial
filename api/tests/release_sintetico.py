@@ -116,6 +116,7 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "estatistica": _S,
         "valor": _F,
         "moeda": _S,
+        "base_preco": _S,
         "periodicidade": _S,
         "rotulo": _S,
         "notas": _S,
