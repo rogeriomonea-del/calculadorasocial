@@ -337,7 +337,8 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "minimum": 1960
+                  "minimum": 1960,
+                  "maximum": 2026
                 },
                 {
                   "type": "null"
@@ -356,7 +357,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 2
+                  "pattern": "^([Rr][Oo]|[Aa][Cc]|[Aa][Mm]|[Rr][Rr]|[Pp][Aa]|[Aa][Pp]|[Tt][Oo]|[Mm][Aa]|[Pp][Ii]|[Cc][Ee]|[Rr][Nn]|[Pp][Bb]|[Pp][Ee]|[Aa][Ll]|[Ss][Ee]|[Bb][Aa]|[Mm][Gg]|[Ee][Ss]|[Rr][Jj]|[Ss][Pp]|[Pp][Rr]|[Ss][Cc]|[Rr][Ss]|[Mm][Ss]|[Mm][Tt]|[Gg][Oo]|[Dd][Ff])$"
                 },
                 {
                   "type": "null"
@@ -575,7 +576,8 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "minimum": 1960
+                  "minimum": 1960,
+                  "maximum": 2026
                 },
                 {
                   "type": "null"
@@ -716,7 +718,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 16
+                  "pattern": "^(p((\\d{1,2}|0\\d{2})(\\.\\d{1,2})?|100(\\.0{1,2})?)|media|media_bin_p(10|25|50|75|90|99))$"
                 },
                 {
                   "type": "null"
@@ -735,7 +737,8 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "minimum": 1960
+                  "minimum": 1960,
+                  "maximum": 2026
                 },
                 {
                   "type": "null"
@@ -975,7 +978,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 16
+                  "pattern": "^p((\\d{1,2}|0\\d{2})(\\.\\d{1,2})?|100(\\.0{1,2})?)$"
                 },
                 {
                   "type": "null"
@@ -994,7 +997,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 2
+                  "pattern": "^([Rr][Oo]|[Aa][Cc]|[Aa][Mm]|[Rr][Rr]|[Pp][Aa]|[Aa][Pp]|[Tt][Oo]|[Mm][Aa]|[Pp][Ii]|[Cc][Ee]|[Rr][Nn]|[Pp][Bb]|[Pp][Ee]|[Aa][Ll]|[Ss][Ee]|[Bb][Aa]|[Mm][Gg]|[Ee][Ss]|[Rr][Jj]|[Ss][Pp]|[Pp][Rr]|[Ss][Cc]|[Rr][Ss]|[Mm][Ss]|[Mm][Tt]|[Gg][Oo]|[Dd][Ff])$"
                 },
                 {
                   "type": "null"
@@ -1499,7 +1502,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1960.0
+                "minimum": 1960.0,
+                "maximum": 2026
               },
               {
                 "type": "null"
@@ -1543,7 +1547,9 @@
                     "type": "integer"
                   },
                   {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 12.0,
+                    "minimum": 1.0
                   }
                 ],
                 "type": "array",
@@ -1554,12 +1560,76 @@
                 "type": "null"
               }
             ],
-            "title": "Data Referencia"
+            "title": "Data Referencia",
+            "description": "[ano, mês] em que os valores do perfil estão; null = mais recente"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Filtros"
+      },
+      "FiltrosSerie": {
+        "properties": {
+          "ano": {
+            "type": "null",
+            "title": "Ano",
+            "description": "não se aplica: a série percorre todos os anos da camada"
+          },
+          "conceito_ir": {
+            "type": "string",
+            "enum": [
+              "RTB",
+              "RB1",
+              "RB2",
+              "RB3",
+              "RB4",
+              "RB5",
+              "RB6",
+              "RB7",
+              "RB8",
+              "RB9",
+              "RB10"
+            ],
+            "title": "Conceito Ir",
+            "default": "RB4"
+          },
+          "conversao_eua": {
+            "type": "string",
+            "enum": [
+              "ppc",
+              "cambio"
+            ],
+            "title": "Conversao Eua",
+            "default": "ppc"
+          },
+          "data_referencia": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer",
+                    "maximum": 12.0,
+                    "minimum": 1.0
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia",
+            "description": "[ano, mês] em que os valores do perfil estão; null = mais recente"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FiltrosSerie"
       },
       "Fonte": {
         "properties": {
@@ -2239,7 +2309,7 @@
             "$ref": "#/components/schemas/Perfil"
           },
           "filtros": {
-            "$ref": "#/components/schemas/Filtros",
+            "$ref": "#/components/schemas/FiltrosSerie",
             "default": {
               "conceito_ir": "RB4",
               "conversao_eua": "ppc"
@@ -2346,14 +2416,15 @@
           "uf": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^([Rr][Oo]|[Aa][Cc]|[Aa][Mm]|[Rr][Rr]|[Pp][Aa]|[Aa][Pp]|[Tt][Oo]|[Mm][Aa]|[Pp][Ii]|[Cc][Ee]|[Rr][Nn]|[Pp][Bb]|[Pp][Ee]|[Aa][Ll]|[Ss][Ee]|[Bb][Aa]|[Mm][Gg]|[Ee][Ss]|[Rr][Jj]|[Ss][Pp]|[Pp][Rr]|[Ss][Cc]|[Rr][Ss]|[Mm][Ss]|[Mm][Tt]|[Gg][Oo]|[Dd][Ff])$"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Uf",
-            "description": "sigla da UF; existe na tabela de UFs do release"
+            "description": "sigla da UF, em qualquer caixa; normalizada para maiúsculas"
           },
           "escolaridade": {
             "anyOf": [

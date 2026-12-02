@@ -1,9 +1,19 @@
 """POST /posicao: perfil e filtros do motor com os limites da API, e a resposta com todas as camadas."""
 
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.engine import tipos as motor
-from app.schemas.comum import ANO_MINIMO, ConceitoIR, ResultadoCamada
+from app.schemas.comum import (
+    ANO_MINIMO,
+    PADRAO_UF,
+    ConceitoIR,
+    ResultadoCamada,
+    so_inteiro,
+    so_numero,
+    uf_maiuscula,
+)
 
 
 class Perfil(motor.Perfil):
@@ -15,25 +25,47 @@ class Perfil(motor.Perfil):
     renda_familiar_mensal: float | None = Field(default=None, ge=0, le=1e10)
     pessoas_na_familia: int | None = Field(default=None, ge=1, le=30)
     idade: int | None = Field(default=None, ge=0, le=120)
-    uf: str | None = Field(default=None, description="sigla da UF; existe na tabela de UFs do release")
+    uf: str | None = Field(
+        default=None,
+        pattern=PADRAO_UF,
+        description="sigla da UF, em qualquer caixa; normalizada para maiúsculas",
+    )
     bens: float | None = Field(default=None, ge=0, le=1e13, description="bens e direitos brutos")
     dividas: float | None = Field(default=None, ge=0, le=1e13)
 
     @field_validator("uf", mode="before")
     @classmethod
     def _uf_maiuscula(cls, v: object) -> object:
-        return v.strip().upper() if isinstance(v, str) else v
+        return uf_maiuscula(v)
+
+    _numeros = field_validator(
+        "renda_pessoal_mensal", "renda_familiar_mensal", "bens", "dividas", mode="before"
+    )(so_numero)
+    _inteiros = field_validator("pessoas_na_familia", "idade", mode="before")(so_inteiro)
 
 
 class Filtros(motor.Filtros):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    data_referencia: tuple[int, Annotated[int, Field(ge=1, le=12)]] | None = Field(
+        default=None, description="[ano, mês] em que os valores do perfil estão; null = mais recente"
+    )
     ano: int | None = Field(
         default=None,
         ge=ANO_MINIMO,
         description="ano da distribuição; null = mais recente; até o ano corrente do release",
     )
     conceito_ir: ConceitoIR = "RB4"
+
+    _ano = field_validator("ano", mode="before")(so_inteiro)
+
+    @field_validator("data_referencia", mode="before")
+    @classmethod
+    def _data_inteira(cls, v: object) -> object:
+        if isinstance(v, list | tuple):
+            for x in v:
+                so_inteiro(x)
+        return v
 
 
 class PedidoPosicao(BaseModel):

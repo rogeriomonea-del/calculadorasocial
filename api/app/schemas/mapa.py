@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.comum import ANO_MINIMO, ConceitoIR, Fonte, ItemResultado
+from app.schemas.comum import ANO_MINIMO, PADRAO_METRICA_MAPA, ConceitoIR, Fonte, ItemResultado
 from app.schemas.posicao import PedidoPosicao
 
 Nivel = Literal["uf", "pais"]
@@ -15,7 +15,7 @@ class ParametrosMapa(BaseModel):
 
     metrica: str | None = Field(
         default=None,
-        max_length=16,
+        pattern=PADRAO_METRICA_MAPA,
         description="camadas brasileiras: pN com N entre os percentis publicados (padrão p50); "
         "mundo_bem_estar: media ou media_bin_p10, _p25, _p50, _p75, _p90, _p99 (padrão media_bin_p50)",
     )

@@ -2,8 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.comum import Fonte, ItemResultado
-from app.schemas.posicao import PedidoPosicao
+from app.schemas.comum import PADRAO_METRICA_SERIE, PADRAO_UF, Fonte, ItemResultado, uf_maiuscula
+from app.schemas.posicao import Filtros, PedidoPosicao
 
 
 class ParametrosSerie(BaseModel):
@@ -11,17 +11,17 @@ class ParametrosSerie(BaseModel):
 
     metrica: str | None = Field(
         default=None,
-        max_length=16,
+        pattern=PADRAO_METRICA_SERIE,
         description="pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado",
     )
     uf: str | None = Field(
-        default=None, max_length=2, description="br_populacao_pc: inclui a série da UF além da do Brasil"
+        default=None, pattern=PADRAO_UF, description="br_populacao_pc: inclui a série da UF além da do Brasil"
     )
 
     @field_validator("uf", mode="before")
     @classmethod
     def _uf_maiuscula(cls, v: object) -> object:
-        return v.strip().upper() if isinstance(v, str) else v
+        return uf_maiuscula(v)
 
 
 class PontoLimiar(BaseModel):
@@ -54,8 +54,21 @@ class Limiares(BaseModel):
     avisos: list[str]
 
 
+class FiltrosSerie(Filtros):
+    ano: None = Field(default=None, description="não se aplica: a série percorre todos os anos da camada")
+
+    @field_validator("ano", mode="before")
+    @classmethod
+    def _sem_ano(cls, v: object) -> None:
+        if v is not None:
+            raise ValueError("não se aplica: a série percorre todos os anos")
+        return None
+
+
 class PedidoSerie(PedidoPosicao):
     """Perfil e filtros; filtros.ano não se aplica, pois a série percorre todos os anos da camada."""
+
+    filtros: FiltrosSerie = FiltrosSerie()
 
 
 class PontoSerieUsuario(BaseModel):

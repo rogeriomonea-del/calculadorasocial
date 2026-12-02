@@ -8,6 +8,42 @@ from app.engine import tipos as motor
 
 ANO_MINIMO = 1960
 
+# as 27 UFs em ordem de código IBGE; um teste confere com a tabela ufs do release
+UFS = (
+    "RO", "AC", "AM", "RR", "PA", "AP", "TO", "MA", "PI", "CE", "RN", "PB", "PE", "AL", "SE", "BA",
+    "MG", "ES", "RJ", "SP", "PR", "SC", "RS", "MS", "MT", "GO", "DF",
+)  # fmt: skip
+# sigla em qualquer caixa (a API normaliza para maiúsculas); JSON Schema não tem flag de caixa
+PADRAO_UF = "^(" + "|".join("".join(f"[{c}{c.lower()}]" for c in uf) for uf in UFS) + ")$"
+
+
+# pN com 0 ≤ N ≤ 100, até três dígitos e duas casas (o mesmo que validacao.percentil_da_metrica aceita)
+PADRAO_PERCENTIL = r"p((\d{1,2}|0\d{2})(\.\d{1,2})?|100(\.0{1,2})?)"
+PADRAO_METRICA_SERIE = f"^{PADRAO_PERCENTIL}$"
+# mapa: pN nas camadas brasileiras; media ou media_bin_pN no mundo (qual vale depende da camada)
+PADRAO_METRICA_MAPA = f"^({PADRAO_PERCENTIL}|media|media_bin_p(10|25|50|75|90|99))$"
+
+
+def so_numero(v: object) -> object:
+    # validadores "before": número e inteiro como no JSON Schema (3.0 é inteiro; true e "3" não são números),
+    # que o modo lax do Pydantic aceitaria. Ficam fora do tipo: um BeforeValidator no Annotated faz o
+    # Pydantic publicar ge/le crus no schema em vez de minimum/maximum
+    if isinstance(v, bool | str):
+        raise ValueError("deve ser um número")
+    return v
+
+
+def so_inteiro(v: object) -> object:
+    if isinstance(v, bool | str):
+        raise ValueError("deve ser um número inteiro")
+    return v
+
+
+def uf_maiuscula(v: object) -> object:
+    """Validador "before" da sigla de UF: maiúsculas, sem tirar espaços (o padrão do schema os recusa)."""
+    return v.upper() if isinstance(v, str) else v
+
+
 ConceitoIR = Literal["RTB", "RB1", "RB2", "RB3", "RB4", "RB5", "RB6", "RB7", "RB8", "RB9", "RB10"]
 
 

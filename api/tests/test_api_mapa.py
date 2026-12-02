@@ -149,8 +149,10 @@ def test_get_mundo_media_em_ano_de_projecao_avisa(cliente: TestClient, release: 
 def test_get_parametros_invalidos_dao_422(
     cliente: TestClient, camada: str, params: dict[str, Any], campo: str
 ) -> None:
+    # válido no schema mas não nesta camada → entrada_incompativel; violação do schema → entrada_invalida
+    invalido = params.get("metrica") == "x50" or campo in ("query.ano", "query.uf")
     corpo = _get(cliente, camada, 422, **params)
-    _formato_de_erro(corpo, "entrada_invalida")
+    _formato_de_erro(corpo, "entrada_invalida" if invalido else "entrada_incompativel")
     assert campo in [e["campo"] for e in corpo["detalhe"]["erros"]]
 
 
@@ -228,7 +230,7 @@ def test_post_br_irpf_so_no_conceito_rb4(cliente: TestClient) -> None:
         {"perfil": {"renda_pessoal_mensal": 98765.43}, "filtros": {"conceito_ir": "RTB"}},
         422,
     )
-    _formato_de_erro(corpo, "entrada_invalida")
+    _formato_de_erro(corpo, "entrada_incompativel")
     (erro,) = corpo["detalhe"]["erros"]
     assert erro["campo"] == "filtros.conceito_ir" and "RB4" in erro["mensagem"]
     assert "98765" not in str(corpo)
@@ -236,7 +238,7 @@ def test_post_br_irpf_so_no_conceito_rb4(cliente: TestClient) -> None:
 
 def test_post_sem_entrada_exigida_da_422_sem_ecoar_valores(cliente: TestClient) -> None:
     corpo = _post(cliente, "br_populacao_pc", {"perfil": {"renda_familiar_mensal": 54321.0}}, 422)
-    _formato_de_erro(corpo, "entrada_invalida")
+    _formato_de_erro(corpo, "entrada_incompativel")
     assert corpo["detalhe"]["erros"] == [
         {"campo": "perfil.pessoas_na_familia", "mensagem": "obrigatório nesta camada"}
     ]
@@ -244,13 +246,18 @@ def test_post_sem_entrada_exigida_da_422_sem_ecoar_valores(cliente: TestClient) 
 
 
 def test_post_valida_uf_e_ano_contra_o_release(cliente: TestClient) -> None:
+    # a UF inexistente já cai no padrão do schema; o teto do ano depende do release e é checado na rota
+    corpo = _post(
+        cliente, "br_populacao_pessoal", {"perfil": {"renda_pessoal_mensal": 1000, "uf": "ZZ"}}, 422
+    )
+    assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"perfil.uf"}
     corpo = _post(
         cliente,
         "br_populacao_pessoal",
-        {"perfil": {"renda_pessoal_mensal": 1000, "uf": "ZZ"}, "filtros": {"ano": 2999}},
+        {"perfil": {"renda_pessoal_mensal": 1000}, "filtros": {"ano": 2999}},
         422,
     )
-    assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"perfil.uf", "filtros.ano"}
+    assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"filtros.ano"}
 
 
 def test_post_mundo_faixa_entre_medias_de_bin_por_pais(cliente: TestClient, release: Release) -> None:

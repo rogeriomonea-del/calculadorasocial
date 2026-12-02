@@ -14,7 +14,7 @@ from app.engine.percentil import _p
 from app.engine.registro import camadas
 from app.engine.tipos import Camada, Filtros, Perfil, Resultado
 from app.engine.tipos import Fonte as FonteMotor
-from app.erros import ErroAPI, entrada_invalida
+from app.erros import ErroAPI, entrada_incompativel
 from app.schemas.comum import Fonte, ItemResultado
 from app.schemas.comum import Resultado as ResultadoSaida
 from app.schemas.mapa import ItemMapa, ItemMapaUsuario, Mapa, MapaUsuario
@@ -125,8 +125,8 @@ def _mapa_ufs(release: Release, camada: str, cfg: _MapaUF, metrica: str, ano: in
     if ano is None or not existentes:
         raise ErroAPI("sem_dados", "sem dados neste ano para esta camada", 404, camada=camada)
     if not any(p in dict(d.limiares) for d in existentes):
-        raise entrada_invalida(
-            [{"campo": "query.metrica", "mensagem": "percentil não publicado nesta camada"}]
+        raise entrada_incompativel(
+            [{"campo": "query.metrica", "mensagem": "percentil não publicado nesta camada"}], camada
         )
     itens = []
     for codigo, sigla, nome, _ in ufs:

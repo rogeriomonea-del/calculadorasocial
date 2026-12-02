@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.dependencias import ReleaseCarregado
-from app.erros import entrada_invalida
+from app.erros import rejeitar
 from app.schemas.distribuicoes import Distribuicoes, ParametrosDistribuicao
 from app.schemas.erro import RESPOSTAS_ERRO, Erro
 from app.services import curvas
@@ -27,21 +27,20 @@ def distribuicoes(
     """Séries (percentil, valor) que a camada usa; nunca as linhas-máximo da RFB."""
     exigir_camada(camada)
     aceitos = curvas.PARAMETROS[camada]
-    erros = [
+    incompativeis = [
         {"campo": f"query.{p}", "mensagem": "não se aplica a esta camada"}
         for p in _OPCIONAIS
         if getattr(params, p) is not None and p not in aceitos
     ]
-    erros += [
+    incompativeis += [
         {"campo": f"query.{p}", "mensagem": "obrigatório nesta camada"}
         for p in curvas.OBRIGATORIOS.get(camada, ())
         if getattr(params, p) is None
     ]
-    erros += [
+    invalidos = [
         e
         for e in (erro_de_ano(params.ano, release, "query.ano"), erro_de_uf(params.uf, release, "query.uf"))
         if e is not None
     ]
-    if erros:
-        raise entrada_invalida(erros)
+    rejeitar(camada, invalidos, incompativeis)
     return curvas.distribuicoes(release, camada, curvas.Consulta(**params.model_dump()))

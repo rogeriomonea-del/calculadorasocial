@@ -98,7 +98,7 @@ def test_curvas_monotonicas_e_no_limite_padrao(cliente: TestClient, camada: str)
 
 
 def test_br_condicional_exige_sexo_faixa_e_uf(cliente: TestClient) -> None:
-    corpo = _erro(cliente, "br_condicional", 422, "entrada_invalida", uf="SP")
+    corpo = _erro(cliente, "br_condicional", 422, "entrada_incompativel", uf="SP")
     assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"query.sexo", "query.faixa_etaria"}
     corpo = _ok(cliente, "br_condicional", uf="SP", sexo="masculino", faixa_etaria="35-44")
     assert [s["fonte"]["dataset_id"] for s in corpo["series"]] == [
@@ -158,5 +158,9 @@ def test_combinacao_sem_dados_404(cliente: TestClient, camada: str, params: Any)
     ],
 )
 def test_parametro_invalido_422(cliente: TestClient, camada: str, params: Any, campo: str) -> None:
-    corpo = _erro(cliente, camada, 422, "entrada_invalida", **params)
+    # válido no schema mas não nesta camada → entrada_incompativel; violação do schema → entrada_invalida
+    incompativel = (camada, campo) in {("eua_renda", "query.uf"), ("br_populacao_pc", "query.conceito")}
+    corpo = _erro(
+        cliente, camada, 422, "entrada_incompativel" if incompativel else "entrada_invalida", **params
+    )
     assert [e["campo"] for e in corpo["detalhe"]["erros"]] == [campo]

@@ -126,5 +126,7 @@ def test_combinacao_sem_dados_404(cliente: TestClient) -> None:
     ],
 )
 def test_parametro_invalido_422(cliente: TestClient, caminho: str, params: Any, campo: str) -> None:
-    corpo = _erro(cliente, caminho, 422, "entrada_invalida", **params)
+    # válido no schema mas não nesta camada → entrada_incompativel; violação do schema → entrada_invalida
+    codigo = "entrada_incompativel" if caminho == "br_patrimonio_fiscal" else "entrada_invalida"
+    corpo = _erro(cliente, caminho, 422, codigo, **params)
     assert [e["campo"] for e in corpo["detalhe"]["erros"]] == [campo]

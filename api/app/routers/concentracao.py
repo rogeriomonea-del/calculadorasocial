@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.dependencias import ReleaseCarregado
-from app.erros import entrada_invalida
+from app.erros import rejeitar
 from app.schemas.concentracao import Concentracao, ParametrosConcentracao
 from app.schemas.erro import RESPOSTAS_ERRO, Erro
 from app.services import concentracao as servico
@@ -25,9 +25,9 @@ def concentracao(
 ) -> Concentracao:
     """Curva de Lorenz, participações do topo e da base e Gini aproximado; só fontes com somas por faixa."""
     exigir_camada(camada)
-    erros = [e for e in (erro_de_ano(params.ano, release, "query.ano"),) if e is not None]
+    invalidos = [e for e in (erro_de_ano(params.ano, release, "query.ano"),) if e is not None]
+    incompativeis = []
     if params.conceito is not None and camada != "br_irpf":
-        erros.append({"campo": "query.conceito", "mensagem": "não se aplica a esta camada"})
-    if erros:
-        raise entrada_invalida(erros)
+        incompativeis.append({"campo": "query.conceito", "mensagem": "não se aplica a esta camada"})
+    rejeitar(camada, invalidos, incompativeis)
     return servico.concentracao(release, camada, params.ano, params.conceito)

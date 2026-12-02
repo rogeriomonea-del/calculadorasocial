@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.comum import ANO_MINIMO, ConceitoIR, Fonte
+from app.schemas.comum import ANO_MINIMO, PADRAO_UF, ConceitoIR, Fonte, uf_maiuscula
 
 PONTOS_PADRAO = 200
 
@@ -15,7 +15,9 @@ class ParametrosDistribuicao(BaseModel):
     ano: int | None = Field(
         default=None, ge=ANO_MINIMO, description="ano das séries; null = mais recente de cada uma"
     )
-    uf: str | None = Field(default=None, max_length=2, description="sigla da UF (séries brasileiras por UF)")
+    uf: str | None = Field(
+        default=None, pattern=PADRAO_UF, description="sigla da UF (séries brasileiras por UF)"
+    )
     sexo: Literal["masculino", "feminino", "total"] | None = Field(default=None, description="br_condicional")
     faixa_etaria: str | None = Field(
         default=None, max_length=8, description="br_condicional (PNADC) ou eua_patrimonio (SCF), ex. 35-44"
@@ -29,7 +31,7 @@ class ParametrosDistribuicao(BaseModel):
     @field_validator("uf", mode="before")
     @classmethod
     def _uf_maiuscula(cls, v: object) -> object:
-        return v.strip().upper() if isinstance(v, str) else v
+        return uf_maiuscula(v)
 
 
 class Ponto(BaseModel):

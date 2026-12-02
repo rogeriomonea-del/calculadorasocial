@@ -5,15 +5,18 @@ import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
 
 from app.config import Config
-from app.erros import instalar_handlers
+from app.erros import instalar_handlers, mapa_de_metodos
 from app.middleware import CacheHTTP, LimiteDeRequisicoes, LogDeAcesso
 from app.routers import concentracao, distribuicoes, mapa, metadados, posicao, saude, serie
 from app.services.release import ErroRelease, Release
+from app.validacao import ano_corrente
 
 _log = logging.getLogger("app.api")
 _log_acesso = logging.getLogger("app.acesso")
@@ -25,7 +28,7 @@ class _SaidaPadrao(logging.StreamHandler):  # type: ignore[type-arg]
     """Escreve no sys.stdout do momento (não no da criação), para conviver com a captura dos testes."""
 
     def emit(self, record: logging.LogRecord) -> None:
-        self.setStream(sys.stdout)
+        self.stream = sys.stdout  # sem setStream: ele dá flush no stream antigo, que pode estar fechado
         super().emit(record)
 
 
@@ -73,7 +76,7 @@ def create_app(release: Release | None = None, config: Config | None = None) -> 
         max_age=600,
     )
     app.add_middleware(LogDeAcesso, logger=_log_acesso, prefixo=PREFIXO)
-    for router in (
+    routers = (
         saude.router,
         metadados.router,
         posicao.router,
@@ -81,9 +84,51 @@ def create_app(release: Release | None = None, config: Config | None = None) -> 
         concentracao.router,
         mapa.router,
         serie.router,
-    ):
+    )
+    for router in routers:
         app.include_router(router, prefix=PREFIXO)
+    app.state.metodos_por_rota = mapa_de_metodos(
+        [
+            (PREFIXO + r.path, r.methods or set())
+            for router in routers
+            for r in router.routes
+            if isinstance(r, APIRoute)
+        ]
+    )
+    _publicar_teto_do_ano(app)
     return app
+
+
+def _publicar_teto_do_ano(app: FastAPI) -> None:
+    """Põe no OpenAPI o teto de `ano` (ano corrente do release), que só se conhece com o release carregado.
+
+    Sem ele, o schema prometeria aceitar anos que a API recusa com 422. Vale para filtros.ano (Filtros) e
+    para os parâmetros de query `ano`; sem release, o OpenAPI sai sem teto (e a API responde 503).
+    """
+    gerar = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is not None:
+            return app.openapi_schema
+        doc = gerar()
+        release: Release | None = app.state.release
+        if release is not None:
+            teto = ano_corrente(release)
+            esquemas = [doc["components"]["schemas"]["Filtros"]["properties"]["ano"]]
+            esquemas += [
+                p["schema"]
+                for ops in doc["paths"].values()
+                for op in ops.values()
+                for p in op.get("parameters", [])
+                if p["name"] == "ano" and p["in"] == "query"
+            ]
+            for esquema in esquemas:
+                for alternativa in esquema.get("anyOf", [esquema]):
+                    if alternativa.get("type") == "integer":
+                        alternativa["maximum"] = teto
+        return doc
+
+    app.openapi = openapi  # type: ignore[method-assign]
 
 
 app = create_app()

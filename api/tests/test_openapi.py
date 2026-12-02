@@ -13,33 +13,37 @@ from app.main import create_app
 from app.schemas.mapa import PedidoMapa
 from app.schemas.posicao import PedidoPosicao
 from app.schemas.serie import PedidoSerie
+from app.services.release import Release
 
 API = Path(__file__).resolve().parents[1]
 ARQUIVO = API / "openapi.json"
 REF_ERRO = {"$ref": "#/components/schemas/Erro"}
 
 
-def _openapi() -> dict[str, Any]:
-    return create_app().openapi()
+def _openapi(release: Release | None = None) -> dict[str, Any]:
+    """Com o release, o OpenAPI servido de fato (com o teto de `ano`); sem, só a estrutura das rotas."""
+    return create_app(release).openapi()
 
 
 def _operacoes() -> list[tuple[str, str, dict[str, Any]]]:
     return [(m.upper(), p, op) for p, ops in _openapi()["paths"].items() for m, op in ops.items()]
 
 
-def test_openapi_json_commitado_esta_em_dia() -> None:
+def test_openapi_json_commitado_esta_em_dia(release: Release) -> None:
     assert ARQUIVO.exists(), "rode: uv run python scripts/exportar_openapi.py"
-    assert json.loads(ARQUIVO.read_text(encoding="utf-8")) == _openapi(), (
+    assert json.loads(ARQUIVO.read_text(encoding="utf-8")) == _openapi(release), (
         "api/openapi.json desatualizado; rode: uv run python scripts/exportar_openapi.py"
     )
 
 
-def test_script_de_exportacao_verifica_e_acusa_arquivo_desatualizado(tmp_path: Path) -> None:
+def test_script_de_exportacao_verifica_e_acusa_arquivo_desatualizado(
+    tmp_path: Path, release: Release
+) -> None:
     script = str(API / "scripts" / "exportar_openapi.py")
     destino = tmp_path / "openapi.json"
     gerar = subprocess.run([sys.executable, script, "--saida", str(destino)], capture_output=True, text=True)
     assert gerar.returncode == 0, gerar.stderr
-    assert json.loads(destino.read_text(encoding="utf-8")) == _openapi()
+    assert json.loads(destino.read_text(encoding="utf-8")) == _openapi(release)
     em_dia = subprocess.run(
         [sys.executable, script, "--saida", str(destino), "--verificar"], capture_output=True, text=True
     )

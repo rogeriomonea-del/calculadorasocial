@@ -4,12 +4,14 @@ Nenhum handler ecoa valores enviados pelo usuário nem a mensagem de uma exceç�
 """
 
 import logging
+import re
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.routing import compile_path
 
 _log = logging.getLogger("app.api")
 
@@ -34,6 +36,27 @@ class ErroAPI(Exception):
 def entrada_invalida(erros: list[dict[str, str]]) -> ErroAPI:
     """422 com a lista de {campo, mensagem}; usado também nas validações que dependem do release."""
     return ErroAPI("entrada_invalida", "dados de entrada inválidos", 422, {"erros": erros})
+
+
+def entrada_incompativel(erros: list[dict[str, str]], camada: str) -> ErroAPI:
+    """422 para entradas válidas no schema mas não nesta camada (parâmetro que não se aplica ou que a
+    camada exige). O OpenAPI não exprime regras que dependem do valor de {camada}; o código distinto
+    deixa o cliente (e o teste de contrato) separar isso de uma violação do schema."""
+    return ErroAPI(
+        "entrada_incompativel",
+        "entrada válida, mas não aplicável a esta camada",
+        422,
+        {"erros": erros},
+        camada,
+    )
+
+
+def rejeitar(camada: str, invalidos: list[dict[str, str]], incompativeis: list[dict[str, str]]) -> None:
+    """Violação do schema prevalece (entrada_invalida com todos os erros); senão, entrada_incompativel."""
+    if invalidos:
+        raise entrada_invalida(invalidos + incompativeis)
+    if incompativeis:
+        raise entrada_incompativel(incompativeis, camada)
 
 
 def _resposta(
@@ -112,13 +135,38 @@ _HTTP = {
 }
 
 
-async def _http(_: Request, exc: Exception) -> JSONResponse:
+async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
+    if exc.status_code == 400:
+        # o FastAPI responde 400 quando o corpo nem chega a ser lido como JSON (ex.: bytes que não são
+        # UTF-8/16/32); para o cliente é o mesmo caso do JSON malformado, que já é 422
+        e = entrada_invalida([{"campo": "corpo", "mensagem": _MENSAGENS["json_invalid"]}])
+        return _resposta(e.status, e.codigo, e.mensagem, e.detalhe)
     codigo, mensagem = _HTTP.get(exc.status_code, ("erro_http", "requisição não atendida"))
     resposta = _resposta(exc.status_code, codigo, mensagem)
     if exc.headers:
         resposta.headers.update(exc.headers)
+    if exc.status_code == 405:
+        # o Starlette só lista os métodos da primeira rota que casou; GET e POST /mapa são duas rotas
+        metodos = metodos_da_rota(request.app.state, request.url.path)
+        if metodos:
+            resposta.headers["Allow"] = ", ".join(metodos)
     return resposta
+
+
+def mapa_de_metodos(rotas: list[tuple[str, set[str]]]) -> list[tuple[re.Pattern[str], list[str]]]:
+    """(regex do caminho, métodos ordenados) por modelo de rota, juntando as rotas do mesmo caminho."""
+    por_caminho: dict[str, set[str]] = {}
+    for caminho, metodos in rotas:
+        por_caminho.setdefault(caminho, set()).update(metodos)
+    return [(compile_path(c)[0], sorted(m)) for c, m in por_caminho.items()]
+
+
+def metodos_da_rota(estado: Any, caminho: str) -> list[str]:
+    for regex, metodos in getattr(estado, "metodos_por_rota", []):
+        if regex.match(caminho):
+            return list(metodos)
+    return []
 
 
 async def _generico(request: Request, exc: Exception) -> JSONResponse:

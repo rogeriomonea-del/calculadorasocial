@@ -163,8 +163,10 @@ def test_get_mundo_interpola_e_marca_projecao(cliente: TestClient, release: Rele
 def test_get_parametros_invalidos_dao_422(
     cliente: TestClient, camada: str, params: dict[str, Any], campo: str
 ) -> None:
+    # válido no schema mas não nesta camada → entrada_incompativel; violação do schema → entrada_invalida
+    incompativel = (camada, campo) == ("eua_renda", "query.uf")
     corpo = _get(cliente, camada, 422, **params)
-    _formato_de_erro(corpo, "entrada_invalida")
+    _formato_de_erro(corpo, "entrada_incompativel" if incompativel else "entrada_invalida")
     assert campo in [e["campo"] for e in corpo["detalhe"]["erros"]]
 
 
@@ -283,9 +285,13 @@ def test_post_rejeita_ano_e_entrada_faltando_sem_ecoar_valores(cliente: TestClie
     corpo = _post(
         cliente,
         "br_populacao_pc",
-        {"perfil": {"renda_familiar_mensal": 76543.21}, "filtros": {"ano": 2020}},
+        {"perfil": {"renda_familiar_mensal": 76543.21, "pessoas_na_familia": 3}, "filtros": {"ano": 2020}},
         422,
     )
     _formato_de_erro(corpo, "entrada_invalida")
-    assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"perfil.pessoas_na_familia", "filtros.ano"}
+    # filtros.ano é recusado já pelo schema (FiltrosSerie), antes das regras da camada
+    assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"filtros.ano"}
+    assert "76543" not in str(corpo)
+    corpo = _post(cliente, "br_populacao_pc", {"perfil": {"renda_familiar_mensal": 76543.21}}, 422)
+    assert {e["campo"] for e in corpo["detalhe"]["erros"]} == {"perfil.pessoas_na_familia"}
     assert "76543" not in str(corpo)

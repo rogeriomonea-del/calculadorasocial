@@ -70,7 +70,8 @@ def test_perfil_vazio_devolve_todas_as_camadas_indisponiveis_com_motivo(cliente:
 
 
 def test_uf_em_minusculas_e_normalizada(cliente: TestClient) -> None:
-    assert _posicao(cliente, {**PERFIL, "uf": " sp "}, FILTROS) == _posicao(cliente, PERFIL, FILTROS)
+    # sem espaços: o padrão da UF no schema não os aceita (ver test_api_esquema.py)
+    assert _posicao(cliente, {**PERFIL, "uf": "sp"}, FILTROS) == _posicao(cliente, PERFIL, FILTROS)
 
 
 def test_camada_que_levanta_excecao_fica_indisponivel_e_as_outras_intactas(
