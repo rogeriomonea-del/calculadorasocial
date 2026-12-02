@@ -97,9 +97,12 @@ def inverso(p: float, d: Distribuicao) -> float | None:
         if v0 == v1:  # dentro de um platô
             return v0
         t = (p - ps[i - 1]) / (ps[i] - ps[i - 1])
-        if v0 > 0:
-            return math.exp(math.log(v0) + t * (math.log(v1) - math.log(v0)))
-        return v0 + t * (v1 - v0)
+        x = (
+            math.exp(math.log(v0) + t * (math.log(v1) - math.log(v0)))  # em log, como em percentil()
+            if v0 > 0
+            else v0 + t * (v1 - v0)
+        )
+        return min(max(x, v0), v1)  # o arredondamento não pode tirar o valor do segmento
 
     a = d.ancora_zero
     if a is None:

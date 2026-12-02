@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from app.engine.percentil import inverso
+from app.engine.percentil import inverso, percentil
 from tests.apoio import dist
 
 D = dist(
@@ -66,3 +66,12 @@ def test_abaixo_da_ancora_devolve_zero() -> None:
 def test_ancora_igual_ao_primeiro_percentil_nao_divide_por_zero() -> None:
     assert inverso(10.0, dist([(10.0, 200.0)], ancora_zero=10.0)) == 200.0
     assert inverso(5.0, dist([(10.0, 200.0)], ancora_zero=10.0)) == 0.0
+
+
+def test_valor_interpolado_nunca_sai_do_segmento_por_arredondamento() -> None:
+    # exp(log(5.0)) == 4.999999999999999: sem limitar ao segmento, o valor cairia abaixo de P0,01
+    d = dist([(0.01, 5.0), (0.02, 6.0)], ancora_zero=None)
+    x = inverso(0.010000000000000002, d)
+    assert x is not None
+    assert 5.0 <= x <= 6.0
+    assert percentil(x, d).percentil is not None
