@@ -5,7 +5,7 @@ import distribuicao from "@/lib/fixtures/distribuicao-br-populacao-pc.json";
 import posicaoCauda from "@/lib/fixtures/posicao-cauda-aberta.json";
 import posicao from "@/lib/fixtures/posicao-perfil.json";
 import { NBSP } from "@/lib/format";
-import { comDe, fraseFalta, frasePosicao, frasesDaCamada, type CamadaResultado, type Item } from "@/lib/resumos";
+import { comDe, descreverBasePreco, fraseFalta, frasePosicao, frasesDaCamada, type CamadaResultado, type Item } from "@/lib/resumos";
 
 type ResultadoCamada = components["schemas"]["ResultadoCamada"];
 
@@ -47,16 +47,16 @@ describe("frasePosicao — modo percentil", () => {
     expect(textos).toContain("Sua renda pessoal está acima de 83,7% das pessoas de 14 anos ou mais (Brasil, 2025).");
     expect(textos).toContain("Sua renda domiciliar per capita está acima de 88,8% dos residentes (25-34 anos, feminino, Pernambuco, 2025).");
     expect(textos).toContain("Sua renda pessoal está acima de 93,2% das pessoas (25-34 anos, feminino, Pernambuco, 2025).");
-    expect(textos).toContain("Sua renda está acima de 33,4% dos declarantes de IRPF (Brasil, 2024).");
+    expect(textos).toContain("Sua renda pessoal anual está acima de 33,4% dos declarantes de IRPF (Brasil, 2024).");
     expect(textos).toContain("Seus bens e direitos estão acima de 61,4% dos declarantes de IRPF com bens (Brasil, 2021).");
     expect(textos).toContain("Seus bens e direitos estão acima de 74,9% de todos os declarantes de IRPF (Brasil, 2021).");
-    expect(textos).toContain("Sua renda, convertida em dólares, está acima de 22,8% dos domicílios americanos (2025).");
+    expect(textos).toContain("A renda anual da sua família, convertida em dólares, está acima de 22,8% dos domicílios americanos (2025).");
     expect(textos).toContain("Seu patrimônio líquido, convertido em dólares, está acima de 36,4% das famílias americanas (2025).");
     expect(textos).toContain(
       "Seu patrimônio líquido, convertido em dólares, está acima de 67,5% das famílias americanas com chefe de menos de 35 anos (2025).",
     );
-    expect(textos).toContain("Sua renda per capita está acima de 80,9% das pessoas do mundo (2024).");
-    expect(textos).toContain("Sua renda per capita está acima de 13,6% dos residentes (Estados Unidos, 2024).");
+    expect(textos).toContain("Sua renda per capita, em dólares PPC de 2021 por dia, está acima de 80,9% das pessoas do mundo (2024).");
+    expect(textos).toContain("Sua renda per capita, em dólares PPC de 2021 por dia, está acima de 13,6% dos residentes (Estados Unidos, 2024).");
   });
 
   it("avisos da camada e do resultado vão junto da frase", () => {
@@ -124,7 +124,7 @@ describe("frasePosicao — casos de borda", () => {
     const eua = camada("eua_patrimonio");
     const informativo = comResultado(item(eua, "dívidas (informativo, sem percentil)"), { disponivel: true, rotulo: "informativo" });
     expect(frasePosicao(eua, { ...informativo, valor_usado: 36697.77, moeda: "USD", ano: 2025 }, "percentil").texto).toBe(
-      `Informativo, sem percentil — dívidas (informativo, sem percentil) (2025): US$${NBSP}36.698.`,
+      `Informativo, sem percentil — suas dívidas, convertidas em dólares (2025): US$${NBSP}36.698.`,
     );
   });
 });
@@ -180,9 +180,17 @@ describe("fraseFalta", () => {
     expect(falta).toBeGreaterThan(0);
     expect(fraseFalta(pc, brasil, serieBrasil, 90)).toEqual({
       tipo: "posicao",
-      texto: `Para chegar ao P90 dos residentes (Brasil, 2025), faltam R$${NBSP}${falta.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} por mês por pessoa.`,
+      texto: `Para chegar ao P90 dos residentes (Brasil, 2025), faltam R$${NBSP}${falta.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} por mês por pessoa, em reais de 2025 (preços médios do ano).`,
       avisos: [],
     });
+  });
+
+  it("a base de preço vem da API: em ano antigo, reais daquele ano", () => {
+    const antigo = { ...brasil, base_preco: "precos_medios_2012" };
+    const serie = { ...serieBrasil, base_preco: "precos_medios_2012" };
+    expect(fraseFalta(pc, antigo, serie, 90).texto).toMatch(/por mês por pessoa, em reais de 2012 \(preços médios do ano\)\.$/);
+    expect(descreverBasePreco("corrente_2024")).toBe("em valores correntes de 2024");
+    expect(descreverBasePreco("PPP_2021")).toBeNull();
   });
 
   it("já acima do alvo", () => {

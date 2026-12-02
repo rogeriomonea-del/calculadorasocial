@@ -51,6 +51,11 @@ describe("resumoGeral (aba Resumo)", () => {
     );
   });
 
+  it("uma camada só com resultado: concordância no singular", () => {
+    const camadas = (posicao as components["schemas"]["RespostaPosicao"]).camadas.map((c, i) => (i === 0 ? c : { ...c, disponivel: false, motivo: "preencha X para ver isto" }));
+    expect(resumoGeral(camadas, "percentil")[1]!.texto).toMatch(/^1 de 9 camadas tem resultado com o seu perfil\./);
+  });
+
   it("camada sem resultado: diz qual e o que falta, com o texto da API", () => {
     const frases = resumoGeral(semCamada("eua_renda", "preencha renda familiar mensal para ver isto"), "percentil");
     expect(frases[1]!.texto).toBe(
@@ -81,7 +86,7 @@ describe("fraseSerie (aba Brasil)", () => {
         ? { ...p, itens: p.itens.map((it) => ({ ...it, resultado: { ...it.resultado, percentil: null, faixa: [99, 100] as [number, number], cauda_aberta: true } })) }
         : p,
     );
-    expect(fraseSerie(pc, comCauda, "Brasil").texto).toContain("ficaria no acima do P99 dos residentes (Brasil) em 2012");
+    expect(fraseSerie(pc, comCauda, "Brasil").texto).toContain("ficaria acima do P99 dos residentes (Brasil) em 2012 e no P78,73 em 2025.");
   });
 
   it("menos de dois anos com resultado: indisponível", () => {

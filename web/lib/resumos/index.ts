@@ -76,10 +76,11 @@ function descrever(camada: string, item: Item): Descricao | null {
       };
     }
     case "br_irpf":
+      // a Receita compara a renda do ano inteiro: a mensal informada vezes 12
       return {
-        sujeito: "Sua renda",
+        sujeito: "Sua renda pessoal anual",
         plural: false,
-        medida: "renda",
+        medida: "renda pessoal anual",
         grupo: "os declarantes de IRPF",
         recorte: rotulo,
         periodo: "por ano",
@@ -95,9 +96,9 @@ function descrever(camada: string, item: Item): Descricao | null {
     }
     case "eua_renda":
       return {
-        sujeito: "Sua renda, convertida em dólares,",
+        sujeito: "A renda anual da sua família, convertida em dólares,",
         plural: false,
-        medida: "renda",
+        medida: "renda familiar anual",
         grupo: "os domicílios americanos",
         recorte: null,
         periodo: "por ano",
@@ -117,7 +118,7 @@ function descrever(camada: string, item: Item): Descricao | null {
     case "mundo_bem_estar":
       return {
         ...RENDA_PC,
-        sujeito: "Sua renda per capita",
+        sujeito: "Sua renda per capita, em dólares PPC de 2021 por dia,",
         medida: "renda per capita",
         grupo: rotulo === "mundo" ? "as pessoas do mundo" : "os residentes",
         recorte: rotulo === "mundo" ? null : rotulo,
@@ -196,9 +197,13 @@ export function frasePosicao(camada: CamadaResultado, item: Item, modo: ModoExib
   const valorSemPercentil = r.percentil === null && !r.cauda_aberta && !r.cauda_inferior;
   if (valorSemPercentil) {
     // benchmarks ("referência") e itens informativos: o valor é da fonte, não uma posição do perfil
-    const tipo = r.rotulo === "informativo" ? "Informativo, sem percentil" : "Valor de referência, não é percentil";
+    const informativo = r.rotulo === "informativo";
+    const tipo = informativo ? "Informativo, sem percentil" : "Valor de referência, não é percentil";
     const valor = item.valor_usado === null ? "" : `: ${formatarValor(item.valor_usado, item.moeda)}`;
-    return { tipo: "referencia", texto: `${tipo} — ${item.rotulo}${parenteses(null, item.ano)}${valor}.`, avisos };
+    // o rótulo da API já diz "(informativo, sem percentil)": não repetir; dívidas nos EUA são as suas, convertidas
+    const rotulo = item.rotulo.replace(/\s*\(informativo, sem percentil\)/, "");
+    const oQue = informativo && camada.camada === "eua_patrimonio" && /^dívidas/.test(rotulo) ? "suas dívidas, convertidas em dólares" : rotulo;
+    return { tipo: "referencia", texto: `${tipo} — ${oQue}${parenteses(null, item.ano)}${valor}.`, avisos };
   }
 
   const d = descrever(camada.camada, item);
@@ -322,11 +327,26 @@ export function fraseFalta(camada: CamadaResultado, item: Item, serie: SerieDist
     };
   }
   const periodo = d.periodo ? ` ${d.periodo}` : "";
+  const base = descreverBasePreco(item.base_preco);
   return {
     tipo: "posicao",
-    texto: `Para chegar ao ${p} ${comDe(d.grupo)}${onde}, faltam ${formatarValor(falta, item.moeda)}${periodo}.`,
+    texto: `Para chegar ao ${p} ${comDe(d.grupo)}${onde}, faltam ${formatarValor(falta, item.moeda)}${periodo}${base ? `, ${base}` : ""}.`,
     avisos,
   };
+}
+
+/**
+ * A base de preço do valor que a API usou, para quem lê um "faltam R$ X": a diferença está nos preços da
+ * distribuição, não nos de hoje. "precos_medios_2012" → "em reais de 2012 (preços médios do ano)".
+ */
+export function descreverBasePreco(base: string | null): string | null {
+  if (!base) return null;
+  const m = /^(precos_medios|corrente|constante)_(\d{4})/.exec(base);
+  if (!m) return null;
+  const [, tipo, ano] = m;
+  if (tipo === "precos_medios") return `em reais de ${ano} (preços médios do ano)`;
+  if (tipo === "corrente") return `em valores correntes de ${ano}`;
+  return `em dólares constantes de ${ano}`;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -367,7 +387,7 @@ export function resumoGeral(camadas: readonly CamadaComResultados[], modo: ModoE
   frases.push({
     tipo: "posicao",
     texto:
-      `${com.length} de ${camadas.length} camadas têm resultado com o seu perfil.` +
+      `${com.length} de ${camadas.length} camadas ${com.length === 1 ? "tem" : "têm"} resultado com o seu perfil.` +
       (sem.length ? ` Sem resultado: ${sem.map((c) => `${c.titulo} (${c.motivo ?? "indisponível"})`).join("; ")}.` : ""),
     avisos: [],
   });
@@ -387,6 +407,14 @@ export function resumoGeral(camadas: readonly CamadaComResultados[], modo: ModoE
     });
   }
   return frases;
+}
+
+/** A posição com a preposição certa: "no P81,47", "acima do P99", "na faixa do P0 ao P19". */
+function naPosicao(resultado: Item["resultado"]): string {
+  const [inicio, fim] = resultado.faixa ?? [resultado.percentil ?? 0, resultado.percentil ?? 0];
+  if (resultado.cauda_aberta || resultado.cauda_inferior) return rotuloPosicao(resultado);
+  if (inicio !== fim) return `na faixa do ${formatarPercentil(inicio)} ao ${formatarPercentil(fim)}`;
+  return `no ${formatarPercentil(resultado.percentil ?? inicio)}`;
 }
 
 /** Ponto de `POST /serie`: o ano, se é projeção, e os itens (Brasil e UF) com a posição. */
@@ -417,8 +445,8 @@ export function fraseSerie(camada: CamadaResultado, pontos: readonly PontoSerie[
   return {
     tipo: "posicao",
     texto:
-      `Com o mesmo poder de compra, ${sujeito} ficaria no ${rotuloPosicao(primeiro.item.resultado)}${grupo} (${rotulo}) em ${primeiro.p.ano}` +
-      ` e no ${rotuloPosicao(ultimo.item.resultado)} em ${ultimo.p.ano}${projecao}.`,
+      `Com o mesmo poder de compra, ${sujeito} ficaria ${naPosicao(primeiro.item.resultado)}${grupo} (${rotulo}) em ${primeiro.p.ano}` +
+      ` e ${naPosicao(ultimo.item.resultado)} em ${ultimo.p.ano}${projecao}.`,
     avisos: [...camada.avisos],
   };
 }

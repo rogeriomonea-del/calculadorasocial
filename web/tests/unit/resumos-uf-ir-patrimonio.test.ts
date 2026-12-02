@@ -176,7 +176,7 @@ describe("resumoDeclarantes (aba Declarantes de IR)", () => {
   });
 
   it("a posição usa o template da camada (universo e ano)", () => {
-    expect(frasePosicao(camada, item, "percentil").texto).toBe("Sua renda está acima de 49,4% dos declarantes de IRPF (Brasil, 2024).");
+    expect(frasePosicao(camada, item, "percentil").texto).toBe("Sua renda pessoal anual está acima de 49,4% dos declarantes de IRPF (Brasil, 2024).");
   });
 });
 
