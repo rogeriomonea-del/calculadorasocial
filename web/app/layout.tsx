@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import { Toaster } from "@/components/ui/toast";
+import { tokenCor } from "@/lib/design/tokens";
 
 import "./globals.css";
 import { Providers } from "./providers";
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f172a",
+  themeColor: tokenCor("background").hex,
   colorScheme: "dark",
 };
 
@@ -34,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main id="conteudo" className="container py-10 sm:py-12">
             {children}
           </main>
+          <Toaster />
         </Providers>
       </body>
     </html>

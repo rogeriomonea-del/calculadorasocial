@@ -2,20 +2,15 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, type = "text", ...props }, ref) => (
-    <input
-      ref={ref}
-      type={type}
-      className={cn(
-        "flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums",
-        "transition-colors placeholder:text-muted-foreground",
-        "focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    />
+import { ALTURA_CONTROLE, CAMPO, type EstadoForcado } from "./estilos";
+
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  forcar?: EstadoForcado;
+}
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, type = "text", forcar, ...props }, ref) => (
+    <input ref={ref} type={type} data-forcar={forcar} className={cn(CAMPO, ALTURA_CONTROLE, "px-3", className)} {...props} />
   ),
 );
 Input.displayName = "Input";

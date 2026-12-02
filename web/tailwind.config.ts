@@ -1,6 +1,7 @@
 import animate from "tailwindcss-animate";
 import type { Config } from "tailwindcss";
 import { fontFamily } from "tailwindcss/defaultTheme";
+import plugin from "tailwindcss/plugin";
 
 import { ESCALA_TIPOGRAFICA, RAIOS, SOMBRAS, TOKENS_COR } from "./lib/design/tokens";
 
@@ -55,7 +56,19 @@ const config: Config = {
       transitionTimingFunction: { DEFAULT: "cubic-bezier(0.2, 0, 0, 1)" },
     },
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    /*
+     * Variantes de estado que também aceitam `data-forcar`: a página /_design mostra hover, foco e
+     * pressionado lado a lado, de forma estática, sem depender do ponteiro. Componentes usam estas
+     * variantes no lugar de hover:/focus-visible:/active:.
+     */
+    plugin(({ addVariant }) => {
+      addVariant("estado-hover", ["&:hover", '&[data-forcar~="hover"]']);
+      addVariant("estado-foco", ["&:focus-visible", '&[data-forcar~="foco"]']);
+      addVariant("estado-ativo", ["&:active", '&[data-forcar~="ativo"]']);
+    }),
+  ],
 };
 
 export default config;
