@@ -55,11 +55,21 @@ export function valoresNaUrl(url: string): string[] {
   return achados;
 }
 
+/** Recorte que pode vir do perfil: nas chamadas à API vai no corpo de um POST, nunca na query. */
+export const RECORTE_PROIBIDO_NA_API = ["uf", "sexo", "faixa_etaria"];
+
+/** Falha se uma chamada à API levar na query o recorte que pode vir do perfil (UF, sexo, faixa etária). */
+export function recorteNaApi(url: string): string[] {
+  const u = new URL(url);
+  if (!u.pathname.includes("/api/v1/")) return [];
+  return [...u.searchParams.keys()].filter((k) => RECORTE_PROIBIDO_NA_API.includes(k)).map((k) => `${k} na query de ${u.pathname}`);
+}
+
 export function vigiarRequisicoes(page: Page) {
   const vazamentos: string[] = [];
   const posts: Request[] = [];
   page.on("request", (req) => {
-    vazamentos.push(...valoresNaUrl(req.url()));
+    vazamentos.push(...valoresNaUrl(req.url()), ...recorteNaApi(req.url()));
     if (req.method() === "POST" && req.url().includes("/api/v1/")) posts.push(req);
   });
   page.on("framenavigated", (frame) => vazamentos.push(...valoresNaUrl(frame.url())));

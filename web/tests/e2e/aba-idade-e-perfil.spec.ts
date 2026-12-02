@@ -131,9 +131,9 @@ test.describe("aba Idade e perfil em 1440", () => {
   });
 
   test("médias de todas as faixas etárias numa chamada a /referencias, conferidas na API, com a faixa do perfil marcada", async ({ page }) => {
-    const pedidos: string[] = [];
+    const pedidos: { url: string; metodo: string; corpo: string | null }[] = [];
     page.on("request", (r) => {
-      if (r.url().includes("/api/v1/referencias/")) pedidos.push(r.url());
+      if (r.url().includes("/api/v1/referencias/")) pedidos.push({ url: r.url(), metodo: r.method(), corpo: r.postData() });
     });
     await comPerfil(page);
     await page.goto("/idade-e-perfil");
@@ -150,7 +150,11 @@ test.describe("aba Idade e perfil em 1440", () => {
     await expect(figura).toContainText("faixa do seu perfil: 31 a 40 anos");
     await expect(figura).toContainText("não é percentil");
     expect(pedidos.length).toBe(1);
-    expect(pedidos[0]).toContain("/api/v1/referencias/benchmarks?sexo=masculino");
+    // o sexo vem do perfil: vai no corpo de um POST, não na query
+    expect(pedidos[0]?.metodo).toBe("POST");
+    expect(new URL(pedidos[0]!.url).pathname).toBe("/api/v1/referencias/benchmarks");
+    expect(new URL(pedidos[0]!.url).search).toBe("");
+    expect(JSON.parse(pedidos[0]!.corpo ?? "{}")).toEqual({ sexo: "masculino" });
   });
 
   test("erro parcial: sem /referencias, as médias por idade oferecem tentar de novo e a posição aparece", async ({ page }) => {

@@ -116,6 +116,20 @@ test.describe("aba Declarantes de IR em 1440", () => {
     await expect(main.getByRole("article", { name: "Brasil · conceito RB4" })).toContainText("você estaria à frente de 49 deles");
   });
 
+  test("RB10 não é renda: a posição fica indisponível com o motivo; RB8 avisa que a medida não é a renda informada", async ({ page }) => {
+    await comPerfil(page);
+    await page.goto("/declarantes-ir?conceito=RB10");
+    const main = page.getByRole("main");
+    const brasil = main.getByRole("article", { name: "Brasil · conceito RB10" });
+    await expect(brasil).toContainText("desconto simplificado, não por uma renda", { timeout: 15_000 });
+    await expect(brasil).not.toContainText(/P\d/);
+    await expect(main).not.toContainText("Sua renda pessoal anual está acima");
+
+    await page.goto("/declarantes-ir?conceito=RB8");
+    const rb8 = main.getByRole("article", { name: "Brasil · conceito RB8" });
+    await expect(rb8).toContainText("não a renda informada", { timeout: 15_000 });
+  });
+
   test("perfil incompleto: sem renda pessoal, a posição diz o que preencher", async ({ page }) => {
     await comPerfil(page, { renda_familiar_mensal: 10000, pessoas_na_familia: 3, uf: "SP" });
     await page.goto("/declarantes-ir");
