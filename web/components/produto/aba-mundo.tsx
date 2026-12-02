@@ -21,7 +21,7 @@ import { perfilParaApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
 import { estadoDoErro } from "./recorte";
-import { AvisoCatalogo, AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFaltaNoPerfil, useFontes } from "./resultados";
+import { AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFaltaNoPerfil, useFontes } from "./resultados";
 
 type Metrica = "posicao" | "renda";
 
@@ -81,7 +81,7 @@ export function AbaMundo() {
     React.useMemo(() => perfilParaApi(perfil), [perfil]),
     400,
   );
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo: tentarCatalogo } = useFontes();
+  const { fonteDe } = useFontes();
   const base = hidratado ? corpoPerfil : {};
   const filtrosAno = React.useMemo(() => (filtros.ano === null ? {} : { ano: filtros.ano }), [filtros.ano]);
   const falta = useFaltaNoPerfil("mundo_bem_estar", base);
@@ -145,7 +145,6 @@ export function AbaMundo() {
         <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <AvisoModoAcima modo={filtros.modo} />
-          <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarCatalogo} />
         </div>
       </div>
 

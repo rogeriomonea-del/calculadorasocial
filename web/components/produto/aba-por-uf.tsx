@@ -16,14 +16,14 @@ import type { IdCamada } from "@/lib/abas";
 import type { components } from "@/lib/api/client";
 import { useMapa } from "@/lib/api/hooks";
 import { formatarValor, mapaDoUsuario, rotuloPercentil, type LinhaComparacao } from "@/lib/charts/dados";
-import { ufPorSigla } from "@/lib/data/ufs";
+import { deUf, emUf, ufPorSigla } from "@/lib/data/ufs";
 import { frasePosicao, resumoMapaUf, resumoPosicaoUfs, rotuloPosicao, type CamadaComResultados, type Frase } from "@/lib/resumos";
 import { OPCOES_URL, PARSERS_FILTROS, type Filtros } from "@/lib/state/filtros";
 import { perfilParaApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
 import { estadoDoErro } from "./recorte";
-import { AvisoCatalogo, AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFaltaNoPerfil, useFontes } from "./resultados";
+import { AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFaltaNoPerfil, useFontes } from "./resultados";
 
 type S = components["schemas"];
 type Metrica = "posicao" | "p50";
@@ -61,7 +61,7 @@ export function AbaPorUf() {
     React.useMemo(() => perfilParaApi(perfil), [perfil]),
     400,
   );
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo: tentarCatalogo } = useFontes();
+  const { fonteDe } = useFontes();
 
   const idCamada: IdCamada | null =
     filtros.unidade === "per-capita" ? "br_populacao_pc" : filtros.unidade === "pessoal" ? "br_populacao_pessoal" : null;
@@ -135,14 +135,13 @@ export function AbaPorUf() {
         <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <AvisoModoAcima modo={filtros.modo} />
-          <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarCatalogo} />
           {!idCamada ? <InlineNotice titulo={textoUnidadeSemDados.titulo}>{textoUnidadeSemDados.descricao}</InlineNotice> : null}
         </div>
       </div>
 
       <section aria-labelledby="titulo-sua-uf" className="grid gap-6">
         <h2 id="titulo-sua-uf" className="text-lg font-semibold text-foreground">
-          {nomeDestaque ? `Sua posição em ${nomeDestaque}` : "Sua posição na UF"}
+          {nomeDestaque ? `Sua posição ${emUf(nomeDestaque)}` : "Sua posição na UF"}
         </h2>
         {semPerfil ? (
           <EmptyState
@@ -161,7 +160,7 @@ export function AbaPorUf() {
         ) : !idCamada ? null : falta ? (
           <ResultCard
             titulo={TITULO_CAMADA[idCamada] ?? unidadeTexto}
-            universo={`entre residentes de ${nomeDestaque}`}
+            universo={nomeDestaque ? `entre residentes ${deUf(nomeDestaque)}` : "entre residentes"}
             ano={null}
             estado={{ tipo: "indisponivel", motivo: falta }}
             className="max-w-xl"
@@ -171,7 +170,7 @@ export function AbaPorUf() {
         ) : posicoes.error ? (
           <ResultCard
             titulo={TITULO_CAMADA[idCamada] ?? unidadeTexto}
-            universo={`entre residentes de ${nomeDestaque}`}
+            universo={nomeDestaque ? `entre residentes ${deUf(nomeDestaque)}` : "entre residentes"}
             ano={filtros.ano}
             estado={
               estadoDoErro(posicoes.error) === "vazio"
@@ -352,9 +351,9 @@ function Comparacao({
                       </dd>
                     </div>
                   </dl>
-                  <p className="mt-3 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                    {p50 ? `${p50.universo.replace("de cada UF", `de ${nome}`)} · ${p50.ano}` : null}
-                    {(pos?.fonte ?? v?.fonte) ? <SourcePopover fonte={fonteDe((pos?.fonte ?? v?.fonte)!)} /> : null}
+                  <p className="mt-auto flex items-start justify-between gap-x-2 pt-3 text-xs text-muted-foreground">
+                    <span className="min-w-0">{p50 ? `${p50.universo.replace("de cada UF", deUf(nome))} · ${p50.ano}` : null}</span>
+                    {(pos?.fonte ?? v?.fonte) ? <SourcePopover fonte={fonteDe((pos?.fonte ?? v?.fonte)!)} className="-mt-2 shrink-0" /> : null}
                   </p>
                 </li>
               );

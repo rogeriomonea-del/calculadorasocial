@@ -98,11 +98,11 @@ export function formatarInteiroCompacto(valor: number): string {
  * precisa cair na mesma posição. Abaixo de 100 nunca arredonda para "P100", que sugeriria o
  * máximo: 99,999 → "P99,99". Lança RangeError fora de [0, 100].
  */
-export function formatarPercentil(percentil: number, opcoes: { casas?: number } = {}): string {
+export function formatarPercentil(percentil: number, opcoes: { casas?: number; maxCasas?: number } = {}): string {
   if (!Number.isFinite(percentil) || percentil < 0 || percentil > 100) {
     throw new RangeError(`Percentil fora de [0, 100]: ${percentil}`);
   }
-  const max = opcoes.casas ?? 2;
+  const max = opcoes.casas ?? opcoes.maxCasas ?? 2;
   const escala = 10 ** max;
   const p = percentil < 100 && Math.round(percentil * escala) >= 100 * escala ? Math.floor(percentil * escala) / escala : percentil;
   const numero = formatador({
@@ -111,6 +111,23 @@ export function formatarPercentil(percentil: number, opcoes: { casas?: number } 
     useGrouping: false,
   }).format(p);
   return `P${numero}`;
+}
+
+/**
+ * Uma posição calculada (interpolada entre limiares publicados): uma casa abaixo de 99 e duas a partir
+ * de 99, para não sugerir precisão que a fonte não tem (81,47 → "P81,5"; 99,983 → "P99,98"). Nunca
+ * arredonda para "P100" abaixo de 100. Limiares publicados (P99,99) usam `formatarPercentil`.
+ */
+export function formatarPosicao(percentil: number): string {
+  return formatarPercentil(percentil, { maxCasas: percentil >= 99 ? 2 : 1 });
+}
+
+/** A mesma posição em porcentagem, com a mesma regra de casas: 81,47 → "81,5%"; 99,983 → "99,98%"; nunca "100%" abaixo de 100. */
+export function formatarPorcentagemPosicao(percentil: number): string {
+  const casas = percentil >= 99 ? 2 : 1;
+  const escala = 10 ** casas;
+  const p = percentil < 100 && Math.round(percentil * escala) >= 100 * escala ? Math.floor(percentil * escala) / escala : percentil;
+  return formatarPorcentagem(p, casas);
 }
 
 /**

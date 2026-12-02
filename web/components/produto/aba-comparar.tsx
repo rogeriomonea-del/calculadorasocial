@@ -51,7 +51,7 @@ import { perfilParaApi, type Perfil } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 import { cn } from "@/lib/utils";
 
-import { AvisoCatalogo, AvisoModoAcima, Avisos, comoFrase, TextoResumo, useFontes } from "./resultados";
+import { AvisoModoAcima, Avisos, comoFrase, TextoResumo, useFontes } from "./resultados";
 
 type S = components["schemas"];
 type Consulta = ReturnType<typeof usePosicoes>[number];
@@ -476,7 +476,7 @@ function Carregando() {
 export function AbaComparar() {
   const [{ modo, conceito }] = useQueryStates(PARSERS_FILTROS, OPCOES_URL);
   const { perfil, hidratado, cenarios, definirCenarios } = usePerfil();
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo } = useFontes();
+  const { fonteDe } = useFontes();
 
   // O conceito padrão (RB4) vai como filtro vazio: a consulta da base é a mesma do painel (cache comum).
   const corpos = React.useMemo<CorpoPosicao[]>(() => {
@@ -570,7 +570,6 @@ export function AbaComparar() {
       </header>
       <div className="grid max-w-3xl gap-4">
         <AvisoModoAcima modo={modo} />
-        <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarDeNovo} />
       </div>
       {vazio ? null : (
         <section aria-labelledby="titulo-cenarios" className="grid gap-4">

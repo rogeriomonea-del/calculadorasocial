@@ -124,7 +124,7 @@ describe("frasePosicao — casos de borda", () => {
     const eua = camada("eua_patrimonio");
     const informativo = comResultado(item(eua, "dívidas (informativo, sem percentil)"), { disponivel: true, rotulo: "informativo" });
     expect(frasePosicao(eua, { ...informativo, valor_usado: 36697.77, moeda: "USD", ano: 2025 }, "percentil").texto).toBe(
-      `Informativo, sem percentil — suas dívidas, convertidas em dólares (2025): US$${NBSP}36.698.`,
+      `Suas dívidas, convertidas (2025): US$${NBSP}36.698 (sem posição).`,
     );
   });
 });

@@ -16,7 +16,11 @@ type Esquemas = components["schemas"];
  * Fonte de um número, como a API a devolve (`Fonte`), mais o documento do catálogo quando se
  * sabe qual é (`Documento`, cujo título pode ser `null`).
  */
-export type Fonte = Esquemas["Fonte"] & { documento?: Pick<Esquemas["Documento"], "orgao" | "documento"> };
+export type Fonte = Esquemas["Fonte"] & {
+  documento?: Pick<Esquemas["Documento"], "orgao" | "documento">;
+  /** O catálogo de fontes não carregou: o popover mostra só a referência do número e diz isso. */
+  semCatalogo?: boolean;
+};
 
 /** Conteúdo do popover de fonte. Exportado para a página /_design mostrar o estado aberto. */
 export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
@@ -49,6 +53,9 @@ export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
           </div>
         ))}
       </dl>
+      {fonte.semCatalogo ? (
+        <p className="text-xs text-muted-foreground">O catálogo de fontes não carregou agora: aparece só a referência do número, sem o nome do órgão.</p>
+      ) : null}
       <a
         href={fonte.url}
         target="_blank"

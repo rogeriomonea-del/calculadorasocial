@@ -21,16 +21,16 @@ test.describe("aba Resumo em 1440", () => {
       const c = api.camadas.find((x) => x.camada === camada)!;
       return (rotulo ? c.resultados.find((r) => r.rotulo === rotulo) : c.resultados[0])!.resultado.percentil!;
     };
-    expect(rotuloP(p("br_populacao_pc"))).toBe("P81,47");
-    await expect(heroi.getByText("P81,47", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    expect(rotuloP(p("br_populacao_pc"))).toBe("P81,5");
+    await expect(heroi.getByText("P81,5", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(heroi).toContainText("acima de 81,5% dos residentes (Brasil, 2025)");
     await expect(heroi).toContainText("74,7% dos residentes (São Paulo, 2025)");
     for (const [titulo, camada, esperado] of [
-      ["Renda pessoal na população de 14 anos ou mais", "br_populacao_pessoal", "P89,47"],
-      ["Renda entre declarantes de IRPF", "br_irpf", "P49,42"],
-      ["Bens e direitos declarados ao IRPF", "br_patrimonio_fiscal", "P85,22"],
-      ["Renda familiar nos Estados Unidos", "eua_renda", "P25,75"],
-      ["Bem-estar no mundo", "mundo_bem_estar", "P82,76"],
+      ["Renda pessoal na população de 14 anos ou mais", "br_populacao_pessoal", "P89,5"],
+      ["Renda entre declarantes de IRPF", "br_irpf", "P49,4"],
+      ["Bens e direitos declarados ao IRPF", "br_patrimonio_fiscal", "P85,2"],
+      ["Renda familiar nos Estados Unidos", "eua_renda", "P25,8"],
+      ["Bem-estar no mundo", "mundo_bem_estar", "P82,8"],
     ] as const) {
       expect(rotuloP(p(camada))).toBe(esperado);
       await expect(main.getByRole("article", { name: titulo }).getByText(esperado, { exact: true }).first()).toBeVisible();
@@ -84,24 +84,29 @@ test.describe("aba Resumo em 1440", () => {
     await page.getByRole("complementary", { name: "Seu perfil", exact: true }).getByLabel("Sua renda pessoal mensal").fill("6000");
     const heroi = page.getByRole("main").getByRole("article", { name: "Sua posição principal" });
     await expect(heroi).toContainText("Preencha renda familiar mensal e pessoas na família para ver isto.", { timeout: 15_000 });
-    await expect(page.getByRole("main").getByRole("article", { name: "Renda pessoal na população de 14 anos ou mais" })).toContainText("P89,47");
+    await expect(page.getByRole("main").getByRole("article", { name: "Renda pessoal na população de 14 anos ou mais" })).toContainText("P89,5");
     await expect(page.getByRole("main").getByRole("article", { name: "Bens e direitos declarados ao IRPF" })).toContainText(
       "Preencha bens e direitos para ver isto.",
     );
     await expect(page.getByRole("main").getByRole("region", { name: "Em resumo" })).toContainText("2 de 9 camadas têm resultado");
   });
 
-  test("erro parcial: sem o catálogo de fontes, os resultados aparecem e o aviso diz o que faltou", async ({ page }) => {
+  test("erro parcial: sem o catálogo de fontes, os resultados aparecem sem alerta e o popover Fonte diz o que faltou", async ({ page }) => {
     await page.route("**/api/v1/metadados/fontes", (rota) => rota.abort("connectionrefused"));
     await comPerfil(page);
     await page.goto("/");
     const main = page.getByRole("main");
-    await expect(main.getByText("Não foi possível carregar o catálogo de fontes.", { exact: false })).toBeVisible({ timeout: 15_000 });
-    await expect(main.getByRole("article", { name: "Sua posição principal" }).getByText("P81,47", { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("article", { name: "Sua posição principal" }).getByText("P81,5", { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    // falha secundária: nada de alerta no topo da página
+    await expect(main.getByText("catálogo de fontes", { exact: false })).toHaveCount(0);
     await expect(page.getByText("sem conexão com os dados")).toHaveCount(0);
-    // O botão Fonte segue com a referência que veio no resultado.
+    // O botão Fonte segue com a referência que veio no resultado e avisa, dentro do popover, que o catálogo faltou.
     await main.getByRole("article", { name: "Sua posição principal" }).getByRole("button", { name: "Fonte" }).click();
-    await expect(page.getByRole("dialog", { name: /Fonte/ })).toContainText("IBGE_SIDRA_7438");
+    const dialogo = page.getByRole("dialog", { name: /Fonte/ });
+    await expect(dialogo).toContainText("IBGE_SIDRA_7438");
+    await expect(dialogo).toContainText("O catálogo de fontes não carregou agora");
   });
 });
 
@@ -116,7 +121,7 @@ for (const vp of [
       mkdirSync(PASTA, { recursive: true });
       await comPerfil(page);
       await page.goto("/");
-      await expect(page.getByRole("main").getByRole("article", { name: "Sua posição principal" }).getByText("P81,47", { exact: true }).first()).toBeVisible({
+      await expect(page.getByRole("main").getByRole("article", { name: "Sua posição principal" }).getByText("P81,5", { exact: true }).first()).toBeVisible({
         timeout: 15_000,
       });
       await expect(page.getByRole("main").getByRole("figure", { name: /Os seus percentis/ }).getByText("P82,8").first()).toBeVisible();

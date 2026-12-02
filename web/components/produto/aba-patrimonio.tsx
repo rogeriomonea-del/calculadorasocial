@@ -19,7 +19,7 @@ import { perfilParaApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
 import { estadoDoErro } from "./recorte";
-import { AvisoCatalogo, AvisoModoAcima, BlocoReferencia, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
+import { AvisoModoAcima, BlocoReferencia, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
 
 function Cabecalho() {
   return (
@@ -53,7 +53,7 @@ export function AbaPatrimonio() {
     React.useMemo(() => perfilParaApi(perfil), [perfil]),
     400,
   );
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo: tentarCatalogo } = useFontes();
+  const { fonteDe } = useFontes();
   const base = hidratado ? corpoPerfil : {};
 
   // O ano escolhido vale para os bens declarados no Brasil; o SCF (2025) e as referências vão sem ano.
@@ -138,7 +138,6 @@ export function AbaPatrimonio() {
             valor de mercado, e o seu valor de hoje é levado ao mesmo ano pelo IPCA antes da comparação.
           </InlineNotice>
           <AvisoModoAcima modo={filtros.modo} />
-          <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarCatalogo} />
         </div>
       </div>
 

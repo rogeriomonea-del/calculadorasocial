@@ -33,8 +33,8 @@ test.describe("aba Declarantes de IR em 1440", () => {
     await page.goto("/declarantes-ir");
     const main = page.getByRole("main");
     const [brasil, sp] = await irpfNaApi(page);
-    expect(rotuloP(brasil!.resultado.percentil!)).toBe("P49,42");
-    await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,42", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    expect(rotuloP(brasil!.resultado.percentil!)).toBe("P49,4");
+    await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,4", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("article", { name: "São Paulo · conceito RB4" }).getByText(rotuloP(sp!.resultado.percentil!), { exact: true }).first()).toBeVisible();
     await expect(main.getByText("O universo são os declarantes, não a população")).toBeVisible();
     await expect(main.getByRole("heading", { name: "Conceito RB4: Renda total declarada" })).toBeVisible();
@@ -74,7 +74,7 @@ test.describe("aba Declarantes de IR em 1440", () => {
     await page.goto("/declarantes-ir");
     const main = page.getByRole("main");
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
-    await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,42", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,4", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // Ano: só há 2024 nos centis da Receita.
     await expect(filtros.getByRole("combobox", { name: "Ano" }).locator("option")).toHaveText(["Mais recente (2024)"]);
@@ -145,7 +145,7 @@ test.describe("aba Declarantes de IR em 1440", () => {
     const main = page.getByRole("main");
     await expect(main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Tentar de novo" })).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("figure", { name: TOPO }).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
-    await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,42", { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,4", { exact: true }).first()).toBeVisible();
     await expect(main.getByRole("figure", { name: LORENZ }).getByRole("button", { name: "Ver dados" })).toBeVisible();
     await page.unroute("**/api/v1/distribuicoes/**");
     await main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Tentar de novo" }).click();
@@ -165,7 +165,7 @@ for (const vp of [
       await comPerfil(page);
       await page.goto("/declarantes-ir");
       const main = page.getByRole("main");
-      await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,42", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(main.getByRole("article", { name: "Brasil · conceito RB4" }).getByText("P49,4", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: TOPO }).getByRole("button", { name: "Ver dados" })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await semRolagemHorizontal(page);

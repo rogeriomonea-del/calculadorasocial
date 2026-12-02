@@ -55,3 +55,29 @@ export function filtrarUfs(termo: string, ufs: readonly Uf[] = UFS_POR_NOME): Uf
 export function ufPorSigla(sigla: string): Uf | undefined {
   return UFS.find((uf) => uf.sigla === sigla.toUpperCase());
 }
+
+/**
+ * A preposição de cada UF, contraída com o artigo que o nome pede: "no Maranhão", "na Bahia",
+ * "em São Paulo". Por sigla; o resto da frase vem de `emUf` e `deUf`.
+ */
+const ARTIGO_UF: Record<string, "o" | "a" | ""> = {
+  AC: "o", AL: "", AP: "o", AM: "o", BA: "a", CE: "o", DF: "o", ES: "o", GO: "", MA: "o", MT: "", MS: "", MG: "",
+  PA: "o", PB: "a", PR: "o", PE: "", PI: "o", RJ: "o", RN: "o", RS: "o", RO: "", RR: "", SC: "", SP: "", SE: "", TO: "o",
+};
+
+function artigoDe(nomeOuSigla: string): "o" | "a" | "" | undefined {
+  const uf = ufPorSigla(nomeOuSigla) ?? UFS.find((u) => u.nome === nomeOuSigla);
+  return uf ? ARTIGO_UF[uf.sigla] : undefined;
+}
+
+/** "Maranhão" → "no Maranhão"; "Bahia" → "na Bahia"; "São Paulo" → "em São Paulo"; nome desconhecido → "em <nome>". */
+export function emUf(nome: string): string {
+  const artigo = artigoDe(nome);
+  return `${artigo === "o" ? "no" : artigo === "a" ? "na" : "em"} ${nome}`;
+}
+
+/** "Rio Grande do Sul" → "do Rio Grande do Sul"; "Bahia" → "da Bahia"; "São Paulo" → "de São Paulo". */
+export function deUf(nome: string): string {
+  const artigo = artigoDe(nome);
+  return `${artigo === "o" ? "do" : artigo === "a" ? "da" : "de"} ${nome}`;
+}

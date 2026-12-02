@@ -12,7 +12,8 @@
  */
 
 import type { components } from "@/lib/api/client";
-import { formatarContagem, formatarPercentil, formatarPessoas, formatarPorcentagem, NBSP } from "@/lib/format";
+import { emUf } from "@/lib/data/ufs";
+import { formatarContagem, formatarPercentil, formatarPessoas, formatarPorcentagemPosicao, formatarPosicao, NBSP } from "@/lib/format";
 import { rotuloFaixa, type ModoExibicao } from "@/lib/state/filtros";
 
 type S = components["schemas"];
@@ -202,15 +203,17 @@ export function frasePosicao(camada: CamadaResultado, item: Item, modo: ModoExib
     const valor = item.valor_usado === null ? "" : `: ${formatarValor(item.valor_usado, item.moeda)}`;
     // o rótulo da API já diz "(informativo, sem percentil)": não repetir; dívidas nos EUA são as suas, convertidas
     const rotulo = item.rotulo.replace(/\s*\(informativo, sem percentil\)/, "");
-    const oQue = informativo && camada.camada === "eua_patrimonio" && /^dívidas/.test(rotulo) ? "suas dívidas, convertidas em dólares" : rotulo;
-    return { tipo: "referencia", texto: `${tipo} — ${oQue}${parenteses(null, item.ano)}${valor}.`, avisos };
+    if (informativo && camada.camada === "eua_patrimonio" && /^dívidas/.test(rotulo)) {
+      return { tipo: "referencia", texto: `Suas dívidas, convertidas${parenteses(null, item.ano)}${valor} (sem posição).`, avisos };
+    }
+    return { tipo: "referencia", texto: `${tipo} — ${rotulo}${parenteses(null, item.ano)}${valor}.`, avisos };
   }
 
   const d = descrever(camada.camada, item);
   const onde = parenteses(d ? d.recorte : item.rotulo, item.ano);
   if (!d) {
     // camada nova ainda sem template: universo e rótulo como a API os escreve
-    const pos = r.rotulo ?? (r.percentil === null ? "" : `acima de ${formatarPorcentagem(r.percentil)}`);
+    const pos = r.rotulo ?? (r.percentil === null ? "" : `acima de ${formatarPorcentagemPosicao(r.percentil)}`);
     return { tipo: "posicao", texto: `${camada.titulo}: ${pos} — ${camada.universo}${onde}.`, avisos };
   }
   const verbo = d.plural ? "estão" : "está";
@@ -276,7 +279,7 @@ export function frasePosicao(camada: CamadaResultado, item: Item, modo: ModoExib
     texto:
       modo === "cem"
         ? `${seFossem}, você estaria à frente de ${Math.floor(p)} ${dele} em ${d.medida}.`
-        : `${d.sujeito} ${verbo} acima de ${formatarPorcentagem(p)} ${grupoDe}${onde}.`,
+        : `${d.sujeito} ${verbo} acima de ${formatarPorcentagemPosicao(p)} ${grupoDe}${onde}.`,
     avisos,
   };
 }
@@ -367,7 +370,7 @@ export function rotuloPosicao(resultado: Item["resultado"]): string {
   if (resultado.cauda_aberta) return `acima do ${formatarPercentil(inicio)}`;
   if (resultado.cauda_inferior) return `abaixo do ${formatarPercentil(fim)}`;
   if (inicio !== fim) return `${formatarPercentil(inicio)} a ${formatarPercentil(fim)}`;
-  return formatarPercentil(resultado.percentil ?? inicio);
+  return formatarPosicao(resultado.percentil ?? inicio);
 }
 
 /**
@@ -414,7 +417,7 @@ function naPosicao(resultado: Item["resultado"]): string {
   const [inicio, fim] = resultado.faixa ?? [resultado.percentil ?? 0, resultado.percentil ?? 0];
   if (resultado.cauda_aberta || resultado.cauda_inferior) return rotuloPosicao(resultado);
   if (inicio !== fim) return `na faixa do ${formatarPercentil(inicio)} ao ${formatarPercentil(fim)}`;
-  return `no ${formatarPercentil(resultado.percentil ?? inicio)}`;
+  return `no ${formatarPosicao(resultado.percentil ?? inicio)}`;
 }
 
 /** Ponto de `POST /serie`: o ano, se é projeção, e os itens (Brasil e UF) com a posição. */
@@ -538,7 +541,7 @@ export function resumoMapaUf(mapa: MapaValores, sigla: string | null): Frase[] {
   if (daUf) {
     frases.push({
       tipo: "posicao",
-      texto: `Em ${nome(daUf)}, o ${mapa.rotulo_metrica} é ${formatarValor(daUf.valor, mapa.moeda)}${periodo}, o ${n + 1}º maior entre as ${itens.length} UFs (${mapa.ano}).`,
+      texto: `${maiuscula(emUf(nome(daUf)))}, o ${mapa.rotulo_metrica} é ${formatarValor(daUf.valor, mapa.moeda)}${periodo}, o ${n + 1}º maior entre as ${itens.length} UFs (${mapa.ano}).`,
       avisos: [],
     });
   }
@@ -569,8 +572,8 @@ export function resumoPosicaoUfs(mapa: MapaPosicoes): Frase | null {
   return {
     tipo: "posicao",
     texto:
-      `Com a mesma renda, a sua posição seria mais alta em ${nome(alta)} (${rotuloPosicao(alta.i.resultado)}) e mais baixa em ` +
-      `${nome(baixa)} (${rotuloPosicao(baixa.i.resultado)}), sempre ${mapa.universo}${mapa.ano === null ? "" : ` (${mapa.ano})`}: ` +
+      `Com a mesma renda, a sua posição seria mais alta ${emUf(nome(alta))} (${rotuloPosicao(alta.i.resultado)}) e mais baixa ` +
+      `${emUf(nome(baixa))} (${rotuloPosicao(baixa.i.resultado)}), sempre ${mapa.universo}${mapa.ano === null ? "" : ` (${mapa.ano})`}: ` +
       `cada UF é comparada com a sua própria distribuição.`,
     avisos: [...mapa.avisos],
   };

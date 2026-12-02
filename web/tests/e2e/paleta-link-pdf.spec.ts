@@ -126,7 +126,7 @@ test.describe("relatório em PDF", () => {
     const vigia = vigiarRequisicoes(page);
     await comPerfil(page);
     await page.goto("/");
-    await expect(page.getByRole("main").getByRole("article", { name: "Sua posição principal" }).getByText("P81,47").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("main").getByRole("article", { name: "Sua posição principal" }).getByText("P81,5").first()).toBeVisible({ timeout: 15_000 });
 
     const depois: { url: string; metodo: string; corpo: string }[] = [];
     page.on("request", (r) => depois.push({ url: r.url(), metodo: r.method(), corpo: r.postData() ?? "" }));
@@ -135,7 +135,7 @@ test.describe("relatório em PDF", () => {
     const pdf = readFileSync((await download.path())!).toString("latin1");
     expect(pdf.startsWith("%PDF-")).toBe(true);
     expect(pdf.trimEnd().endsWith("%%EOF")).toBe(true);
-    for (const trecho of ["Em resumo", "Resultados por camada", "P81,47", "P49,42", "IBGE_SIDRA_7438", "entre residentes no Brasil e na UF", "Dado de 2021"]) {
+    for (const trecho of ["Em resumo", "Resultados por camada", "P81,5", "P49,4", "IBGE_SIDRA_7438", "entre residentes no Brasil e na UF", "Dado de 2021"]) {
       expect(pdf, trecho).toContain(trecho);
     }
     await expect(page.getByText("Relatório gerado")).toBeVisible();

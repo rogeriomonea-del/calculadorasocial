@@ -35,7 +35,7 @@ import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 import { cn } from "@/lib/utils";
 
 import { estadoDoErro, juntarCamada, ufsDoRecorte } from "./recorte";
-import { AvisoCatalogo, AvisoModoAcima, Avisos, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
+import { AvisoModoAcima, Avisos, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
 
 type S = components["schemas"];
 const ALVOS = [75, 90, 99] as const;
@@ -59,7 +59,7 @@ export function AbaBrasil() {
   const [filtros, setFiltros] = useQueryStates(PARSERS_FILTROS, OPCOES_URL);
   const { perfil, hidratado } = usePerfil();
   const corpoPerfil = useDebounced(React.useMemo(() => perfilParaApi(perfil), [perfil]), 400);
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo: tentarCatalogo } = useFontes();
+  const { fonteDe } = useFontes();
   const [grafico, setGrafico] = React.useState<"curva" | "densidade">("curva");
 
   const ufs = ufsDoRecorte(filtros, perfil.uf);
@@ -191,7 +191,6 @@ export function AbaBrasil() {
         <Cabecalho />
         <div className="grid max-w-3xl gap-3">
           <AvisoModoAcima modo={filtros.modo} />
-          <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarCatalogo} />
           {recorteSemUf ? (
             <InlineNotice titulo="Escolha a UF">
               {filtros.recorte === "uf"

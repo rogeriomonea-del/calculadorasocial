@@ -28,9 +28,9 @@ test.describe("aba Patrimônio em 1440", () => {
     await comPerfil(page);
     await page.goto("/patrimonio");
     const main = page.getByRole("main");
-    expect(rotuloP(await percentil(page, "br_patrimonio_fiscal"))).toBe("P85,22");
+    expect(rotuloP(await percentil(page, "br_patrimonio_fiscal"))).toBe("P85,2");
     const bens = main.getByRole("article", { name: BENS });
-    await expect(bens.getByText("P85,22", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(bens.getByText("P85,2", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(bens).toContainText("Dado de 2021, valor fiscal declarado.");
     await expect(main.getByText("Bens declarados ao IRPF em 2021: valor fiscal")).toBeVisible();
 
@@ -74,7 +74,7 @@ test.describe("aba Patrimônio em 1440", () => {
     const main = page.getByRole("main");
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
     const bens = main.getByRole("article", { name: BENS });
-    await expect(bens.getByText("P85,22", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(bens.getByText("P85,2", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     const p2015 = await percentil(page, "br_patrimonio_fiscal", { ano: 2015 });
     await filtros.getByRole("combobox", { name: "Ano" }).selectOption("2015");
@@ -120,7 +120,7 @@ test.describe("aba Patrimônio em 1440", () => {
     const main = page.getByRole("main");
     await expect(main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Tentar de novo" })).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("figure", { name: IDADE }).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
-    await expect(main.getByRole("article", { name: BENS }).getByText("P85,22", { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("article", { name: BENS }).getByText("P85,2", { exact: true }).first()).toBeVisible();
     await page.unroute("**/api/v1/distribuicoes/**");
     await page.unroute("**/api/v1/referencias/**");
     await main.getByRole("figure", { name: IDADE }).getByRole("button", { name: "Tentar de novo" }).click();
@@ -140,7 +140,7 @@ for (const vp of [
       await comPerfil(page);
       await page.goto("/patrimonio");
       const main = page.getByRole("main");
-      await expect(main.getByRole("article", { name: BENS }).getByText("P85,22", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(main.getByRole("article", { name: BENS }).getByText("P85,2", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: IDADE }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: CURVA }).getByRole("button", { name: "Ver dados" })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);

@@ -22,37 +22,22 @@ export function comoFrase(texto: string): string {
 
 /**
  * A fonte de um número como a API a devolve, mais o órgão e o título do documento vindos de
- * /metadados/fontes. Se o catálogo falhar, o botão "Fonte" segue com o que veio no resultado.
+ * /metadados/fontes. Se o catálogo falhar, o botão "Fonte" segue com o que veio no resultado e diz
+ * isso dentro do popover (o resultado está completo: não é um alerta da página).
  */
 export function useFontes() {
   const catalogo = useMetadados("fontes");
   const porId = React.useMemo(() => new Map((catalogo.data ?? []).map((f) => [f.dataset_id, f])), [catalogo.data]);
+  const semCatalogo = catalogo.isError;
   const fonteDe = React.useCallback(
     (fonte: S["Fonte"]): Fonte => {
       const doc = porId.get(fonte.dataset_id)?.documentos.find((d) => d.url === fonte.url) ?? porId.get(fonte.dataset_id)?.documentos[0];
-      return doc ? { ...fonte, documento: { orgao: doc.orgao, documento: doc.documento } } : fonte;
+      if (doc) return { ...fonte, documento: { orgao: doc.orgao, documento: doc.documento } };
+      return semCatalogo ? { ...fonte, semCatalogo: true } : fonte;
     },
-    [porId],
+    [porId, semCatalogo],
   );
-  return { fonteDe, erro: catalogo.isError, tentarDeNovo: () => void catalogo.refetch() };
-}
-
-/** Aviso do catálogo de fontes fora do ar: os números seguem, o botão Fonte fica com a referência mínima. */
-export function AvisoCatalogo({ erro, tentarDeNovo }: { erro: boolean; tentarDeNovo: () => void }) {
-  if (!erro) return null;
-  return (
-    <InlineNotice
-      motivo="parcial"
-      acao={
-        <button type="button" onClick={tentarDeNovo} className="min-h-11 text-sm font-medium underline underline-offset-4 sm:min-h-0">
-          Tentar de novo
-        </button>
-      }
-    >
-      Não foi possível carregar o catálogo de fontes. Os resultados abaixo estão completos; o botão “Fonte” mostra só a referência
-      do número (dataset, ano, link e localização), sem o nome do órgão.
-    </InlineNotice>
-  );
+  return { fonteDe };
 }
 
 /** O estado do cartão a partir do resultado da API: nunca inventa o número que a fonte não tem. */

@@ -26,8 +26,8 @@ test.describe("aba Por UF em 1440", () => {
     await page.goto("/por-uf");
     const main = page.getByRole("main");
     const sp = await posicaoNaUf(page, "SP");
-    expect(rotuloP(sp)).toBe("P74,74");
-    await expect(main.getByRole("article", { name: CARTAO }).getByText("P74,74", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    expect(rotuloP(sp)).toBe("P74,7");
+    await expect(main.getByRole("article", { name: CARTAO }).getByText("P74,7", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     const mapa = main.getByRole("figure", { name: MAPA_POSICAO });
     await expect(mapa.getByRole("button", { name: "Ver dados" })).toBeVisible();
@@ -55,7 +55,7 @@ test.describe("aba Por UF em 1440", () => {
     const main = page.getByRole("main");
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
     const cartao = main.getByRole("article", { name: CARTAO });
-    await expect(cartao.getByText("P74,74", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(cartao.getByText("P74,7", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     const sp2019 = await posicaoNaUf(page, "SP", { ano: 2019 });
     await filtros.getByRole("combobox", { name: "Ano" }).selectOption("2019");
@@ -76,7 +76,7 @@ test.describe("aba Por UF em 1440", () => {
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ recorte: "comparar", uf: "RJ", ufs: "SP,PE" });
     const lado = main.getByRole("list", { name: "UFs comparadas" });
     await expect(lado).toContainText("Pernambuco");
-    await expect(lado).toContainText("P74,74", { timeout: 15_000 });
+    await expect(lado).toContainText("P74,7", { timeout: 15_000 });
     await expect(main.getByRole("figure", { name: /nas UFs comparadas/ }).getByRole("button", { name: "Ver dados" })).toBeVisible();
     await filtros.getByRole("radio", { name: "Brasil", exact: true }).click();
     await expect(main.getByRole("button", { name: "Comparar UFs" })).toBeVisible();
@@ -112,7 +112,7 @@ test.describe("aba Por UF em 1440", () => {
     await comPerfil(page);
     await page.goto("/por-uf");
     const main = page.getByRole("main");
-    await expect(main.getByRole("article", { name: CARTAO }).getByText("P74,74", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole("article", { name: CARTAO }).getByText("P74,7", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await main.getByRole("radio", { name: "P50 de cada UF" }).click();
     const mapa = main.getByRole("figure", { name: MAPA_P50 });
     await expect(mapa.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
@@ -135,7 +135,7 @@ for (const vp of [
       await comPerfil(page);
       await page.goto("/por-uf?recorte=comparar&ufs=SP,PE,RS");
       const main = page.getByRole("main");
-      await expect(main.getByRole("article", { name: CARTAO }).getByText("P74,74", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(main.getByRole("article", { name: CARTAO }).getByText("P74,7", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: MAPA_POSICAO }).getByRole("button", { name: "Ver dados" })).toBeVisible();
       await expect(main.getByRole("figure", { name: /nas UFs comparadas/ }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
       await page.waitForTimeout(500); // malha do mapa

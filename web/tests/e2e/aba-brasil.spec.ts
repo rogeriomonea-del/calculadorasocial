@@ -24,9 +24,9 @@ test.describe("aba Brasil em 1440", () => {
     const api = await posicaoNaApi(page);
     const pc = api.camadas.find((c) => c.camada === "br_populacao_pc")!.resultados[0]!.resultado.percentil!;
     const pessoal = api.camadas.find((c) => c.camada === "br_populacao_pessoal")!.resultados[0]!.resultado.percentil!;
-    expect([rotuloP(pc), rotuloP(pessoal)]).toEqual(["P81,47", "P89,47"]);
-    await expect(cartao(page, CARTAO_PC).getByText("P81,47", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
-    await expect(cartao(page, CARTAO_PESSOAL).getByText("P89,47", { exact: true }).first()).toBeVisible();
+    expect([rotuloP(pc), rotuloP(pessoal)]).toEqual(["P81,5", "P89,5"]);
+    await expect(cartao(page, CARTAO_PC).getByText("P81,5", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(cartao(page, CARTAO_PESSOAL).getByText("P89,5", { exact: true }).first()).toBeVisible();
 
     // Limiar do P90 direto da API menos o valor que a API usou (a renda per capita deflacionada até a
     // média de 2025): a diferença na tela é essa conta, sobre dois números da API.
@@ -60,7 +60,7 @@ test.describe("aba Brasil em 1440", () => {
     await page.goto("/brasil");
     const main = page.getByRole("main");
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
-    await expect(cartao(page, CARTAO_PC).getByText("P81,47", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(cartao(page, CARTAO_PC).getByText("P81,5", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
     // Ano: posição em 2019 (a renda pessoal só tem 2025).
     const api2019 = await posicaoNaApi(page, { ano: 2019 });
@@ -123,7 +123,7 @@ test.describe("aba Brasil em 1440", () => {
     await comPerfil(page, { renda_pessoal_mensal: 6000 });
     await page.goto("/brasil");
     await expect(cartao(page, CARTAO_PC)).toContainText("Preencha renda familiar mensal e pessoas na família para ver isto.", { timeout: 15_000 });
-    await expect(cartao(page, CARTAO_PESSOAL).getByText("P89,47", { exact: true }).first()).toBeVisible();
+    await expect(cartao(page, CARTAO_PESSOAL).getByText("P89,5", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("main").getByRole("region", { name: "Quanto falta para P75, P90 e P99" })).toContainText(
       "Preencha renda familiar mensal e pessoas na família",
     );
@@ -136,7 +136,7 @@ test.describe("aba Brasil em 1440", () => {
     const main = page.getByRole("main");
     const curva = main.getByRole("figure", { name: /Curva de distribuição/ });
     await expect(curva.getByRole("button", { name: "Tentar de novo" })).toBeVisible({ timeout: 15_000 });
-    await expect(cartao(page, CARTAO_PC).getByText("P81,47", { exact: true }).first()).toBeVisible();
+    await expect(cartao(page, CARTAO_PC).getByText("P81,5", { exact: true }).first()).toBeVisible();
     await expect(main.getByRole("figure", { name: /A sua renda de hoje em cada ano/ }).getByRole("button", { name: "Ver dados" })).toBeVisible();
     await expect(page.getByText("sem conexão com os dados")).toHaveCount(0);
 
@@ -160,7 +160,7 @@ for (const vp of [
       await comPerfil(page);
       await page.goto("/brasil");
       const main = page.getByRole("main");
-      await expect(main.getByRole("article", { name: CARTAO_PC }).getByText("P81,47", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(main.getByRole("article", { name: CARTAO_PC }).getByText("P81,5", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: "Curva de distribuição — Brasil" }).getByRole("button", { name: "Ver dados" })).toBeVisible();
       await expect(main.getByRole("figure", { name: /A sua renda de hoje em cada ano/ }).getByRole("button", { name: "Ver dados" })).toBeVisible({
         timeout: 15_000,

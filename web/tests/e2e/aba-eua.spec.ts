@@ -25,10 +25,10 @@ test.describe("aba EUA em 1440", () => {
     const main = page.getByRole("main");
     const ppc = await percentil(page, "eua_renda", { conversao_eua: "ppc" });
     const cambio = await percentil(page, "eua_renda", { conversao_eua: "cambio" });
-    expect(rotuloP(ppc)).toBe("P25,75");
-    expect(rotuloP(cambio)).toBe("P10,29");
+    expect(rotuloP(ppc)).toBe("P25,8");
+    expect(rotuloP(cambio)).toBe("P10,3");
     const renda = main.getByRole("article", { name: RENDA });
-    await expect(renda.getByText("P25,75", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(renda.getByText("P25,8", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(renda).toContainText("entre domicílios americanos");
     await expect(renda).toContainText("2025");
     const patr = await percentil(page, "eua_patrimonio");
@@ -41,7 +41,7 @@ test.describe("aba EUA em 1440", () => {
     await expect(dolares).toContainText("US$ 20.353");
     await expect(dolares).toContainText("2,5815 R$ por US$ internacional");
     await expect(dolares).toContainText("5,5855 R$ por US$");
-    await expect(dolares).toContainText("P10,29");
+    await expect(dolares).toContainText("P10,3");
     await expect(main.getByRole("region", { name: "Em resumo" })).toContainText("Pela PPC, os mesmos reais valem mais dólares");
 
     const curva = main.getByRole("figure", { name: CURVA_RENDA });
@@ -58,7 +58,7 @@ test.describe("aba EUA em 1440", () => {
     const main = page.getByRole("main");
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
     const renda = main.getByRole("article", { name: RENDA });
-    await expect(renda.getByText("P25,75", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(renda.getByText("P25,8", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(main.getByText("Em reais, a aba usa a PPC")).toBeVisible();
 
     await filtros.getByRole("radio", { name: "US$ PPC" }).click();
@@ -68,7 +68,7 @@ test.describe("aba EUA em 1440", () => {
 
     await filtros.getByRole("radio", { name: "US$ câmbio" }).click();
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ moeda: "usd-cambio" });
-    await expect(renda.getByText("P10,29", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(renda.getByText("P10,3", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expect(main.getByText("Pelo câmbio (em uso nesta aba)").first()).toBeVisible();
     await expect(main.getByRole("heading", { name: "Sua posição nos EUA (câmbio)" })).toBeVisible();
     await filtros.getByRole("radio", { name: "R$" }).click();
@@ -113,7 +113,7 @@ test.describe("aba EUA em 1440", () => {
     const curva = main.getByRole("figure", { name: CURVA_RENDA });
     await expect(curva.getByRole("button", { name: "Tentar de novo" })).toBeVisible({ timeout: 15_000 });
     await expect(main.getByRole("figure", { name: CURVA_PATR }).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
-    await expect(main.getByRole("article", { name: RENDA }).getByText("P25,75", { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("article", { name: RENDA }).getByText("P25,8", { exact: true }).first()).toBeVisible();
     await page.unroute("**/api/v1/distribuicoes/**");
     await curva.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(curva.getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
@@ -132,7 +132,7 @@ for (const vp of [
       await comPerfil(page);
       await page.goto("/eua");
       const main = page.getByRole("main");
-      await expect(main.getByRole("article", { name: RENDA }).getByText("P25,75", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(main.getByRole("article", { name: RENDA }).getByText("P25,8", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: CURVA_RENDA }).getByRole("button", { name: "Ver dados" })).toBeVisible({ timeout: 15_000 });
       await expect(main.getByRole("figure", { name: CURVA_PATR }).getByRole("button", { name: "Ver dados" })).toBeVisible();
       await expect(main.getByRole("region", { name: "Equivalente em dólares: PPC × câmbio" })).toContainText("US$ 20.353");

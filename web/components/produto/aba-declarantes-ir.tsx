@@ -23,7 +23,7 @@ import { perfilParaApi, type PerfilApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
 import { estadoDoErro, juntarCamada, ufsDoRecorte } from "./recorte";
-import { AvisoCatalogo, AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
+import { AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
 
 const TITULO_CURVA = "Curva de distribuição entre declarantes";
 const TITULO_TOPO = "Zoom do topo: de P99 a P99,99";
@@ -77,7 +77,7 @@ export function AbaDeclarantesIr() {
     React.useMemo(() => perfilParaApi(perfil), [perfil]),
     400,
   );
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo: tentarCatalogo } = useFontes();
+  const { fonteDe } = useFontes();
   const conceito = filtros.conceito;
 
   const ufs = ufsDoRecorte(filtros, perfil.uf);
@@ -189,7 +189,6 @@ export function AbaDeclarantesIr() {
             população, veja a aba Brasil.
           </InlineNotice>
           <AvisoModoAcima modo={filtros.modo} />
-          <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarCatalogo} />
           {filtros.recorte !== "br" && ufs.length === 0 ? (
             <InlineNotice titulo="Escolha a UF">Escolha a UF no filtro “Recorte” ou preencha a UF no perfil.</InlineNotice>
           ) : null}

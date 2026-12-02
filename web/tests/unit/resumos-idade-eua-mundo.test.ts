@@ -56,7 +56,7 @@ describe("resumoCicloDeVida (aba Idade e perfil)", () => {
 
   it("cita a faixa mais alta e a mais baixa, com o recorte e o ano", () => {
     expect(resumoCicloDeVida(itens)!.texto).toBe(
-      "Com a mesma renda pessoal, a sua posição seria mais alta na faixa de 14 a 17 anos (P96,1) e mais baixa na de 35 a 44 anos (P74,85) " +
+      "Com a mesma renda pessoal, a sua posição seria mais alta na faixa de 14 a 17 anos (P96,1) e mais baixa na de 35 a 44 anos (P74,8) " +
         "(masculino, São Paulo, 2025): cada faixa etária é comparada só com a própria distribuição.",
     );
   });
@@ -90,8 +90,8 @@ describe("resumoConversaoEua (aba EUA)", () => {
   it("os dois equivalentes em dólares, com a posição e o fator que a API usou", () => {
     const [a, b] = resumoConversaoEua("renda", "por ano", ppc, cambio);
     expect(t(a!.texto)).toBe(
-      "Em dólares, a sua renda vale: pela PPC, US$ 44.037 por ano (P25,75) — convertido em US$ pela PPC de consumo privado de 2025 (2,5815 R$ por US$ internacional); " +
-        "pelo câmbio, US$ 20.353 por ano (P10,29) — convertido em US$ pela PTAX média de 2025 (5,5855 R$ por US$).",
+      "Em dólares, a sua renda vale: pela PPC, US$ 44.037 por ano (P25,7) — convertido em US$ pela PPC de consumo privado de 2025 (2,5815 R$ por US$ internacional); " +
+        "pelo câmbio, US$ 20.353 por ano (P10,3) — convertido em US$ pela PTAX média de 2025 (5,5855 R$ por US$).",
     );
     expect(b!.texto).toMatch(/^Pela PPC, os mesmos reais valem mais dólares/);
   });

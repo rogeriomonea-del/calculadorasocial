@@ -14,7 +14,7 @@ import { resumoGeral, type CamadaComResultados } from "@/lib/resumos";
 import { OPCOES_URL, PARSERS_FILTROS } from "@/lib/state/filtros";
 import { usePosicaoDoPerfil } from "@/lib/state/perfil-contexto";
 
-import { AvisoCatalogo, AvisoModoAcima, BlocoReferencia, CartaoCamada, TextoResumo, useFontes } from "./resultados";
+import { AvisoModoAcima, BlocoReferencia, CartaoCamada, TextoResumo, useFontes } from "./resultados";
 
 const GRADE = "grid gap-x-8 gap-y-10 sm:grid-cols-2 2xl:grid-cols-3";
 
@@ -50,7 +50,7 @@ function Carregando() {
 export function AbaResumo() {
   const [{ modo }] = useQueryStates(PARSERS_FILTROS, OPCOES_URL);
   const posicao = usePosicaoDoPerfil();
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo } = useFontes();
+  const { fonteDe } = useFontes();
 
   const camadas = React.useMemo(() => {
     const lista = (posicao.data?.camadas ?? []) as CamadaComResultados[];
@@ -89,7 +89,6 @@ export function AbaResumo() {
       <div className="grid gap-12">
         <div className="grid max-w-3xl gap-4">
           <AvisoModoAcima modo={modo} />
-          <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarDeNovo} />
           {pc ? <CartaoCamada camada={pc} modo={modo} fonteDe={fonteDe} titulo="Sua posição principal" destaque /> : null}
         </div>
         {modo === "cem" ? (

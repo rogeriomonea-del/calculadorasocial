@@ -1,13 +1,12 @@
 "use client";
 
-import { animate, useInView, useReducedMotion } from "framer-motion";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/feedback";
 import { SkeletonGrafico } from "@/components/ui/skeleton";
 import { SourcePopover, type Fonte } from "@/components/ui/source-popover";
-import { formatarPercentil } from "@/lib/format";
+import { formatarPercentil, formatarPosicao } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,51 +38,6 @@ export interface ResultCardProps {
   className?: string;
 }
 
-/** Número que conta de 0 até o valor ao entrar na tela; com movimento reduzido, aparece pronto. */
-export function ContaAte({
-  valor,
-  formatar,
-  duracao = 0.9,
-}: {
-  valor: number;
-  formatar: (v: number) => string;
-  duracao?: number;
-}) {
-  const reduzir = useReducedMotion();
-  const ref = React.useRef<HTMLSpanElement>(null);
-  const visivel = useInView(ref, { once: true });
-  const [exibido, setExibido] = React.useState(valor);
-  const animou = React.useRef(false);
-
-  React.useLayoutEffect(() => {
-    if (!reduzir && !animou.current) setExibido(0);
-  }, [reduzir]);
-
-  React.useEffect(() => {
-    if (reduzir) {
-      setExibido(valor);
-      return;
-    }
-    if (!visivel) return;
-    animou.current = true;
-    const controle = animate(0, valor, {
-      duration: duracao,
-      ease: [0.2, 0, 0, 1],
-      onUpdate: (v) => setExibido(Math.round(v * 100) / 100),
-    });
-    return () => controle.stop();
-  }, [valor, visivel, reduzir, duracao]);
-
-  return (
-    <>
-      <span ref={ref} aria-hidden="true">
-        {formatar(exibido)}
-      </span>
-      <span className="sr-only">{formatar(valor)}</span>
-    </>
-  );
-}
-
 const PERCENTIL = "font-semibold tracking-tight tabular-nums text-foreground";
 const AUXILIAR = "text-base font-medium tracking-normal text-muted-foreground";
 
@@ -93,9 +47,8 @@ function Numero({ estado, destaque }: { estado: EstadoResultado; destaque: boole
     case "normal":
     case "erro-parcial":
       return (
-        <p className={cn(PERCENTIL, tamanho)}>
-          <ContaAte valor={estado.percentil} formatar={formatarPercentil} />
-        </p>
+        // sem animação de contagem: o número aparece pronto (captura e leitura rápida nunca veem "P0")
+        <p className={cn(PERCENTIL, tamanho)}>{formatarPosicao(estado.percentil)}</p>
       );
     case "cauda":
       return (
@@ -157,7 +110,7 @@ function Regua({ estado }: { estado: EstadoResultado }) {
 }
 
 /**
- * Cartão de resultado: percentil grande (conta até o valor), frase direta, universo e ano, com o
+ * Cartão de resultado: percentil grande (pronto, sem contagem), frase direta, universo e ano, com o
  * botão "Fonte". Cobre os estados normal, cauda aberta, faixa, indisponível, erro parcial e
  * carregando.
  */

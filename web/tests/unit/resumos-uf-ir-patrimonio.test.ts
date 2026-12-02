@@ -121,7 +121,7 @@ describe("resumoMapaUf (aba Por UF)", () => {
 
   it("extremos da posição do perfil entre as UFs, com o universo", () => {
     expect(resumoPosicaoUfs(MAPA_USUARIO)!.texto).toBe(
-      "Com a mesma renda, a sua posição seria mais alta em Amazonas (acima do P99) e mais baixa em Distrito Federal (P60 a P65), " +
+      "Com a mesma renda, a sua posição seria mais alta no Amazonas (acima do P99) e mais baixa no Distrito Federal (P60 a P65), " +
         "sempre entre residentes de cada UF (2025): cada UF é comparada com a sua própria distribuição.",
     );
     expect(resumoPosicaoUfs({ ...MAPA_USUARIO, itens: MAPA_USUARIO.itens.slice(0, 1) })).toBeNull();

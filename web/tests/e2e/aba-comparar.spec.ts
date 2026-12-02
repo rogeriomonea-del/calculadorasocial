@@ -38,10 +38,10 @@ test.describe("aba Comparar em 1440", () => {
     const hoje = await naApi(page, PERFIL_SESSAO);
     const mais = await naApi(page, { ...PERFIL_SESSAO, renda_familiar_mensal: 13000, renda_pessoal_mensal: 7800 });
     const casal = await naApi(page, { ...PERFIL_SESSAO, pessoas_na_familia: 2 });
-    expect(rotuloP(hoje("br_populacao_pc"))).toBe("P81,47");
+    expect(rotuloP(hoje("br_populacao_pc"))).toBe("P81,5");
 
     const pc = linha(page, "Renda domiciliar per capita na população");
-    await expect(pc.locator("td").nth(0)).toContainText("P81,47", { timeout: 15_000 });
+    await expect(pc.locator("td").nth(0)).toContainText("P81,5", { timeout: 15_000 });
     await expect(pc.locator("td").nth(1)).toContainText(rotuloP(mais("br_populacao_pc")));
     await expect(pc.locator("td").nth(1)).toContainText(rotuloDelta(mais("br_populacao_pc") - hoje("br_populacao_pc")));
     await expect(pc.locator("td").nth(2)).toContainText(rotuloP(casal("br_populacao_pc")));
@@ -89,7 +89,7 @@ test.describe("aba Comparar em 1440", () => {
     // Filtros da aba: conceito de IR e modo de exibição, na URL.
     const filtros = page.getByRole("group", { name: "Filtros da aba" });
     const ir = linha(page, "Renda entre declarantes de IRPF");
-    await expect(ir.locator("td").nth(0)).toContainText("P49,42");
+    await expect(ir.locator("td").nth(0)).toContainText("P49,4");
     await filtros.getByRole("combobox", { name: "Conceito de renda (IR)" }).selectOption("RB1");
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ conceito: "RB1" });
     const rb1 = await naApi(page, PERFIL_SESSAO, { conceito_ir: "RB1" });
@@ -124,7 +124,7 @@ test.describe("aba Comparar em 1440", () => {
     const pc = linha(page, "Renda domiciliar per capita na população");
     await expect(pc.locator("td").nth(0)).toContainText("Preencha renda familiar mensal e pessoas na família para ver isto.", { timeout: 15_000 });
     const pessoal = linha(page, "Renda pessoal na população de 14 anos ou mais");
-    await expect(pessoal.locator("td").nth(0)).toContainText("P89,47");
+    await expect(pessoal.locator("td").nth(0)).toContainText("P89,5");
   });
 
   test("erro parcial: um cenário falha, os outros aparecem e o erro diz o que faltou", async ({ page }) => {
@@ -137,14 +137,14 @@ test.describe("aba Comparar em 1440", () => {
     const casal = main.getByRole("region", { name: "Cenário: Casal" });
     await expect(casal.getByText("Não foi possível calcular este cenário", { exact: false })).toBeVisible({ timeout: 15_000 });
     const pc = linha(page, "Renda domiciliar per capita na população");
-    await expect(pc.locator("td").nth(0)).toContainText("P81,47");
+    await expect(pc.locator("td").nth(0)).toContainText("P81,5");
     await expect(pc.locator("td").nth(2)).toContainText("sem resultado");
     await expect(page.getByText("sem conexão com os dados")).toHaveCount(0);
 
     // Tentar de novo, com a rota de volta.
     await page.unroute("**/api/v1/posicao");
     await casal.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(pc.locator("td").nth(2)).toContainText("P90,34", { timeout: 15_000 });
+    await expect(pc.locator("td").nth(2)).toContainText("P90,3", { timeout: 15_000 });
   });
 });
 
@@ -162,7 +162,7 @@ for (const vp of [
       await expect(page.getByRole("main").getByRole("region", { name: "Em resumo" })).toContainText("No cenário", { timeout: 15_000 });
       if (vp.width < 768) {
         // No celular, a tabela vira um bloco por linha.
-        await expect(page.getByRole("main").getByText("P81,47").first()).toBeVisible();
+        await expect(page.getByRole("main").getByText("P81,5").first()).toBeVisible();
       }
       await page.evaluate(() => document.fonts.ready);
       await semRolagemHorizontal(page);

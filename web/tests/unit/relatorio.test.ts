@@ -19,7 +19,7 @@ describe("relatório em PDF", () => {
     expect(rel.resumo[0]!.texto).toBe("Sua renda domiciliar per capita está acima de 78,7% dos residentes (Brasil, 2025).");
     const pc = rel.camadas.find((c) => c.titulo === camadas.find((x) => x.camada === "br_populacao_pc")!.titulo)!;
     expect(pc.universo).toBe("entre residentes no Brasil e na UF");
-    expect(pc.linhas[0]).toMatchObject({ rotulo: "Brasil", posicao: "P78,73", ano: 2025 });
+    expect(pc.linhas[0]).toMatchObject({ rotulo: "Brasil", posicao: "P78,7", ano: 2025 });
     expect(pc.linhas[0]!.fonte?.dataset_id).toBe("IBGE_SIDRA_7438");
     // referência não é percentil
     const ref = rel.camadas.find((c) => c.linhas.some((l) => l.posicao.includes("referência")));
@@ -34,7 +34,7 @@ describe("relatório em PDF", () => {
     expect(pdf.startsWith("%PDF-")).toBe(true);
     expect(pdf.trimEnd().endsWith("%%EOF")).toBe(true);
     expect(pdf).toContain("(Resultados por camada) Tj");
-    expect(pdf).toContain("P78,73");
+    expect(pdf).toContain("P78,7");
     expect(pdf).toContain("IBGE_SIDRA_7438");
   });
 

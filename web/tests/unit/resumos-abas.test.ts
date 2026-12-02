@@ -27,7 +27,7 @@ function semCamada(id: string, motivo: string): CamadaComResultados[] {
 describe("rotuloPosicao", () => {
   const base = pc.resultados[0]!.resultado;
   it("percentil, faixa e caudas sem inventar número", () => {
-    expect(rotuloPosicao(base)).toBe("P78,73");
+    expect(rotuloPosicao(base)).toBe("P78,7");
     expect(rotuloPosicao({ ...base, percentil: null, faixa: [99, 100], cauda_aberta: true })).toBe("acima do P99");
     expect(rotuloPosicao({ ...base, percentil: null, faixa: [0, 5], cauda_inferior: true })).toBe("abaixo do P5");
     expect(rotuloPosicao({ ...base, percentil: null, faixa: [10, 20] })).toBe("P10 a P20");
@@ -41,7 +41,7 @@ describe("resumoGeral (aba Resumo)", () => {
       "Sua renda domiciliar per capita está acima de 78,7% dos residentes (Brasil, 2025).",
       "9 de 9 camadas têm resultado com o seu perfil.",
       "A posição mais alta é P93,2 em renda entre pessoas da mesma idade, sexo e UF (renda pessoal — 25-34 anos, feminino, Pernambuco, 2025); " +
-        "a mais baixa, P13,59 em bem-estar no mundo (Estados Unidos, 2024). São universos diferentes: os percentis não se somam nem formam uma média.",
+        "a mais baixa, P13,6 em bem-estar no mundo (Estados Unidos, 2024). São universos diferentes: os percentis não se somam nem formam uma média.",
     ]);
   });
 
@@ -75,9 +75,9 @@ describe("resumoGeral (aba Resumo)", () => {
 describe("fraseSerie (aba Brasil)", () => {
   it("primeiro e último ano com resultado, com o mesmo poder de compra", () => {
     expect(fraseSerie(pc, pontos, "Brasil").texto).toBe(
-      "Com o mesmo poder de compra, sua renda domiciliar per capita ficaria no P85,14 dos residentes (Brasil) em 2012 e no P78,73 em 2025.",
+      "Com o mesmo poder de compra, sua renda domiciliar per capita ficaria no P85,1 dos residentes (Brasil) em 2012 e no P78,7 em 2025.",
     );
-    expect(fraseSerie(pc, pontos, "Pernambuco").texto).toContain("no P91,64 dos residentes (Pernambuco) em 2012 e no P87,36 em 2025.");
+    expect(fraseSerie(pc, pontos, "Pernambuco").texto).toContain("no P91,6 dos residentes (Pernambuco) em 2012 e no P87,4 em 2025.");
   });
 
   it("cauda aberta no ano: limite publicado, sem extrapolar", () => {
@@ -86,7 +86,7 @@ describe("fraseSerie (aba Brasil)", () => {
         ? { ...p, itens: p.itens.map((it) => ({ ...it, resultado: { ...it.resultado, percentil: null, faixa: [99, 100] as [number, number], cauda_aberta: true } })) }
         : p,
     );
-    expect(fraseSerie(pc, comCauda, "Brasil").texto).toContain("ficaria acima do P99 dos residentes (Brasil) em 2012 e no P78,73 em 2025.");
+    expect(fraseSerie(pc, comCauda, "Brasil").texto).toContain("ficaria acima do P99 dos residentes (Brasil) em 2012 e no P78,7 em 2025.");
   });
 
   it("menos de dois anos com resultado: indisponível", () => {

@@ -18,7 +18,7 @@ import { perfilParaApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
 import { estadoDoErro } from "./recorte";
-import { AvisoCatalogo, AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
+import { AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFontes } from "./resultados";
 
 type S = components["schemas"];
 type Conversao = "ppc" | "cambio";
@@ -108,7 +108,7 @@ export function AbaEua() {
     React.useMemo(() => perfilParaApi(perfil), [perfil]),
     400,
   );
-  const { fonteDe, erro: erroCatalogo, tentarDeNovo: tentarCatalogo } = useFontes();
+  const { fonteDe } = useFontes();
   const base = hidratado ? corpoPerfil : {};
   const emUso: Conversao = conversaoEua(filtros.moeda);
   const outra: Conversao = emUso === "ppc" ? "cambio" : "ppc";
@@ -176,7 +176,6 @@ export function AbaEua() {
             </InlineNotice>
           ) : null}
           <AvisoModoAcima modo={filtros.modo} />
-          <AvisoCatalogo erro={erroCatalogo} tentarDeNovo={tentarCatalogo} />
         </div>
       </div>
 
