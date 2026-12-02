@@ -33,9 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <Providers>
           <SiteHeader />
-          <main id="conteudo" className="container py-10 sm:py-12">
-            {children}
-          </main>
+          {children}
           <Toaster />
         </Providers>
       </body>

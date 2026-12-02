@@ -2,7 +2,9 @@
 
 import * as React from "react";
 
-import { carregarPerfil, PERFIL_VAZIO, salvarPerfil, type CampoPerfil, type Perfil } from "./perfil";
+import { usePosicao, type FiltrosPosicao } from "@/lib/api/hooks";
+
+import { carregarPerfil, PERFIL_VAZIO, perfilParaApi, salvarPerfil, type CampoPerfil, type Perfil } from "./perfil";
 
 interface ValorContexto {
   perfil: Perfil;
@@ -69,4 +71,15 @@ export function useDebounced<T>(valor: T, atraso: number): T {
     return () => clearTimeout(t);
   }, [valor, atraso]);
   return atual;
+}
+
+/**
+ * Posição do perfil atual em todas as camadas, 400 ms depois da última mudança. O corpo leva só os
+ * campos preenchidos e válidos; a chave de cache, só um hash dele.
+ */
+export function usePosicaoDoPerfil(filtros: FiltrosPosicao = {}) {
+  const { perfil, hidratado } = usePerfil();
+  const corpo = React.useMemo(() => perfilParaApi(perfil), [perfil]);
+  const estavel = useDebounced(corpo, 400);
+  return { ...usePosicao(hidratado ? estavel : {}, filtros), vazio: Object.keys(corpo).length === 0 };
 }
