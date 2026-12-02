@@ -1,0 +1,227 @@
+"use client";
+
+import * as React from "react";
+
+import { ErrorState } from "@/components/ui/feedback";
+import { SkeletonGrafico } from "@/components/ui/skeleton";
+import type { TabelaDados } from "@/lib/charts/csv";
+import {
+  classesSequenciais,
+  formatarValor,
+  formatarValorCompacto,
+  rankingDoMapa,
+  rotulosClasses,
+  type MoedaApi,
+  type RespostaMapa,
+} from "@/lib/charts/dados";
+import { CORES, linhaTooltip, padraoHachura, PALETA_SEQUENCIAL, tituloTooltip } from "@/lib/charts/theme";
+
+import { ChartFrame, type ItemLegenda, type PropsMoldura } from "./chart-frame";
+import { EChart } from "./echart";
+import { GraficoRanking, tabelaRanking } from "./ranking-bars";
+
+type NomeMalha = "br_ufs" | "mundo";
+
+interface ConfigMalha {
+  /** Propriedade do GeoJSON que casa com `ItemMapa.codigo`. */
+  propriedade: string;
+  proporcao: number;
+  alturaMax: number;
+  borda: number;
+}
+
+const MALHAS: Record<NomeMalha, ConfigMalha> = {
+  br_ufs: { propriedade: "codarea", proporcao: 0.95, alturaMax: 440, borda: 1 },
+  mundo: { propriedade: "ISO_A3", proporcao: 0.46, alturaMax: 560, borda: 0.5 },
+};
+
+export interface ChoroplethProps extends PropsMoldura {
+  mapa?: RespostaMapa;
+  /** Código (UF IBGE, ex. "26", ou ISO-3, ex. "BRA") ou sigla da região do usuário. */
+  destaque?: string;
+  /** Texto da legenda para o contorno do destaque. */
+  rotuloDestaque?: string;
+}
+
+type EstadoMalha = "carregando" | "pronta" | "erro";
+
+/** Carrega o módulo de mapas do ECharts e a malha sob demanda (fora do chunk inicial). */
+function useMalha(nome: NomeMalha): [EstadoMalha, () => void] {
+  const [estado, setEstado] = React.useState<EstadoMalha>("carregando");
+  const [tentativa, setTentativa] = React.useState(0);
+  React.useEffect(() => {
+    let vivo = true;
+    setEstado("carregando");
+    import("@/lib/charts/echarts-mapa")
+      .then((m) => m.carregarMalha(nome))
+      .then(() => vivo && setEstado("pronta"))
+      .catch(() => vivo && setEstado("erro"));
+    return () => {
+      vivo = false;
+    };
+  }, [nome, tentativa]);
+  return [estado, () => setTentativa((t) => t + 1)];
+}
+
+function GraficoMapa({
+  malha,
+  mapa,
+  destaque,
+  corDe,
+  rotulo,
+}: {
+  malha: NomeMalha;
+  mapa: RespostaMapa;
+  destaque?: string;
+  corDe: (valor: number) => string;
+  rotulo: string;
+}) {
+  const cfg = MALHAS[malha];
+  const opcao = React.useCallback(() => {
+    const hachura = padraoHachura();
+    return {
+      tooltip: { trigger: "item" },
+      series: [
+        {
+          type: "map",
+          map: malha,
+          nameProperty: cfg.propriedade,
+          roam: false,
+          selectedMode: false,
+          // Caixa inteira do gráfico; o ECharts mantém a proporção da malha e centraliza.
+          left: 4,
+          right: 4,
+          top: 4,
+          bottom: 4,
+          aspectScale: malha === "mundo" ? 1 : 0.92,
+          itemStyle: { areaColor: hachura, borderColor: CORES.superficie, borderWidth: cfg.borda },
+          emphasis: {
+            label: { show: false },
+            itemStyle: { areaColor: hachura, borderColor: CORES.texto, borderWidth: 1 },
+          },
+          label: { show: false },
+          data: mapa.itens.map((i) => {
+            const cor = i.disponivel && i.valor !== null ? corDe(i.valor) : hachura;
+            const ehDestaque = i.codigo === destaque || i.sigla === destaque;
+            return {
+              name: i.codigo,
+              value: i.disponivel ? i.valor : null,
+              nomeLegivel: i.nome ?? i.sigla ?? i.codigo,
+              itemStyle: {
+                areaColor: cor,
+                ...(ehDestaque ? { borderColor: CORES.texto, borderWidth: 2 } : {}),
+              },
+              emphasis: { itemStyle: { areaColor: cor, borderColor: CORES.texto, borderWidth: 1.5 } },
+              z: ehDestaque ? 3 : 1,
+            };
+          }),
+          tooltip: {
+            formatter: (p: { name: string; value: number | null; data?: { nomeLegivel: string } }) =>
+              tituloTooltip(p.data?.nomeLegivel ?? p.name) +
+              linhaTooltip(mapa.rotulo_metrica, typeof p.value === "number" && Number.isFinite(p.value) ? formatarValor(p.value, mapa.moeda) : "sem dado"),
+          },
+        },
+      ],
+    };
+  }, [malha, cfg, mapa, destaque, corDe]);
+  return (
+    <EChart
+      opcao={opcao}
+      altura={({ largura }) => Math.min(cfg.alturaMax, Math.max(200, Math.round(largura * cfg.proporcao)))}
+      rotulo={rotulo}
+    />
+  );
+}
+
+function tabelaMapa(mapa: RespostaMapa, destaque?: string): TabelaDados {
+  const itens = rankingDoMapa(mapa, destaque);
+  return tabelaRanking(itens, `${mapa.rotulo_metrica} (${mapa.unidade})`, (v) => formatarValor(v, mapa.moeda));
+}
+
+function Choropleth({
+  malha,
+  mapa,
+  destaque,
+  rotuloDestaque,
+  estado,
+  comRanking,
+  ...moldura
+}: ChoroplethProps & { malha: NomeMalha; comRanking?: boolean }) {
+  const [estadoMalha, tentarDeNovo] = useMalha(malha);
+  const [modo, setModo] = React.useState<"mapa" | "ranking">("mapa");
+  const moeda: MoedaApi = mapa?.moeda ?? "BRL";
+  const disponiveis = React.useMemo(
+    () => (mapa?.itens ?? []).filter((i) => i.disponivel && i.valor !== null).map((i) => i.valor as number),
+    [mapa],
+  );
+  const classes = React.useMemo(() => classesSequenciais(disponiveis, PALETA_SEQUENCIAL.length), [disponiveis]);
+  const corDe = React.useCallback(
+    (v: number) => PALETA_SEQUENCIAL[Math.round((classes.classe(v) * (PALETA_SEQUENCIAL.length - 1)) / Math.max(classes.limites.length, 1))] ?? CORES.neutro,
+    [classes],
+  );
+  const ranking = React.useMemo(() => (mapa ? rankingDoMapa(mapa, destaque) : []), [mapa, destaque]);
+  const fmtRanking = React.useCallback((v: number) => formatarValorCompacto(v, moeda), [moeda]);
+  const estadoFinal = estado ?? (mapa ? (disponiveis.length ? "pronto" : "vazio") : "carregando");
+
+  const rotulos = rotulosClasses(classes.limites, (v) => formatarValorCompacto(v, moeda));
+  const semDado = (mapa?.itens.length ?? 0) - disponiveis.length;
+  const legenda: ItemLegenda[] =
+    modo === "mapa"
+      ? [
+          ...rotulos.map((r, i) => ({ rotulo: r, cor: corDe(i === 0 ? -Infinity : (classes.limites[i - 1] ?? 0)) })),
+          { rotulo: "sem dado", forma: "hachura" as const },
+          ...(destaque && rotuloDestaque ? [{ rotulo: rotuloDestaque, cor: CORES.texto, forma: "linha" as const }] : []),
+        ]
+      : [];
+
+  const destaqueItem = ranking.find((i) => i.destaque);
+  const descricao = mapa
+    ? `Mapa coroplético de ${mapa.rotulo_metrica} em ${mapa.itens.length} regiões, ${mapa.ano}; ` +
+      `maior valor ${ranking[0]?.nome} (${ranking[0]?.valor != null ? formatarValor(ranking[0].valor, moeda) : "sem dado"})` +
+      (destaqueItem ? `; ${destaqueItem.nome}: ${destaqueItem.valor != null ? formatarValor(destaqueItem.valor, moeda) : "sem dado"}` : "") +
+      (semDado ? `; ${semDado} sem dado.` : ".")
+    : "";
+
+  return (
+    <ChartFrame
+      {...moldura}
+      estado={estadoFinal}
+      forma={modo === "mapa" ? "mapa" : "barras-h"}
+      altura={MALHAS[malha].alturaMax * 0.8}
+      dados={mapa ? tabelaMapa(mapa, destaque) : undefined}
+      legenda={legenda}
+      modo={
+        comRanking
+          ? {
+              rotulo: "Visualização",
+              opcoes: [
+                { valor: "mapa", rotulo: "Mapa" },
+                { valor: "ranking", rotulo: "Ranking" },
+              ],
+              valor: modo,
+              onValorChange: setModo,
+            }
+          : undefined
+      }
+    >
+      {mapa && modo === "ranking" ? <GraficoRanking itens={ranking} formatar={fmtRanking} rotulo={descricao} /> : null}
+      {mapa && modo === "mapa" && estadoMalha === "carregando" ? <SkeletonGrafico forma="mapa" altura={MALHAS[malha].alturaMax * 0.8} rotulo="Carregando o mapa" /> : null}
+      {mapa && modo === "mapa" && estadoMalha === "erro" ? (
+        <ErrorState titulo="Não foi possível carregar o mapa" descricao="A malha geográfica não chegou. Os dados continuam na tabela (Ver dados)." onTentarDeNovo={tentarDeNovo} />
+      ) : null}
+      {mapa && modo === "mapa" && estadoMalha === "pronta" ? (
+        <GraficoMapa malha={malha} mapa={mapa} destaque={destaque} corDe={corDe} rotulo={descricao} />
+      ) : null}
+    </ChartFrame>
+  );
+}
+
+/** Mapa das UFs com escala sequencial (6 classes por quantis) e alternância para ranking. */
+export function ChoroplethBR(props: ChoroplethProps) {
+  return <Choropleth malha="br_ufs" comRanking rotuloDestaque="Sua UF" {...props} />;
+}
+
+/** Mapa-múndi por país; países sem dado ficam hachurados. */
+export function ChoroplethWorld(props: ChoroplethProps) {
+  return <Choropleth malha="mundo" rotuloDestaque="Brasil" {...props} />;
+}
