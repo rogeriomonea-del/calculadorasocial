@@ -3,17 +3,22 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useDistribuicao, useDistribuicoes, useReferencias } from "@/lib/api/hooks";
+
+type Chamada = [string, { params?: unknown; body?: unknown }];
+
 const { GET, POST } = vi.hoisted(() => {
-  const resposta = () => Promise.resolve({ data: {}, response: new Response("{}", { status: 200 }) });
+  const resposta = (..._args: Chamada) => Promise.resolve({ data: {}, response: new Response("{}", { status: 200 }) });
   return { GET: vi.fn(resposta), POST: vi.fn(resposta) };
 });
 vi.mock("@/lib/api/client", () => ({ api: { GET, POST } }));
 
-import { useDistribuicao, useDistribuicoes, useReferencias } from "@/lib/api/hooks";
-
 function envoltorio() {
   const cliente = new QueryClient();
-  return ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={cliente}>{children}</QueryClientProvider>;
+  function Envoltorio({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={cliente}>{children}</QueryClientProvider>;
+  }
+  return Envoltorio;
 }
 
 afterEach(() => {
