@@ -99,7 +99,7 @@ function ControleFiltro({
           onChange={(e) => void setFiltros({ ano: e.target.value ? Number(e.target.value) : null })}
           className={cn(SELECT, empilhado && "w-full")}
         >
-          <option value="">{anos[0] ? `Mais recente (${anos[0]})` : "Mais recente"}</option>
+          <option value="">{aba.rotuloAnoPadrao ?? (anos[0] ? `Mais recente (${anos[0]})` : "Mais recente")}</option>
           {anos.slice(1).map((a) => (
             <option key={a} value={a}>
               {a}
@@ -200,7 +200,8 @@ function ControleFiltro({
           valor={filtros.sexo ?? "todos"}
           onValorChange={(v) => void setFiltros({ sexo: v === "todos" ? null : (v as Filtros["sexo"]) })}
           opcoes={[
-            { valor: "todos", rotulo: "Todos" },
+            // A API só tem a distribuição conjunta com o sexo de cada pessoa: sem escolha, vale o do perfil.
+            { valor: "todos", rotulo: "O do perfil" },
             { valor: "feminino", rotulo: "Feminino" },
             { valor: "masculino", rotulo: "Masculino" },
           ]}

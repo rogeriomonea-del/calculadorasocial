@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { AbaEmConstrucao } from "@/components/produto/aba-em-construcao";
+import { AbaIdadePerfil } from "@/components/produto/aba-idade-perfil";
 
 export const metadata: Metadata = { title: "Idade e perfil" };
 
 export default function IdadeEPerfil() {
-  return <AbaEmConstrucao slug="idade-e-perfil" />;
+  return (
+    <Suspense>
+      <AbaIdadePerfil />
+    </Suspense>
+  );
 }

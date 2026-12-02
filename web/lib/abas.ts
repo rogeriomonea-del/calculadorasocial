@@ -31,6 +31,11 @@ export interface Aba {
   /** Camadas cujos anos o filtro "Ano" oferece (padrão: todas as da aba). */
   anosDe?: readonly IdCamada[];
   filtros: readonly FiltroDaBarra[];
+  /**
+   * Rótulo da opção padrão do filtro "Ano" quando o padrão da API não é o maior ano da camada (ex.:
+   * no mundo, 2025 e 2026 são projeções e a API usa o último ano observado). Sem ele: "Mais recente (N)".
+   */
+  rotuloAnoPadrao?: string;
   /** Escala dos gráficos quando a URL não diz (padrão: linear). */
   escalaPadrao?: Escala;
 }
@@ -94,7 +99,11 @@ export const ABAS: readonly Aba[] = [
     titulo: "EUA",
     resumo: "Renda domiciliar e patrimônio entre famílias americanas, em dólares por PPC ou câmbio.",
     camadas: ["eua_renda", "eua_patrimonio"],
+    // o ano escolhido vale para a renda (Census, desde 1967); o SCF só tem 2025
+    anosDe: ["eua_renda"],
     filtros: ["ano", "moeda", "escala", "modo"],
+    // o patrimônio do SCF vai de dívidas líquidas a dezenas de milhões de dólares
+    escalaPadrao: "log",
   },
   {
     slug: "mundo",
@@ -103,6 +112,9 @@ export const ABAS: readonly Aba[] = [
     resumo: "Percentil global de bem-estar, mapa-múndi e a curva mundial com o seu marcador.",
     camadas: ["mundo_bem_estar"],
     filtros: ["ano", "escala", "modo"],
+    // a renda diária vai de menos de US$ 1 a centenas de dólares
+    escalaPadrao: "log",
+    rotuloAnoPadrao: "Último ano observado",
   },
   {
     slug: "comparar",

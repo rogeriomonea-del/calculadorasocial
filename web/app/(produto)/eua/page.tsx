@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { AbaEmConstrucao } from "@/components/produto/aba-em-construcao";
+import { AbaEua } from "@/components/produto/aba-eua";
 
 export const metadata: Metadata = { title: "EUA" };
 
 export default function Eua() {
-  return <AbaEmConstrucao slug="eua" />;
+  return (
+    <Suspense>
+      <AbaEua />
+    </Suspense>
+  );
 }
