@@ -70,7 +70,7 @@ Seja `(p1,v1)…(pn,vn)`.
 
 1. `valor` não finito → `ValueError`.
 2. `valor > vn` → `cauda_aberta=True`, `percentil=None`, `faixa=(pn, 100.0)`, `rotulo="acima de P<pn>"`.
-3. `valor` igual a um ou mais limiares (platô `vi = … = vj = valor`): `percentil = pj` (o maior), `faixa = (p_anterior_ao_platô ou âncora, pj)`; se `i < j`, aviso de empate. Com `i = j` a faixa é `(pi, pi)`.
+3. `valor` igual a um ou mais limiares (platô `vi = … = vj = valor`): `percentil = pj` (o maior), `faixa = (p_anterior_ao_platô ou âncora, pj)`; se `i < j`, aviso de empate. Com `i = j` a faixa é `(pi, pi)`, exceto quando o valor é 0 no primeiro limiar com âncora `a < p1`: `faixa = (âncora, p1)`, `rotulo = "entre P<a> e P<p1>"` e o mesmo aviso de empate (renda zero).
 4. `v_k < valor < v_{k+1}`: interpola o percentil entre `p_k` e `p_{k+1}` em `log(valor)` quando `v_k > 0`; linear em valor quando `v_k ≤ 0`. `faixa = (percentil, percentil)`.
 5. `valor < v1`:
    - com `ancora_zero = a` e `0 ≤ valor`: linear de `(0, a)` a `(v1, p1)`; se `v1 == 0` cai no caso 3.

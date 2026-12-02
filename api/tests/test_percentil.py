@@ -73,6 +73,30 @@ def test_regra3_plato_de_zeros_nos_primeiros_centis() -> None:
     assert r.rotulo == "entre P0 e P30"
 
 
+def test_regra3_zero_no_primeiro_limiar_com_ancora_parte_da_ancora_com_aviso() -> None:
+    # como o RB4 e o RDPC da PNADC: só o primeiro limiar é zero; coerente com o platô de zeros
+    r = percentil(0.0, dist([(1.0, 0.0), (2.0, 170.04)], ancora_zero=0.0))
+    assert r.percentil == 1.0
+    assert r.faixa == (0.0, 1.0)
+    assert r.rotulo == "entre P0 e P1"
+    assert len(r.avisos) == 1
+    assert "P1" in r.avisos[0]
+
+
+def test_regra3_zero_no_primeiro_limiar_com_ancora_nao_nula() -> None:
+    r = percentil(0.0, dist([(10.0, 0.0), (20.0, 100.0)], ancora_zero=5.0))
+    assert r.percentil == 10.0
+    assert r.faixa == (5.0, 10.0)
+    assert r.rotulo == "entre P5 e P10"
+    assert len(r.avisos) == 1
+
+
+def test_regra3_limiar_isolado_nao_nulo_no_inicio_continua_pontual() -> None:
+    r = percentil(100.0, dist([(10.0, 100.0), (20.0, 200.0)], ancora_zero=0.0))
+    assert r.faixa == (10.0, 10.0)
+    assert r.avisos == ()
+
+
 def test_regra3_plato_no_inicio_faixa_parte_da_ancora_nao_nula() -> None:
     r = percentil(0.0, dist([(10.0, 0.0), (20.0, 0.0), (50.0, 100.0)], ancora_zero=5.0))
     assert r.percentil == 20.0

@@ -41,15 +41,24 @@ def percentil(valor: float, d: Distribuicao) -> Resultado:
     # Regra 3: valor igual a um ou mais limiares (platô i..j)
     if vs[i] == valor:
         j = bisect_right(vs, valor) - 1
-        if i == j:
+        a = d.ancora_zero
+        # zero no primeiro limiar com âncora: todos de a a p1 têm valor zero, como num platô de zeros
+        zero_desde_ancora = i == 0 and valor == 0 and a is not None and a < ps[0]
+        if i == j and not zero_desde_ancora:
             return Resultado(disponivel=True, percentil=ps[j], faixa=(ps[j], ps[j]))
         # platô no início: a faixa parte da âncora; sem âncora, de 0 (limite inferior desconhecido)
-        piso = d.ancora_zero if d.ancora_zero is not None else 0.0
+        piso = a if a is not None else 0.0
         inicio = ps[i - 1] if i > 0 else piso
-        aviso = (
-            f"o valor empata com os limiares de {_p(ps[i])} a {_p(ps[j])}; "
-            f"o percentil informado é o maior ({_p(ps[j])})"
-        )
+        if i == j:
+            aviso = (
+                f"o valor zero empata com todos de {_p(inicio)} a {_p(ps[j])}; "
+                f"o percentil informado é o maior ({_p(ps[j])})"
+            )
+        else:
+            aviso = (
+                f"o valor empata com os limiares de {_p(ps[i])} a {_p(ps[j])}; "
+                f"o percentil informado é o maior ({_p(ps[j])})"
+            )
         return Resultado(
             disponivel=True,
             percentil=ps[j],
