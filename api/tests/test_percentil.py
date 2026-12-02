@@ -182,3 +182,11 @@ def test_regra6_percentis_em_0_100_e_nao_decrescentes_numa_varredura() -> None:
     ps = [percentil(v, D).percentil for v in valores]
     assert all(p is not None and 0.0 <= p <= 100.0 for p in ps)
     assert ps == sorted(ps)  # type: ignore[type-var]
+
+
+def test_regra4_interpolacao_nao_passa_do_limiar_seguinte_por_arredondamento() -> None:
+    # x a 1 ulp abaixo do limiar seguinte: sem limitar a [p0, p1], dava 6,3100000000000005 > P6,31
+    d = dist([(1.31, 250325879.2063318), (6.31, 254467415.21549982)])
+    r = percentil(math.nextafter(254467415.21549982, 0), d)
+    assert r.percentil is not None
+    assert 1.31 <= r.percentil <= 6.31

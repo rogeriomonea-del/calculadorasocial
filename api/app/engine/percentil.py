@@ -18,7 +18,7 @@ def _interpolar(valor: float, v0: float, v1: float, p0: float, p1: float) -> flo
         t = (math.log(valor) - math.log(v0)) / (math.log(v1) - math.log(v0))
     else:
         t = (valor - v0) / (v1 - v0)
-    return p0 + t * (p1 - p0)
+    return min(max(p0 + t * (p1 - p0), p0), p1)  # o arredondamento não pode tirar o percentil do segmento
 
 
 def percentil(valor: float, d: Distribuicao) -> Resultado:
