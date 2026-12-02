@@ -220,7 +220,7 @@ export function AbaDeclarantesIr() {
                 />
               ))
             ) : (
-              <ResultCard titulo="UF" universo={irpf.universo} ano={null} estado={{ tipo: "indisponivel", motivo: "Preencha UF para ver isto." }} />
+              <ResultCard titulo="UF" universo={irpf.universo} ano={null} estado={{ tipo: "indisponivel", motivo: irpf.disponivel ? "Preencha UF para ver isto." : comoFrase(irpf.motivo ?? "indisponível") }} />
             )}
           </div>
         ) : (

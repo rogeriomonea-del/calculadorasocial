@@ -41,7 +41,7 @@ test.describe("casca em 1440", () => {
       await expect(page).toHaveURL(new RegExp(`${caminho === "/" ? "/$" : `${caminho}$`}`));
       await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
       await expect(nav.getByRole("link", { name: titulo, exact: true })).toHaveAttribute("aria-current", "page");
-      // Resumo, Brasil e Metodologia já são páginas reais; as demais seguem em construção.
+      // As abas prontas são páginas reais; as demais seguem em construção.
       if (ABAS_PRONTAS.includes(caminho)) await expect(page.getByText("Em construção")).toHaveCount(0);
       else await expect(page.getByText("Em construção")).toBeVisible();
       // o foco continua na aba aberta, e o próximo Tab vai para a seguinte
@@ -55,7 +55,7 @@ test.describe("casca em 1440", () => {
 
   test("recarregar mantém o perfil (sessionStorage) e a URL não leva valores", async ({ page }) => {
     const vigia = vigiarRequisicoes(page);
-    await page.goto("/por-uf");
+    await page.goto("/idade-e-perfil");
     const painel = page.getByRole("complementary", { name: "Seu perfil", exact: true });
     await preencherPerfil(page, painel);
     await esperarCamadas(page);
@@ -110,7 +110,9 @@ test.describe("casca em 1440", () => {
 
     // Voltar ao padrão tira o parâmetro da URL.
     await filtros.getByRole("radio", { name: "Percentil" }).click();
+    // Nesta aba a escala padrão é log (renda de declarantes vai de zero a dezenas de milhões): voltar a ela tira o parâmetro.
     await filtros.getByRole("radio", { name: "Linear" }).click();
+    await filtros.getByRole("radio", { name: "Log" }).click();
     await filtros.getByRole("combobox", { name: "Conceito de renda (IR)" }).selectOption("RB4");
     await expect.poll(() => filtrosDaUrl(page)).toEqual({ ano: "2019" });
 
@@ -172,7 +174,7 @@ for (const vp of [
 
     test("perfil preenchido, aba em construção: axe A/AA, sem rolagem horizontal, screenshot", async ({ page }) => {
       mkdirSync(PASTA, { recursive: true });
-      await page.goto("/por-uf");
+      await page.goto("/idade-e-perfil");
       if (vp.width < 1024) {
         await page.getByRole("button", { name: "Preencher" }).click();
         const sheet = page.getByRole("dialog", { name: "Seu perfil" });
@@ -194,7 +196,7 @@ for (const vp of [
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => window.scrollTo(0, 0));
       await semRolagemHorizontal(page);
-      await semViolacoesAxe(page, `/por-uf em ${vp.width}`);
+      await semViolacoesAxe(page, `/idade-e-perfil em ${vp.width}`);
       await topoSemFoco(page, "aside");
       await page.screenshot({ path: resolve(PASTA, `casca-${vp.width}.png`), animations: "disabled" });
 

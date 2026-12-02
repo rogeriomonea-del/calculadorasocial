@@ -11,7 +11,8 @@ import { EmptyState, InlineNotice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SourcePopover } from "@/components/ui/source-popover";
 import { useDistribuicao, useDistribuicoes, usePosicao } from "@/lib/api/hooks";
-import { formatarValorCompacto, pontosCdf, type ItemRanking } from "@/lib/charts/dados";
+import { pontosCdf, type ItemRanking } from "@/lib/charts/dados";
+import { formatarInteiroCompacto } from "@/lib/format";
 import { formatarValor, frasePosicao, resumoPatrimonio, rotuloPosicao, type CamadaComResultados, type Frase } from "@/lib/resumos";
 import { FAIXAS_SCF, faixaScfDaIdade, OPCOES_URL, PARSERS_ESCALA_LOG, rotuloFaixa, type FaixaScf } from "@/lib/state/filtros";
 import { perfilParaApi } from "@/lib/state/perfil";
@@ -148,7 +149,7 @@ export function AbaPatrimonio() {
             <dt className="text-xs text-muted-foreground">Bens e direitos (você informou)</dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{perfil.bens === null ? "—" : formatarValor(perfil.bens, "BRL")}</dd>
             <dd className="mt-1 text-sm text-foreground-soft">
-              {itemBens?.resultado.disponivel ? `${rotuloPosicao(itemBens.resultado)} ${itemBens.rotulo} (${itemBens.ano})` : comoFrase(itemBens?.resultado.motivo ?? fiscal?.motivo ?? "preencha bens e direitos para ver isto")}
+              {itemBens?.resultado.disponivel ? `${rotuloPosicao(itemBens.resultado)} ${itemBens.rotulo} (${itemBens.ano})` : "Sem posição: veja o motivo abaixo."}
             </dd>
           </div>
           <div>
@@ -237,7 +238,8 @@ export function AbaPatrimonio() {
           itens={itensIdade}
           moeda="USD"
           rotuloValor="US$"
-          formatar={(v) => formatarValorCompacto(v, "USD")}
+          // sem o "US$" em cada barra (já está no subtítulo): o rótulo cabe no celular
+          formatar={formatarInteiroCompacto}
           rotuloDestaque="Você"
           nota={
             <span className="flex flex-wrap items-center gap-x-2">
