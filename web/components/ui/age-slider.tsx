@@ -53,7 +53,6 @@ export function AgeSlider({
   const [interno, setInterno] = React.useState(valorPadrao);
   const atual = valor ?? interno;
   const [rascunho, setRascunho] = React.useState<string | null>(null);
-  const idCampo = React.useId();
 
   function mudar(novo: number) {
     const v = Math.min(IDADE_MAX, Math.max(0, Math.round(novo)));
@@ -86,7 +85,7 @@ export function AgeSlider({
                 <SliderPrimitive.Range className="absolute h-full bg-primary" />
               </SliderPrimitive.Track>
               <SliderPrimitive.Thumb
-                {...controle}
+                aria-describedby={controle["aria-describedby"]}
                 aria-label={typeof rotulo === "string" ? rotulo : "Idade"}
                 aria-valuetext={textoIdade(atual)}
                 data-forcar={forcar}
@@ -112,11 +111,12 @@ export function AgeSlider({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <label htmlFor={idCampo} className="sr-only">
-              {typeof rotulo === "string" ? `${rotulo} em anos` : "Idade em anos"}
-            </label>
+            {/* O rótulo visível do Field aponta para este campo (um span role=slider não aceita
+                label); o nome acessível diz a unidade. */}
             <input
-              id={idCampo}
+              id={controle.id}
+              aria-label={typeof rotulo === "string" ? `${rotulo} em anos` : "Idade em anos"}
+              aria-describedby={controle["aria-describedby"]}
               type="text"
               inputMode="numeric"
               autoComplete="off"

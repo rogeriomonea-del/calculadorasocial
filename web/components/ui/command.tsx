@@ -8,24 +8,63 @@ import { cn } from "@/lib/utils";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./overlays";
 
-/** Paleta de comandos (cmdk). Inline serve de lista filtrável; em `CommandDialog`, de paleta. */
+/**
+ * O cmdk 1.1 guarda o id da opção realçada num estado que fica para trás quando a busca muda:
+ * o `aria-activedescendant` do campo e da lista aponta para nada, ou para outra opção, enquanto
+ * a realçada é outra. Este observador o recalcula a partir de `data-selected` a cada mudança.
+ */
+function sincronizarAtivo(raiz: HTMLElement): () => void {
+  const atualizar = () => {
+    const id = raiz.querySelector<HTMLElement>('[cmdk-item][data-selected="true"]')?.id;
+    for (const el of raiz.querySelectorAll<HTMLElement>("[cmdk-input], [cmdk-list]")) {
+      if (id && el.getAttribute("aria-activedescendant") !== id) el.setAttribute("aria-activedescendant", id);
+      if (!id && el.hasAttribute("aria-activedescendant")) el.removeAttribute("aria-activedescendant");
+    }
+  };
+  const observador = new MutationObserver(atualizar);
+  observador.observe(raiz, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-selected", "aria-activedescendant"],
+  });
+  atualizar();
+  return () => observador.disconnect();
+}
+
+/**
+ * Paleta de comandos (cmdk). Inline serve de lista filtrável; em `CommandDialog`, de paleta.
+ * O `label` dá nome ao campo de busca (o cmdk liga o campo a ele por `aria-labelledby`).
+ */
 export const Command = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive>
->(({ className, ...props }, ref) => (
-  <CommandPrimitive
-    ref={ref}
-    className={cn("flex w-full flex-col overflow-hidden text-sm text-foreground-soft", className)}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const raiz = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => (raiz.current ? sincronizarAtivo(raiz.current) : undefined), []);
+  return (
+    <CommandPrimitive
+      ref={(el) => {
+        raiz.current = el;
+        if (typeof ref === "function") ref(el);
+        else if (ref) ref.current = el;
+      }}
+      className={cn("flex w-full flex-col overflow-hidden text-sm text-foreground-soft", className)}
+      {...props}
+    />
+  );
+});
 Command.displayName = "Command";
 
 export const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center gap-2 border-b border-border px-3" cmdk-input-wrapper="">
+  // O anel fica no contorno da busca (por dentro), já que o campo em si não tem borda.
+  <div
+    className="flex items-center gap-2 border-b border-border px-3 focus-within:shadow-[inset_0_0_0_2px_rgb(var(--ring))]"
+    cmdk-input-wrapper=""
+  >
     <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
     <CommandPrimitive.Input
       ref={ref}
@@ -42,8 +81,13 @@ CommandInput.displayName = "CommandInput";
 export const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.List>
->(({ className, ...props }, ref) => (
-  <CommandPrimitive.List ref={ref} className={cn("max-h-72 overflow-y-auto overscroll-contain p-1", className)} {...props} />
+>(({ className, label = "Resultados", ...props }, ref) => (
+  <CommandPrimitive.List
+    ref={ref}
+    label={label}
+    className={cn("max-h-72 overflow-y-auto overscroll-contain p-1", className)}
+    {...props}
+  />
 ));
 CommandList.displayName = "CommandList";
 
@@ -109,18 +153,36 @@ export const CommandSeparator = React.forwardRef<
 ));
 CommandSeparator.displayName = "CommandSeparator";
 
+/**
+ * Paleta em diálogo. Aberta sem gatilho (atalho Ctrl+K, botão controlado), o Radix não sabe a
+ * quem devolver o foco: guardamos o elemento focado ao abrir e o restauramos ao fechar.
+ */
 export function CommandDialog({
   children,
   titulo = "Paleta de comandos",
   descricao = "Busque uma ação ou página.",
+  rotuloBusca = "Buscar comando",
   ...props
-}: React.ComponentProps<typeof Dialog> & { titulo?: string; descricao?: string }) {
+}: React.ComponentProps<typeof Dialog> & { titulo?: string; descricao?: string; rotuloBusca?: string }) {
+  const anterior = React.useRef<HTMLElement | null>(null);
   return (
     <Dialog {...props}>
-      <DialogContent className="max-w-xl gap-0 overflow-hidden p-0 [&_[cmdk-input-wrapper]]:pr-14">
+      <DialogContent
+        className="max-w-xl gap-0 overflow-hidden p-0 [&_[cmdk-input-wrapper]]:pr-14"
+        onOpenAutoFocus={() => {
+          anterior.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }}
+        onCloseAutoFocus={(e) => {
+          if (anterior.current?.isConnected) {
+            e.preventDefault();
+            anterior.current.focus();
+          }
+          anterior.current = null;
+        }}
+      >
         <DialogTitle className="sr-only">{titulo}</DialogTitle>
         <DialogDescription className="sr-only">{descricao}</DialogDescription>
-        <Command>{children}</Command>
+        <Command label={rotuloBusca}>{children}</Command>
       </DialogContent>
     </Dialog>
   );

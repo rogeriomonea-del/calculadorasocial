@@ -7,7 +7,7 @@ import { formatarInteiro } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { Button } from "./button";
-import { CAMPO, type EstadoForcado } from "./estilos";
+import { type EstadoForcado } from "./estilos";
 import { Field } from "./field";
 
 export interface NumberStepperProps {
@@ -31,9 +31,14 @@ function limitar(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
 }
 
+/** Botão − ou + do grupo: sem borda própria (o grupo tem uma só) e sem raio. */
+const BOTAO =
+  "rounded-none border-0 estado-ativo:scale-100 aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-muted-foreground";
+
 /**
  * Contador inteiro com − e +. O número é um `spinbutton`: setas ↑/↓, Home/End e digitação
- * direta (valida ao sair do campo). Os botões param nos limites.
+ * direta (valida ao sair do campo). Nos limites os botões ficam `aria-disabled` em vez de
+ * `disabled`: um botão desabilitado perderia o foco de quem chegou ao limite pelo teclado.
  */
 export function NumberStepper({
   rotulo,
@@ -70,14 +75,22 @@ export function NumberStepper({
   return (
     <Field rotulo={rotulo} descricao={descricao} erro={erro} id={id} className={className}>
       {(controle) => (
-        <div className="inline-flex w-fit items-center gap-1">
+        <div
+          className={cn(
+            "inline-flex w-fit items-stretch divide-x divide-input overflow-hidden rounded-md border border-input",
+            "focus-within:border-ring",
+            disabled && "opacity-50",
+          )}
+        >
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="Diminuir"
             aria-controls={controle.id}
-            disabled={disabled || atual <= min}
-            onClick={() => mudar(atual - 1)}
+            disabled={disabled}
+            aria-disabled={atual <= min || undefined}
+            onClick={() => atual > min && mudar(atual - 1)}
+            className={BOTAO}
           >
             <Minus />
           </Button>
@@ -113,15 +126,20 @@ export function NumberStepper({
                 confirmarRascunho();
               }
             }}
-            className={cn(CAMPO, "h-11 w-16 px-2 text-center text-base font-semibold sm:h-9")}
+            className={cn(
+              "h-11 w-16 bg-transparent px-2 text-center text-base font-semibold tabular-nums text-foreground sm:h-9",
+              "outline-none estado-foco:bg-muted aria-[invalid=true]:text-destructive disabled:cursor-not-allowed",
+            )}
           />
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="Aumentar"
             aria-controls={controle.id}
-            disabled={disabled || atual >= max}
-            onClick={() => mudar(atual + 1)}
+            disabled={disabled}
+            aria-disabled={atual >= max || undefined}
+            onClick={() => atual < max && mudar(atual + 1)}
+            className={BOTAO}
           >
             <Plus />
           </Button>

@@ -78,6 +78,12 @@ export interface NotificarOpcoes extends Omit<ToastCardProps, "onFechar" | "clas
   duracao?: number;
 }
 
-export function notificar({ duracao = 5000, ...props }: NotificarOpcoes) {
-  return toast.custom((id) => <ToastCard {...props} onFechar={() => toast.dismiss(id)} />, { duration: duracao });
+/**
+ * Mostra um toast. Some em 5 s, exceto erro ou toast com ação: esses ficam até a pessoa fechar,
+ * porque o foco não vai até o toast e ninguém deve perder uma ação por tempo (WCAG 2.2.1).
+ */
+export function notificar({ duracao, ...props }: NotificarOpcoes) {
+  const fica = props.tom === "erro" || props.acao !== undefined;
+  const duration = duracao ?? (fica ? Number.POSITIVE_INFINITY : 5000);
+  return toast.custom((id) => <ToastCard {...props} onFechar={() => toast.dismiss(id)} />, { duration });
 }

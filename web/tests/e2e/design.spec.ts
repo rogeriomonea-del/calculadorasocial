@@ -107,15 +107,23 @@ test.describe("teclado", () => {
 
   test("UfSelect abre por teclado, filtra sem acento e escolhe com Enter", async ({ page }) => {
     await abrir(page);
-    const combo = page.getByRole("combobox", { name: "UF (vazio)" });
+    // O gatilho é um botão que abre um diálogo (popover); o combobox é a busca lá dentro.
+    const combo = page.getByRole("button", { name: /^UF \(vazio\)/ });
+    await expect(combo).toHaveAccessibleName("UF (vazio) Selecione a UF");
+    await expect(combo).toHaveAttribute("aria-haspopup", "dialog");
     await combo.focus();
     await page.keyboard.press("Enter");
     await expect(combo).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("dialog", { name: "Escolher UF" })).toBeVisible();
     await page.keyboard.type("sao");
     await page.keyboard.press("Enter");
     await expect(combo).toHaveAttribute("aria-expanded", "false");
     await expect(combo).toContainText("São Paulo");
+    await expect(combo).toHaveAccessibleName("UF (vazio) São Paulo SP");
     await expect(combo).toBeFocused();
+    // Ao reabrir, a escolhida é anunciada como tal.
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Escolher UF" }).getByRole("option", { name: /São Paulo \(selecionada\)/ })).toBeVisible();
   });
 
   test("Dialog prende o foco, fecha com Esc e devolve o foco ao gatilho", async ({ page }) => {

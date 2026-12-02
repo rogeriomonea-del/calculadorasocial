@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Calculator, FileText, MapPin, Plus, Settings2, Users, X } from "lucide-react";
+import { ArrowRight, Calculator, FileText, Link2, MapPin, Plus, Settings2, Users, X } from "lucide-react";
 import * as React from "react";
 
 import { HeroCard, ResultCard } from "@/components/cards/result-card";
@@ -32,6 +32,9 @@ import {
   DialogTitle,
   DialogTrigger,
   DIALOGO_PAINEL,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   POPOVER_PAINEL,
   SHEET_PAINEL,
   Sheet,
@@ -57,22 +60,22 @@ import { SECOES_COMPONENTES } from "./indice";
 import { Aberto, Bloco, Estado, GradeEstados, Secao } from "./vitrine";
 
 const FONTE_UFS: Fonte = {
-  orgao: "IBGE",
-  documento: "API de localidades — estados",
-  anoRef: PROVENIENCIA_UFS.anoRef,
+  fonte: "IBGE",
+  documento: { orgao: "IBGE", documento: "API de localidades — estados" },
+  ano_ref: PROVENIENCIA_UFS.anoRef,
   localizacao: "ibge_localidades_estados.json, itens 0–26",
   url: PROVENIENCIA_UFS.url,
-  datasetId: PROVENIENCIA_UFS.datasetId,
+  dataset_id: PROVENIENCIA_UFS.datasetId,
 };
 
 /** Fonte ilustrativa para os cartões de resultado desta página (não é um número publicado). */
 const FONTE_EXEMPLO: Fonte = {
-  orgao: "IBGE",
-  documento: "PNAD Contínua 2025, 1ª visita — microdados",
-  anoRef: 2025,
+  fonte: "IBGE",
+  documento: { orgao: "IBGE", documento: "PNAD Contínua 2025, 1ª visita — microdados" },
+  ano_ref: 2025,
   localizacao: "arquivo de microdados, rendimento domiciliar per capita",
   url: "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Dados/",
-  datasetId: "exemplo_pnadc_2025_v1",
+  dataset_id: "exemplo_pnadc_2025_v1",
 };
 
 /* ------------------------------------------------------------------ Ações */
@@ -314,20 +317,22 @@ function Selecao() {
             </Estado>
           </GradeEstados>
           <Estado rotulo="Removível">
-            {aplicados.length === 0 ? (
-              <Button variant="link" onClick={() => setAplicados(["Mulheres", "25 a 34 anos", "Ensino superior"])}>
-                Restaurar filtros
-              </Button>
-            ) : (
-              aplicados.map((f) => (
-                <RemovableChip key={f} rotuloRemover={`Remover filtro ${f}`} onRemover={() => setAplicados((a) => a.filter((x) => x !== f))}>
-                  {f}
-                </RemovableChip>
-              ))
-            )}
-            <RemovableChip rotuloRemover="Remover filtro Sul (foco)" onRemover={() => undefined} forcar="foco">
-              Sul
-            </RemovableChip>
+            <div data-grupo-chips="" role="group" aria-label="Filtros aplicados" className="flex flex-wrap items-center gap-2">
+              {aplicados.length === 0 ? (
+                <Button variant="link" onClick={() => setAplicados(["Mulheres", "25 a 34 anos", "Ensino superior"])}>
+                  Restaurar filtros
+                </Button>
+              ) : (
+                aplicados.map((f) => (
+                  <RemovableChip key={f} rotuloRemover={`Remover filtro ${f}`} onRemover={() => setAplicados((a) => a.filter((x) => x !== f))}>
+                    {f}
+                  </RemovableChip>
+                ))
+              )}
+              <RemovableChip rotuloRemover="Remover filtro Sul (foco)" onRemover={() => undefined} forcar="foco">
+                Sul
+              </RemovableChip>
+            </div>
           </Estado>
         </div>
       </Bloco>
@@ -364,7 +369,8 @@ function Selecao() {
                 </TabsTrigger>
               </TabsList>
               {["a", "b", "c", "d"].map((v) => (
-                <TabsContent key={v} value={v} forceMount className="sr-only">
+                // tabIndex -1: painéis só de demonstração, ocultos; não devem ser parada de Tab.
+                <TabsContent key={v} value={v} forceMount tabIndex={-1} className="sr-only">
                   Painel {v}
                 </TabsContent>
               ))}
@@ -394,7 +400,7 @@ function Sobreposicoes() {
 
   const itensPaleta = (
     <>
-      <CommandInput placeholder="Buscar ação ou página…" aria-label="Buscar comando" />
+      <CommandInput placeholder="Buscar ação ou página…" />
       <CommandEmpty>Nada encontrado.</CommandEmpty>
       <CommandList>
         <CommandGroup heading="Ações">
@@ -424,15 +430,29 @@ function Sobreposicoes() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <Bloco id="tooltip" titulo="Tooltip" nota="Abre com hover ou foco; Esc fecha.">
+      <Bloco
+        id="tooltip"
+        titulo="Tooltip e toggletip"
+        nota="Tooltip só complementa um rótulo (hover ou foco). Definições abrem num toggletip: clique ou Enter, e ficam até Esc."
+      >
         <div className="grid gap-6 sm:grid-cols-2">
           <Estado rotulo="Interativo">
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="outline">O que é PPC?</Button>
+                <Button variant="outline" size="icon" aria-label="Copiar link">
+                  <Link2 aria-hidden="true" />
+                </Button>
               </TooltipTrigger>
-              <TooltipContent>Paridade do poder de compra: converte moedas pelo custo de vida, não pelo câmbio.</TooltipContent>
+              <TooltipContent>Copiar link</TooltipContent>
             </Tooltip>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline">O que é PPC?</Button>
+              </PopoverTrigger>
+              <PopoverContent aria-label="O que é PPC?" className="w-64 rounded-md p-3 text-xs text-foreground">
+                Paridade do poder de compra: converte moedas pelo custo de vida, não pelo câmbio.
+              </PopoverContent>
+            </Popover>
           </Estado>
           <Aberto className="[&>div]:min-h-0 [&>div]:items-center">
             <div className="flex flex-col items-center gap-1.5">
@@ -537,7 +557,7 @@ function Sobreposicoes() {
             </CommandDialog>
           </Estado>
           <Estado rotulo="Inline (mesma lista)" className="[&>div]:block">
-            <Command className="rounded-xl bg-surface-raised shadow-overlay" label="Paleta de comandos (exemplo)">
+            <Command className="rounded-xl bg-surface-raised shadow-overlay" label="Buscar comando (exemplo)">
               {itensPaleta}
             </Command>
           </Estado>

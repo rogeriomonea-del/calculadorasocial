@@ -35,7 +35,7 @@ export function Field({ rotulo, descricao, erro, id, className, extra, children 
   return (
     <div className={cn("grid min-w-0 content-start gap-1.5", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={idControle} className="text-sm font-medium text-foreground">
+        <label id={`${idControle}-rotulo`} htmlFor={idControle} className="text-sm font-medium text-foreground">
           {rotulo}
         </label>
         {extra}

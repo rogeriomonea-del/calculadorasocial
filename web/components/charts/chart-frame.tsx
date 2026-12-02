@@ -104,9 +104,11 @@ function TabelaAlternativa({ dados, titulo, id, visivel }: { dados: TabelaDados;
     <div
       id={id}
       className={cn(visivel ? "mt-4 max-h-80 overflow-auto rounded-lg border border-border" : "sr-only")}
-      tabIndex={visivel ? 0 : -1}
-      role="region"
-      aria-label={`Dados: ${titulo}`}
+      // Só vira região (com nome e foco, por rolar) quando aberta; oculta, é só a tabela para
+      // leitor de tela, sem somar landmarks repetidos à página.
+      tabIndex={visivel ? 0 : undefined}
+      role={visivel ? "region" : undefined}
+      aria-label={visivel ? `Dados: ${titulo}` : undefined}
     >
       <table className="w-full border-collapse text-left text-xs">
         <caption className="sr-only">Dados do gráfico: {titulo}</caption>

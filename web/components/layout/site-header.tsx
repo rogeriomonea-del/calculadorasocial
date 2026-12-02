@@ -37,7 +37,7 @@ export function SiteHeader() {
           <Marca />
           Calculadora social
         </Link>
-        <nav aria-label="Principal" className="flex items-center gap-1">
+        <nav aria-label="Principal" className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
           {ITENS.map((item) => {
             const atual = ativo(item.href, pathname);
             return (
@@ -46,7 +46,8 @@ export function SiteHeader() {
                 href={item.href}
                 aria-current={atual ? "page" : undefined}
                 className={cn(
-                  "whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                  // 44 px de altura no celular (alvo de toque); compacto a partir de sm.
+                  "inline-flex h-11 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors sm:h-8",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                   atual
                     ? "bg-secondary text-secondary-foreground"

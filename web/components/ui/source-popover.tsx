@@ -3,30 +3,34 @@
 import { ArrowUpRight, FileText } from "lucide-react";
 import * as React from "react";
 
+import type { components } from "@/lib/api/schema";
 import { cn } from "@/lib/utils";
 
 import { Button } from "./button";
 import { ANEL_FOCO, type EstadoForcado } from "./estilos";
 import { Popover, PopoverContent, PopoverTrigger } from "./overlays";
 
-export interface Fonte {
-  orgao: string;
-  documento: string;
-  anoRef: number;
-  /** Onde no documento: aba, célula, tabela, página. */
-  localizacao: string;
-  url: string;
-  datasetId: string;
-}
+type Esquemas = components["schemas"];
+
+/**
+ * Fonte de um número, como a API a devolve (`Fonte`), mais o documento do catálogo quando se
+ * sabe qual é (`Documento`, cujo título pode ser `null`).
+ */
+export type Fonte = Esquemas["Fonte"] & { documento?: Pick<Esquemas["Documento"], "orgao" | "documento"> };
 
 /** Conteúdo do popover de fonte. Exportado para a página /_design mostrar o estado aberto. */
 export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
   const linhas: [string, React.ReactNode][] = [
-    ["Órgão", fonte.orgao],
-    ["Documento", fonte.documento],
-    ["Ano de referência", <span key="ano" className="tabular-nums">{fonte.anoRef}</span>],
+    ["Órgão", fonte.documento?.orgao ?? fonte.fonte],
+    // Título nulo no catálogo: a linha some em vez de mostrar "null" ou um travessão.
+    ...(fonte.documento?.documento ? ([["Documento", fonte.documento.documento]] as [string, React.ReactNode][]) : []),
+    ["Ano de referência", <span key="ano" className="tabular-nums">{fonte.ano_ref}</span>],
+  ];
+  // Valores técnicos (arquivo, célula, id): monoespaçados, em linha própria e quebrando em
+  // qualquer caractere, para não partir no meio de uma palavra comum.
+  const tecnicos: [string, string][] = [
     ["Localização", fonte.localizacao],
-    ["dataset_id", <code key="id" className="break-all font-sans text-xs tabular-nums text-foreground-soft">{fonte.datasetId}</code>],
+    ["dataset_id", fonte.dataset_id],
   ];
   return (
     <div className="grid gap-3">
@@ -35,7 +39,13 @@ export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
         {linhas.map(([rotulo, valor]) => (
           <div key={rotulo} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
             <dt className="text-xs text-muted-foreground">{rotulo}</dt>
-            <dd className="text-xs text-foreground [overflow-wrap:anywhere]">{valor}</dd>
+            <dd className="text-xs text-foreground">{valor}</dd>
+          </div>
+        ))}
+        {tecnicos.map(([rotulo, valor]) => (
+          <div key={rotulo} className="grid gap-0.5">
+            <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+            <dd className="break-all font-mono text-2xs text-foreground-soft">{valor}</dd>
           </div>
         ))}
       </dl>
@@ -67,7 +77,7 @@ export function SourcePopover({ fonte, forcar, className }: { fonte: Fonte; forc
           Fonte
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80" aria-label={`Fonte: ${fonte.documento}`}>
+      <PopoverContent align="end" className="w-80" aria-label={`Fonte: ${fonte.documento?.documento ?? fonte.fonte}`}>
         <DetalhesFonte fonte={fonte} />
       </PopoverContent>
     </Popover>

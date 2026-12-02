@@ -88,7 +88,7 @@ export const TabsTrigger = React.forwardRef<React.ElementRef<typeof TabsPrimitiv
         value={value}
         data-forcar={forcar}
         className={cn(
-          "relative inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-t-md px-3 text-sm font-medium",
+          "relative inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium",
           "text-muted-foreground transition-colors estado-hover:text-foreground",
           "data-[state=active]:text-foreground disabled:pointer-events-none disabled:opacity-50",
           ANEL_FOCO,
