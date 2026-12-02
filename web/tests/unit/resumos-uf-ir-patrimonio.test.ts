@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "@/lib/api/client";
 import { mapaDoUsuario } from "@/lib/charts/dados";
 import { CONCEITOS_IR_INFO } from "@/lib/data/conceitos-ir";
+import { NBSP } from "@/lib/format";
 import {
   frasePosicao,
   resumoDeclarantes,
@@ -12,7 +13,6 @@ import {
   type Item,
   type SerieDistribuicao,
 } from "@/lib/resumos";
-import { NBSP } from "@/lib/format";
 import { CONCEITOS_IR } from "@/lib/state/filtros";
 
 /** Os valores levam espaço inseparável depois de "R$"; aqui, espaço comum para ler o texto esperado. */
