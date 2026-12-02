@@ -12,7 +12,7 @@ import {
   parseAsInteger,
   parseAsStringLiteral,
   type inferParserType,
-} from "nuqs";
+} from "nuqs/server";
 
 import { UFS } from "@/lib/data/ufs";
 
