@@ -53,6 +53,11 @@ dele. Excedido, a resposta é `429 limite_de_requisicoes` com `Retry-After` em s
 
 Valores do perfil só trafegam no corpo de POST: nunca na query, no log ou em mensagem de erro.
 
+- **Recorte direto.** `filtros.recorte = {faixa_etaria, sexo}` pede a posição numa faixa etária ou num sexo
+  diferentes dos do perfil: em `br_condicional` (células da PNADC, com `sexo: "total"` para ambos os sexos,
+  que é uma célula publicada) e, só a faixa, em `eua_patrimonio` (SCF). Faixa que a fonte não tem deixa o
+  item indisponível com o motivo da célula; nunca se combinam marginais.
+
 - **Rastreabilidade.** Todo valor traz a `fonte` (dataset, ano, órgão, URL, localização). `/serie` traz
   também `fontes_auxiliares`: as fontes das conversões usadas (IPCA, PPC ou PTAX e, com o aviso da
   conferência, a SIDRA 7526), que também estão em `/metadados/fontes`.

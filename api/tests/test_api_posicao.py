@@ -100,9 +100,32 @@ def test_camada_que_levanta_excecao_fica_indisponivel_e_as_outras_intactas(
         ({"ano": 1959}, "filtros.ano"),
         ({"ano": 2999}, "filtros.ano"),
         ({"conceito_ir": "RB11"}, "filtros.conceito_ir"),
+        ({"recorte": {"sexo": "ambos"}}, "filtros.recorte.sexo"),
+        ({"recorte": {"faixa_etaria": "35 a 44"}}, "filtros.recorte.faixa_etaria"),
     ],
 )
 def test_filtros_fora_do_dominio(cliente: TestClient, filtros: dict[str, Any], campo: str) -> None:
     r = cliente.post(URL, json={"perfil": PERFIL, "filtros": filtros})
     assert r.status_code == 422
     assert [e["campo"] for e in r.json()["detalhe"]["erros"]] == [campo]
+
+
+def _item(resposta: Any, camada: str, n: int) -> Any:
+    return next(c for c in resposta["camadas"] if c["camada"] == camada)["resultados"][n]
+
+
+def test_recorte_ambos_os_sexos_e_faixa_direta(cliente: TestClient) -> None:
+    filtros = FILTROS | {"recorte": {"sexo": "total", "faixa_etaria": "45-54"}}
+    r = _posicao(cliente, PERFIL, filtros)
+    rdpc = _item(r, "br_condicional", 0)
+    assert rdpc["rotulo"] == "renda domiciliar per capita — 45-54 anos, ambos os sexos, São Paulo"
+    assert rdpc["resultado"]["disponivel"]
+    # a faixa 45-54 também existe no SCF: a posição do patrimônio sai nela, e não na da idade (35)
+    assert _item(r, "eua_patrimonio", 1)["rotulo"] == "famílias com chefe de 45-54 anos"
+
+
+def test_recorte_sem_idade_nem_sexo_no_perfil(cliente: TestClient) -> None:
+    perfil = {k: v for k, v in PERFIL.items() if k not in ("idade", "sexo")}
+    r = _posicao(cliente, perfil, FILTROS | {"recorte": {"sexo": "total", "faixa_etaria": "35-44"}})
+    cond = next(c for c in r["camadas"] if c["camada"] == "br_condicional")
+    assert cond["disponivel"]

@@ -3,7 +3,7 @@
 import pytest
 
 from app.engine.camadas.eua_patrimonio import CAMADA
-from app.engine.tipos import Filtros, Perfil
+from app.engine.tipos import Filtros, Perfil, Recorte
 from app.services.release import Release
 from tests.fakes import FakeDados
 
@@ -147,3 +147,25 @@ def test_release_real_negativo_abaixo_dos_limiares_publicados(release: Release) 
     assert todas.resultado.cauda_inferior and todas.resultado.rotulo == "abaixo de P1"
     # <35 não publica P1 a P4 (regra das 30 famílias): a cauda inferior começa em P5
     assert faixa.resultado.cauda_inferior and faixa.resultado.rotulo == "abaixo de P5"
+
+
+def test_recorte_de_faixa_etaria_troca_a_da_idade() -> None:
+    filtros = Filtros(recorte=Recorte(faixa_etaria="35-44"))
+    _, faixa, _ = CAMADA.calcular(Perfil(bens=3000.0, dividas=1000.0, idade=70), filtros, _dados()).resultados
+    assert faixa.rotulo == FAIXA
+    assert faixa.resultado.percentil == pytest.approx(50.0)
+
+
+def test_recorte_de_faixa_dispensa_a_idade() -> None:
+    _, faixa, _ = CAMADA.calcular(
+        Perfil(bens=3000.0, dividas=1000.0), Filtros(recorte=Recorte(faixa_etaria="35-44")), _dados()
+    ).resultados
+    assert faixa.resultado.disponivel
+
+
+def test_recorte_de_faixa_que_o_scf_nao_tem() -> None:
+    _, faixa, _ = CAMADA.calcular(
+        Perfil(bens=3000.0, idade=40), Filtros(recorte=Recorte(faixa_etaria="25-34")), _dados()
+    ).resultados
+    assert not faixa.resultado.disponivel
+    assert faixa.resultado.motivo == "combinação sem dados na fonte"

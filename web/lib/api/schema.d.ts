@@ -390,6 +390,8 @@ export interface components {
                 number,
                 number
             ] | null;
+            /** @description faixa etária e sexo pedidos direto; null = os do perfil */
+            recorte?: components["schemas"]["Recorte"] | null;
         };
         /** FiltrosSerie */
         FiltrosSerie: {
@@ -418,6 +420,8 @@ export interface components {
                 number,
                 number
             ] | null;
+            /** @description faixa etária e sexo pedidos direto; null = os do perfil */
+            recorte?: components["schemas"]["Recorte"] | null;
         };
         /** Fonte */
         Fonte: {
@@ -916,6 +920,22 @@ export interface components {
              * @description quantos do universo ficam abaixo do perfil (total vezes percentil, sobre 100); null sem percentil pontual (cauda aberta, faixa ou indisponível)
              */
             abaixo: number | null;
+        };
+        /**
+         * Recorte
+         * @description Faixa etária e sexo pedidos direto, no lugar dos derivados do perfil (idade e sexo).
+         */
+        Recorte: {
+            /**
+             * Faixa Etaria
+             * @description faixa como a fonte a nomeia (ex. 35-44 na PNADC e no SCF, <35 no SCF); vale em br_condicional e eua_patrimonio, no lugar da faixa da idade; faixa que a fonte não tem deixa o item indisponível
+             */
+            faixa_etaria?: string | null;
+            /**
+             * Sexo
+             * @description br_condicional: no lugar do sexo do perfil; total = célula de ambos os sexos
+             */
+            sexo?: ("masculino" | "feminino" | "total") | null;
         };
         /** Recortes */
         Recortes: {

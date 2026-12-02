@@ -1,6 +1,6 @@
 """POST /posicao: perfil e filtros do motor com os limites da API, e a resposta com todas as camadas."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -46,6 +46,25 @@ class Perfil(motor.Perfil):
     _inteiros = field_validator("pessoas_na_familia", "idade", mode="before")(so_inteiro)
 
 
+class Recorte(motor.Recorte):
+    """Faixa etária e sexo pedidos direto, no lugar dos derivados do perfil (idade e sexo)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    faixa_etaria: str | None = Field(
+        default=None,
+        max_length=8,
+        pattern=r"^(\d{1,3}-\d{1,3}|<\d{1,3}|\d{1,3}\+)$",
+        description="faixa como a fonte a nomeia (ex. 35-44 na PNADC e no SCF, <35 no SCF); vale em "
+        "br_condicional e eua_patrimonio, no lugar da faixa da idade; faixa que a fonte não tem deixa o item "
+        "indisponível",
+    )
+    sexo: Literal["masculino", "feminino", "total"] | None = Field(
+        default=None,
+        description="br_condicional: no lugar do sexo do perfil; total = célula de ambos os sexos",
+    )
+
+
 class Filtros(motor.Filtros):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -62,6 +81,9 @@ class Filtros(motor.Filtros):
         description="ano da distribuição; null = mais recente; até o ano corrente do release",
     )
     conceito_ir: ConceitoIR = "RB4"
+    recorte: Recorte | None = Field(
+        default=None, description="faixa etária e sexo pedidos direto; null = os do perfil"
+    )
 
     _ano = field_validator("ano", mode="before")(so_inteiro)
 

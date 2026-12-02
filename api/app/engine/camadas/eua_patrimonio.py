@@ -39,9 +39,10 @@ def _calcular(perfil: Perfil, filtros: Filtros, dados: Dados) -> ResultadoCamada
     conversoes = ("patrimônio líquido = bens menos dívidas", *conversoes)
 
     def faixa() -> ItemResultado:
-        if perfil.idade is None:
+        pedida = filtros.recorte.faixa_etaria if filtros.recorte else None
+        if pedida is None and perfil.idade is None:
             raise Indisponivel("preencha idade para ver isto")
-        fx = faixa_scf(perfil.idade)
+        fx = pedida if pedida is not None else faixa_scf(perfil.idade or 0)
         rotulo = f"famílias com chefe de {_IDADES.get(fx, f'{fx} anos')}"
         ok, motivo = dados.celula_disponivel("scf_celulas", dataset_id=DS, faixa_idade=fx)
         if not ok:

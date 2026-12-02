@@ -3,7 +3,7 @@
 import pytest
 
 from app.engine.camadas.br_condicional import CAMADA
-from app.engine.tipos import Filtros, Perfil
+from app.engine.tipos import Filtros, Perfil, Recorte
 from app.services.release import Release
 from tests.fakes import FakeDados
 
@@ -38,7 +38,8 @@ def _perfil(**kw: object) -> Perfil:
 
 def test_metadados() -> None:
     assert CAMADA.id == "br_condicional"
-    assert CAMADA.entradas == ("idade", "sexo", "uf")
+    # idade e sexo podem vir do recorte dos filtros: a camada cobra cada um no item quando falta
+    assert CAMADA.entradas == ("uf",)
     assert CAMADA.datasets == (RDPC, PESSOAL)
 
 
@@ -136,3 +137,78 @@ def test_release_real_menor_de_14(release: Release) -> None:
     _, pessoal = CAMADA.calcular(_perfil(idade=13), Filtros(), release).resultados
     assert not pessoal.resultado.disponivel
     assert pessoal.resultado.motivo == "renda pessoal só é medida a partir de 14 anos"
+
+
+def _com_celula(dados: FakeDados, faixa: str, sexo: str) -> FakeDados:
+    for ds in (RDPC, PESSOAL):
+        dados.adicionar(ds, 2025, [(50.0, 800.0), (90.0, 2000.0)], recorte_geo="Bahia", faixa_idade=faixa,
+                        sexo=sexo)  # fmt: skip
+        dados.celula(CELULAS, True, dataset_id=ds, recorte_geo="Bahia", faixa_idade=faixa, sexo=sexo)
+    return dados
+
+
+def test_recorte_ambos_os_sexos_usa_a_celula_total() -> None:
+    dados = _com_celula(_dados(), "25-34", "total")
+    filtros = Filtros(recorte=Recorte(sexo="total"))
+    rdpc, pessoal = CAMADA.calcular(_perfil(), filtros, dados).resultados
+    assert rdpc.rotulo == "renda domiciliar per capita — 25-34 anos, ambos os sexos, Bahia"
+    assert pessoal.rotulo == "renda pessoal — 25-34 anos, ambos os sexos, Bahia"
+    assert rdpc.resultado.percentil == pytest.approx(50.0)
+    assert all(c["sexo"] == "total" for c in dados.chamadas)
+
+
+def test_recorte_de_sexo_dispensa_o_sexo_do_perfil() -> None:
+    dados = _com_celula(_dados(), "25-34", "total")
+    rc = CAMADA.calcular(_perfil(sexo=None), Filtros(recorte=Recorte(sexo="total")), dados)
+    assert rc.disponivel
+
+
+def test_recorte_de_sexo_troca_o_do_perfil() -> None:
+    dados = _com_celula(_dados(), "25-34", "masculino")
+    rdpc, _ = CAMADA.calcular(_perfil(), Filtros(recorte=Recorte(sexo="masculino")), dados).resultados
+    assert rdpc.rotulo == "renda domiciliar per capita — 25-34 anos, masculino, Bahia"
+
+
+def test_sem_sexo_no_perfil_nem_no_recorte() -> None:
+    rc = CAMADA.calcular(_perfil(sexo=None), Filtros(), _dados())
+    assert not rc.disponivel
+    assert rc.motivo == "preencha sexo para ver isto"
+
+
+def test_recorte_de_faixa_etaria_direto() -> None:
+    dados = _com_celula(_dados(), "45-54", "feminino")
+    filtros = Filtros(recorte=Recorte(faixa_etaria="45-54"))
+    rdpc, pessoal = CAMADA.calcular(_perfil(idade=30), filtros, dados).resultados
+    assert rdpc.rotulo == "renda domiciliar per capita — 45-54 anos, feminino, Bahia"
+    assert pessoal.rotulo == "renda pessoal — 45-54 anos, feminino, Bahia"
+
+
+def test_recorte_de_faixa_dispensa_a_idade() -> None:
+    dados = _com_celula(_dados(), "45-54", "feminino")
+    rc = CAMADA.calcular(_perfil(idade=None), Filtros(recorte=Recorte(faixa_etaria="45-54")), dados)
+    assert rc.disponivel
+
+
+def test_sem_idade_no_perfil_nem_no_recorte() -> None:
+    rc = CAMADA.calcular(_perfil(idade=None), Filtros(), _dados())
+    assert not rc.disponivel
+    assert rc.motivo == "preencha idade para ver isto"
+
+
+def test_recorte_de_faixa_que_a_fonte_nao_tem_fica_indisponivel() -> None:
+    # 0-17 só existe na renda domiciliar per capita; a renda pessoal começa em 14-17
+    rc = CAMADA.calcular(_perfil(), Filtros(recorte=Recorte(faixa_etaria="0-17")), _dados())
+    rdpc, pessoal = rc.resultados
+    assert rdpc.resultado.disponivel
+    assert not pessoal.resultado.disponivel
+    assert pessoal.resultado.motivo == "combinação sem dados na fonte"
+
+
+def test_release_real_ambos_os_sexos(release: Release) -> None:
+    filtros = Filtros(recorte=Recorte(sexo="total", faixa_etaria="35-44"))
+    rc = CAMADA.calcular(_perfil(uf="SP", sexo=None, idade=None), filtros, release)
+    rdpc, pessoal = rc.resultados
+    assert rdpc.rotulo == "renda domiciliar per capita — 35-44 anos, ambos os sexos, São Paulo"
+    for item in (rdpc, pessoal):
+        assert item.resultado.percentil is not None
+        assert item.populacao is not None and item.populacao.n_amostra is not None

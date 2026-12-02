@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Calculadora social",
-    "version": "3"
+    "version": "4"
   },
   "paths": {
     "/api/v1/saude": {
@@ -1689,6 +1689,17 @@
             ],
             "title": "Data Referencia",
             "description": "[ano, mês] em que os valores do perfil estão; null = mais recente; ano de 1980 até o ano corrente do release"
+          },
+          "recorte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recorte"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "faixa etária e sexo pedidos direto; null = os do perfil"
           }
         },
         "additionalProperties": false,
@@ -1754,6 +1765,17 @@
             ],
             "title": "Data Referencia",
             "description": "[ano, mês] em que os valores do perfil estão; null = mais recente; ano de 1980 até o ano corrente do release"
+          },
+          "recorte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recorte"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "faixa etária e sexo pedidos direto; null = os do perfil"
           }
         },
         "additionalProperties": false,
@@ -2890,6 +2912,45 @@
           "abaixo"
         ],
         "title": "Populacao"
+      },
+      "Recorte": {
+        "properties": {
+          "faixa_etaria": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "pattern": "^(\\d{1,3}-\\d{1,3}|<\\d{1,3}|\\d{1,3}\\+)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faixa Etaria",
+            "description": "faixa como a fonte a nomeia (ex. 35-44 na PNADC e no SCF, <35 no SCF); vale em br_condicional e eua_patrimonio, no lugar da faixa da idade; faixa que a fonte não tem deixa o item indisponível"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculino",
+                  "feminino",
+                  "total"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "br_condicional: no lugar do sexo do perfil; total = célula de ambos os sexos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Recorte",
+        "description": "Faixa etária e sexo pedidos direto, no lugar dos derivados do perfil (idade e sexo)."
       },
       "Recortes": {
         "properties": {

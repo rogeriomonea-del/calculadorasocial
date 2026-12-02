@@ -124,6 +124,17 @@ class Perfil(BaseModel):
         return v
 
 
+class Recorte(BaseModel):
+    """Recorte pedido direto, no lugar do derivado do perfil: faixa etária como a fonte a nomeia (PNADC ou
+    SCF) e sexo, com "total" para ambos os sexos. Vale nas camadas com células por esses recortes
+    (br_condicional, e a faixa em eua_patrimonio); faixa que a fonte não tem deixa o item indisponível."""
+
+    model_config = ConfigDict(frozen=True)
+
+    faixa_etaria: str | None = None
+    sexo: Literal["masculino", "feminino", "total"] | None = None
+
+
 class Filtros(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -132,6 +143,7 @@ class Filtros(BaseModel):
     conversao_eua: Literal["ppc", "cambio"] = "ppc"
     # (ano, mês) a que se referem os valores do perfil; None = mês mais recente do IPCA
     data_referencia: tuple[int, int] | None = None
+    recorte: Recorte | None = None
 
     @field_validator("conceito_ir")
     @classmethod

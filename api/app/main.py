@@ -58,7 +58,7 @@ def create_app(release: Release | None = None, config: Config | None = None) -> 
                 _log.error("release não carregado: %s", e)
         yield
 
-    app = FastAPI(title="Calculadora social", version="3", lifespan=ciclo)
+    app = FastAPI(title="Calculadora social", version="4", lifespan=ciclo)
     app.state.release = release
     app.state.carregado_em = datetime.now(UTC) if release is not None else None
     instalar_handlers(app)
