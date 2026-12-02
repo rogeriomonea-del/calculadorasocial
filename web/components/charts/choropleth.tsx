@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/ui/feedback";
 import { SkeletonGrafico } from "@/components/ui/skeleton";
 import type { TabelaDados } from "@/lib/charts/csv";
 import {
+  classesComLimites,
   classesSequenciais,
   formatarValor,
   formatarValorCompacto,
@@ -43,6 +44,8 @@ export interface ChoroplethProps extends PropsMoldura {
   rotuloDestaque?: string;
   /** Formata o valor de cada região (padrão: moeda do mapa). Ex.: percentil, quando o mapa é a posição do perfil. */
   formatar?: (valor: number) => string;
+  /** Limites fixos das classes de cor (padrão: quantis dos valores). Ex.: as faixas de posição por país. */
+  limites?: readonly number[];
 }
 
 type EstadoMalha = "carregando" | "pronta" | "erro";
@@ -151,6 +154,7 @@ function Choropleth({
   estado,
   comRanking,
   formatar,
+  limites,
   ...moldura
 }: ChoroplethProps & { malha: NomeMalha; comRanking?: boolean }) {
   const [estadoMalha, tentarDeNovo] = useMalha(malha);
@@ -165,7 +169,10 @@ function Choropleth({
     () => (mapa?.itens ?? []).filter((i) => i.disponivel && i.valor !== null).map((i) => i.valor as number),
     [mapa],
   );
-  const classes = React.useMemo(() => classesSequenciais(disponiveis, PALETA_SEQUENCIAL.length), [disponiveis]);
+  const classes = React.useMemo(
+    () => (limites ? classesComLimites(limites) : classesSequenciais(disponiveis, PALETA_SEQUENCIAL.length)),
+    [disponiveis, limites],
+  );
   const corDe = React.useCallback(
     (v: number) => PALETA_SEQUENCIAL[Math.round((classes.classe(v) * (PALETA_SEQUENCIAL.length - 1)) / Math.max(classes.limites.length, 1))] ?? CORES.neutro,
     [classes],

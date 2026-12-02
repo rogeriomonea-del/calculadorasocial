@@ -33,6 +33,17 @@ export type ModoExibicao = (typeof MODOS)[number];
 
 /** Faixas etárias da PNADC, como a API as nomeia (`faixa_pnadc` em api/app/engine/camadas/_comum.py). */
 export const FAIXAS_PNADC = ["14-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
+export type FaixaPnadc = (typeof FAIXAS_PNADC)[number];
+
+/**
+ * Uma idade dentro da faixa da PNADC (o início dela), para pedir à API a posição "como se" a pessoa
+ * tivesse aquela idade: a API escolhe a faixa pela idade. 14 cai em 0-17 na renda per capita e em
+ * 14-17 na renda pessoal.
+ */
+export function idadeDaFaixaPnadc(faixa: FaixaPnadc): number {
+  return Number.parseInt(faixa, 10);
+}
+
 /** Faixas etárias do SCF (idade de quem chefia a família), como a API as nomeia (`faixa_scf`). */
 export const FAIXAS_SCF = ["<35", "35-44", "45-54", "55-64", "65-74", "75+"] as const;
 export type FaixaScf = (typeof FAIXAS_SCF)[number];

@@ -184,15 +184,18 @@ export function rankingDoMapa(mapa: RespostaMapa, destaque?: string): ItemRankin
  * A posição do perfil em cada UF (POST /mapa) no formato do mapa coroplético: o valor de cada UF é o
  * percentil que a API devolveu. Cauda aberta vira o último limiar publicado (o piso da faixa, com
  * "acima do" no nome); resultado sem percentil (indisponível) fica sem dado, com o motivo da API.
+ * Nos países a API só dá a faixa entre médias de bins (P50 a P75): o valor é o piso da faixa, e o
+ * rótulo da API vai no nome ("Brazil (entre as médias dos bins de P75 e P90)").
  */
 export function mapaDoUsuario(resp: Esquemas["MapaUsuario"]): RespostaMapa | undefined {
   const fonte = resp.itens.find((i) => i.fonte)?.fonte;
   if (!fonte || resp.ano === null) return undefined;
+  const soFaixa = (r: Esquemas["Resultado"]) => r.disponivel && r.percentil === null && !r.cauda_aberta && !r.cauda_inferior && !!r.faixa;
   return {
     camada: resp.camada,
     nivel: resp.nivel,
     metrica: "posicao",
-    rotulo_metrica: "Sua posição",
+    rotulo_metrica: resp.itens.some((i) => soFaixa(i.resultado)) ? "Sua posição (piso da faixa)" : "Sua posição",
     universo: resp.universo,
     unidade: "percentil",
     moeda: "percentil",
@@ -202,12 +205,25 @@ export function mapaDoUsuario(resp: Esquemas["MapaUsuario"]): RespostaMapa | und
     avisos: resp.avisos,
     itens: resp.itens.map((i) => {
       const r = i.resultado;
-      const valor = !r.disponivel ? null : r.cauda_aberta ? (r.faixa?.[0] ?? null) : r.cauda_inferior ? (r.faixa?.[1] ?? null) : r.percentil;
+      const faixa = soFaixa(r);
+      const valor = !r.disponivel
+        ? null
+        : r.cauda_aberta || faixa
+          ? (r.faixa?.[0] ?? null)
+          : r.cauda_inferior
+            ? (r.faixa?.[1] ?? null)
+            : r.percentil;
       const nome = i.nome ?? i.rotulo;
       return {
         codigo: i.codigo,
         sigla: i.sigla,
-        nome: r.cauda_aberta ? `${nome} (acima do último limiar)` : r.cauda_inferior ? `${nome} (abaixo do primeiro limiar)` : nome,
+        nome: r.cauda_aberta
+          ? `${nome} (acima do último limiar)`
+          : r.cauda_inferior
+            ? `${nome} (abaixo do primeiro limiar)`
+            : faixa && r.rotulo
+              ? `${nome} (${r.rotulo})`
+              : nome,
         tem_geometria: i.tem_geometria,
         valor,
         disponivel: valor !== null,
@@ -215,6 +231,17 @@ export function mapaDoUsuario(resp: Esquemas["MapaUsuario"]): RespostaMapa | und
         fonte: i.fonte,
       };
     }),
+  };
+}
+
+/**
+ * Países fora da malha do mapa (`tem_geometria` falso) continuam no ranking e em "Ver dados": o nome
+ * diz que eles não estão desenhados. Sem nome na API, fica o código ISO.
+ */
+export function marcarForaDoMapa(mapa: RespostaMapa): RespostaMapa {
+  return {
+    ...mapa,
+    itens: mapa.itens.map((i) => (i.tem_geometria === false ? { ...i, nome: `${i.nome ?? i.codigo} (fora do mapa)` } : i)),
   };
 }
 
@@ -254,6 +281,15 @@ export function classesSequenciais(valores: readonly number[], n: number): Class
       while (i < limites.length && valor >= (limites[i] ?? Infinity)) i++;
       return i;
     },
+  };
+}
+
+/** Classes com limites dados (ex.: as faixas de posição por país, P25, P50…), em vez de quantis. */
+export function classesComLimites(limites: readonly number[]): ClassesSequenciais {
+  const ordenados = [...new Set(limites)].sort((a, b) => a - b);
+  return {
+    limites: ordenados,
+    classe: (valor) => ordenados.filter((l) => valor >= l).length,
   };
 }
 

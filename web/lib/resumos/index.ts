@@ -12,7 +12,7 @@
 
 import type { components } from "@/lib/api/client";
 import { formatarPercentil, formatarPorcentagem, NBSP } from "@/lib/format";
-import type { ModoExibicao } from "@/lib/state/filtros";
+import { rotuloFaixa, type ModoExibicao } from "@/lib/state/filtros";
 
 type S = components["schemas"];
 export type CamadaResultado = Pick<S["ResultadoCamada"], "camada" | "titulo" | "universo" | "disponivel" | "motivo" | "avisos">;
@@ -593,4 +593,160 @@ export function resumoPatrimonio(bens: number | null, dividas: number | null): F
       avisos: [],
     },
   ];
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Aba Idade e perfil                                                                          */
+/* ------------------------------------------------------------------------------------------ */
+
+/** "renda pessoal — 35-44 anos, masculino, São Paulo" → { medida, faixa: "35-44", resto: "masculino, São Paulo" }. */
+export function partesRotuloCondicional(rotulo: string): { medida: string; faixa: string; resto: string } | null {
+  const m = /^(.+) — (\S+) anos, (.+)$/.exec(rotulo);
+  if (!m) return null;
+  return { medida: m[1]!, faixa: m[2]!, resto: m[3]! };
+}
+
+/**
+ * O mesmo valor em cada faixa etária da PNADC (mesmo sexo e UF): "Com a mesma renda pessoal, a sua
+ * posição seria mais alta na faixa de 14 a 17 anos (P96,1) e mais baixa na de 35 a 44 anos (P74,85)
+ * (masculino, São Paulo, 2025)." Os extremos são os percentis da API, cada um na distribuição da faixa.
+ */
+export function resumoCicloDeVida(itens: readonly (Item | undefined)[]): Frase | null {
+  const com = itens
+    .filter((i): i is Item => !!i && temPosicao(i))
+    .map((i) => ({ i, partes: partesRotuloCondicional(i.rotulo), p: i.resultado.faixa?.[0] ?? i.resultado.percentil ?? 0 }))
+    .filter((x) => x.partes !== null)
+    .sort((a, b) => b.p - a.p);
+  const alta = com[0];
+  const baixa = com[com.length - 1];
+  if (!alta || !baixa || alta === baixa) return null;
+  const { medida, resto } = alta.partes!;
+  return {
+    tipo: "posicao",
+    texto:
+      `Com a mesma ${medida}, a sua posição seria mais alta na faixa de ${rotuloFaixa(alta.partes!.faixa)} (${rotuloPosicao(alta.i.resultado)}) ` +
+      `e mais baixa na de ${rotuloFaixa(baixa.partes!.faixa)} (${rotuloPosicao(baixa.i.resultado)}) (${resto}, ${alta.i.ano}): ` +
+      `cada faixa etária é comparada só com a própria distribuição.`,
+    avisos: [],
+  };
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Aba EUA                                                                                     */
+/* ------------------------------------------------------------------------------------------ */
+
+/** A conversão para dólar que a API aplicou ("convertido em US$ pela PPC … (2,5815 R$ por US$ internacional)"). */
+export function conversaoDolar(item: Pick<Item, "conversoes">): string | null {
+  return item.conversoes.find((c) => c.startsWith("convertido em US$")) ?? null;
+}
+
+/**
+ * O equivalente em dólares pelas duas conversões, com o fator e o ano que a API usou em cada uma:
+ * "Pela PPC, a sua renda entra como US$ 44.037 por ano (P25,75): convertido em US$ pela PPC de 2025
+ * (2,5815 R$ por US$ internacional). Pelo câmbio, como US$ 20.353 (P10,29): …".
+ */
+export function resumoConversaoEua(medida: string, periodo: string, ppc: Item | undefined, cambio: Item | undefined): Frase[] {
+  const uma = (nome: string, item: Item | undefined): string | null => {
+    if (!item || !item.resultado.disponivel || item.valor_usado === null) return null;
+    const conv = conversaoDolar(item);
+    const pos = temPosicao(item) ? ` (${rotuloPosicao(item.resultado)})` : "";
+    return `${nome}, ${formatarValor(item.valor_usado, item.moeda)}${periodo ? ` ${periodo}` : ""}${pos}${conv ? ` — ${conv}` : ""}`;
+  };
+  const a = uma("pela PPC", ppc);
+  const b = uma("pelo câmbio", cambio);
+  if (!a || !b || !ppc || !cambio) return [];
+  const frases: Frase[] = [{ tipo: "posicao", texto: `Em dólares, a sua ${medida} vale: ${a}; ${b}.`, avisos: [] }];
+  if (ppc.valor_usado! > cambio.valor_usado!) {
+    frases.push({
+      tipo: "posicao",
+      texto:
+        "Pela PPC, os mesmos reais valem mais dólares: ela compara o que o dinheiro compra em cada país, e os preços no Brasil são mais baixos que nos EUA. O câmbio é a cotação de mercado da moeda.",
+      avisos: [],
+    });
+  } else if (ppc.valor_usado! < cambio.valor_usado!) {
+    frases.push({
+      tipo: "posicao",
+      texto:
+        "Pelo câmbio, os mesmos reais valem mais dólares: a PPC compara o que o dinheiro compra em cada país, e neste ano os preços no Brasil estavam mais altos que a cotação sugere.",
+      avisos: [],
+    });
+  }
+  return frases;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Aba Mundo                                                                                   */
+/* ------------------------------------------------------------------------------------------ */
+
+/** O que o resumo usa de `GET /mapa/mundo_bem_estar`. */
+export interface MapaPaises {
+  rotulo_metrica: string;
+  unidade: string;
+  ano: number;
+  moeda: string;
+  itens: { codigo: string; nome: string | null; valor: number | null; disponivel: boolean }[];
+}
+
+/**
+ * "A renda diária equivalente (média do bin nacional que cruza P50) vai de US$ 1,23 (Burundi) a
+ * US$ 98,10 (Luxembourg) por dia por pessoa entre os 218 países com dado (2024); no Brasil (Brazil), é
+ * US$ 12,34, a 80ª maior." Só ordena valores da API; o nome do país é o que a API entrega.
+ */
+export function resumoMapaMundo(mapa: MapaPaises, codigo: string | null): Frase[] {
+  const itens = mapa.itens
+    .filter((i): i is MapaPaises["itens"][number] & { valor: number } => i.disponivel && i.valor !== null)
+    .sort((a, b) => b.valor - a.valor);
+  const maior = itens[0];
+  const menor = itens[itens.length - 1];
+  if (!maior || !menor || maior === menor) return [];
+  const nome = (i: MapaPaises["itens"][number]) => i.nome ?? i.codigo;
+  const frases: Frase[] = [
+    {
+      tipo: "posicao",
+      texto:
+        `A renda diária equivalente (${mapa.rotulo_metrica}) vai de ${formatarValor(menor.valor, mapa.moeda)} em ${nome(menor)} a ` +
+        `${formatarValor(maior.valor, mapa.moeda)} em ${nome(maior)}, por dia por pessoa, entre os ${itens.length} países com dado (${mapa.ano}).`,
+      avisos: [],
+    },
+  ];
+  const n = itens.findIndex((i) => i.codigo === codigo);
+  const pais = itens[n];
+  if (pais) {
+    frases.push({
+      tipo: "posicao",
+      texto: `Em ${nome(pais)}, é ${formatarValor(pais.valor, mapa.moeda)} por dia por pessoa, a ${n + 1}ª maior entre os ${itens.length} países (${mapa.ano}).`,
+      avisos: [],
+    });
+  }
+  return frases;
+}
+
+/** O que o resumo usa de `POST /mapa/mundo_bem_estar`: a faixa do perfil em cada país. */
+export interface MapaFaixasPaises {
+  universo: string;
+  ano: number | null;
+  avisos: string[];
+  itens: Pick<Item, "resultado">[];
+}
+
+/**
+ * "Com a mesma renda, você estaria na metade de cima em 134 dos 218 países com resultado; em 61
+ * deles, acima da média do bin de P99 (2024)." Conta as faixas que a API devolveu, país a país.
+ */
+export function resumoFaixasPaises(mapa: MapaFaixasPaises): Frase | null {
+  const com = mapa.itens.filter((i) => i.resultado.disponivel && i.resultado.faixa);
+  if (!com.length) return null;
+  const metadeDeCima = com.filter((i) => i.resultado.faixa![0] >= 50).length;
+  const topo = Math.max(...com.map((i) => i.resultado.faixa![0]));
+  const noTopo = com.filter((i) => i.resultado.faixa![0] === topo);
+  const rotuloTopo = noTopo[0]?.resultado.rotulo;
+  const ano = mapa.ano === null ? "" : ` (${mapa.ano})`;
+  return {
+    tipo: "posicao",
+    texto:
+      `Com a mesma renda per capita, você estaria na metade de cima em ${metadeDeCima} dos ${com.length} países com resultado` +
+      (rotuloTopo ? `; em ${noTopo.length} deles, ${rotuloTopo}` : "") +
+      `${ano}: cada país é comparado só com a própria distribuição.`,
+    avisos: [...mapa.avisos],
+  };
 }
