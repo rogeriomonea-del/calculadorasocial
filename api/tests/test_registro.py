@@ -9,7 +9,7 @@ from app.engine.tipos import Camada, Filtros, Perfil, ResultadoCamada
 from app.services.release import Release
 from tests.fakes import FakeDados
 
-CAMADAS_INICIAIS = (
+CAMADAS = (
     "benchmarks",
     "br_condicional",
     "br_irpf",
@@ -85,12 +85,14 @@ def test_campo_inexistente_no_perfil_e_erro_de_programacao() -> None:
 
 
 def test_camadas_iniciais_registradas_por_descoberta() -> None:
-    assert tuple(c.id for c in camadas()) == CAMADAS_INICIAIS
+    assert tuple(c.id for c in camadas()) == CAMADAS
 
 
-def test_perfil_vazio_deixa_todas_indisponiveis_com_motivo_sem_excecao() -> None:
-    resultados = calcular_todas(Perfil(), Filtros(), FakeDados())
-    assert {r.camada for r in resultados} == {c.id for c in camadas()}
+@pytest.mark.parametrize("real", [False, True])
+def test_perfil_vazio_deixa_todas_indisponiveis_com_motivo_sem_excecao(real: bool, release: Release) -> None:
+    resultados = calcular_todas(Perfil(), Filtros(), release if real else FakeDados())
+    assert tuple(r.camada for r in resultados) == CAMADAS
+    assert len(resultados) == 9
     for r in resultados:
         assert not r.disponivel
         assert r.motivo is not None
@@ -110,7 +112,8 @@ def test_perfil_completo_no_release_real(release: Release) -> None:
         dividas=0.0,
     )
     resultados = calcular_todas(perfil, Filtros(), release)
-    assert tuple(r.camada for r in resultados) == CAMADAS_INICIAIS
+    assert tuple(r.camada for r in resultados) == CAMADAS
+    assert len(resultados) == 9
     for r in resultados:
         assert r.disponivel, (r.camada, r.motivo)
         for item in r.resultados:
