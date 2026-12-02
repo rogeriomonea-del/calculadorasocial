@@ -61,7 +61,8 @@ def test_referencias_do_brasil_da_uf_e_da_spe_sem_percentil() -> None:
 @pytest.mark.parametrize(
     ("idade", "faixa", "texto"),
     [(0, "0-18", "0-18 anos"), (18, "0-18", "0-18 anos"), (19, "19-30", "19-30 anos"),
-     (80, "71-80", "71-80 anos"), (81, "81+", "81 anos ou mais")],
+     (30, "19-30", "19-30 anos"), (31, "31-40", "31-40 anos"), (80, "71-80", "71-80 anos"),
+     (81, "81+", "81 anos ou mais")],
 )  # fmt: skip
 def test_faixa_dos_grandes_numeros(idade: int, faixa: str, texto: str) -> None:
     perfil = Perfil(idade=idade, sexo="feminino", uf="BA")
