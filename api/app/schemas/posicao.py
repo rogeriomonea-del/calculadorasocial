@@ -37,7 +37,26 @@ class Filtros(motor.Filtros):
 
 
 class PedidoPosicao(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "perfil": {
+                        "renda_familiar_mensal": 10000,
+                        "renda_pessoal_mensal": 6000,
+                        "pessoas_na_familia": 3,
+                        "idade": 35,
+                        "sexo": "masculino",
+                        "uf": "SP",
+                        "bens": 800000,
+                        "dividas": 100000,
+                    },
+                    "filtros": {"data_referencia": [2026, 10]},
+                }
+            ]
+        },
+    )
 
     perfil: Perfil
     filtros: Filtros = Filtros()

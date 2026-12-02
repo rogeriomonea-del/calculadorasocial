@@ -1,0 +1,3000 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Calculadora social",
+    "version": "1"
+  },
+  "paths": {
+    "/api/v1/saude": {
+      "get": {
+        "tags": [
+          "saude"
+        ],
+        "summary": "Saude",
+        "operationId": "saude_api_v1_saude_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metadados/fontes": {
+      "get": {
+        "tags": [
+          "metadados"
+        ],
+        "summary": "Fontes",
+        "operationId": "fontes_api_v1_metadados_fontes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FonteCatalogo"
+                  },
+                  "type": "array",
+                  "title": "Response Fontes Api V1 Metadados Fontes Get"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metadados/release": {
+      "get": {
+        "tags": [
+          "metadados"
+        ],
+        "summary": "Release ",
+        "operationId": "release__api_v1_metadados_release_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metadados/camadas": {
+      "get": {
+        "tags": [
+          "metadados"
+        ],
+        "summary": "Camadas",
+        "operationId": "camadas_api_v1_metadados_camadas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Camada"
+                  },
+                  "type": "array",
+                  "title": "Response Camadas Api V1 Metadados Camadas Get"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posicao": {
+      "post": {
+        "tags": [
+          "posicao"
+        ],
+        "summary": "Posicao",
+        "description": "Posição do perfil em todas as camadas registradas; camada sem dados volta disponivel=false.",
+        "operationId": "posicao_api_v1_posicao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoPosicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaPosicao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/distribuicoes/{camada}": {
+      "get": {
+        "tags": [
+          "distribuicoes"
+        ],
+        "summary": "Distribuicoes",
+        "description": "Séries (percentil, valor) que a camada usa; nunca as linhas-máximo da RFB.",
+        "operationId": "distribuicoes_api_v1_distribuicoes__camada__get",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          },
+          {
+            "name": "ano",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1960
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ano das séries; null = mais recente de cada uma",
+              "title": "Ano"
+            },
+            "description": "ano das séries; null = mais recente de cada uma"
+          },
+          {
+            "name": "uf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "sigla da UF (séries brasileiras por UF)",
+              "title": "Uf"
+            },
+            "description": "sigla da UF (séries brasileiras por UF)"
+          },
+          {
+            "name": "sexo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "masculino",
+                    "feminino",
+                    "total"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "br_condicional",
+              "title": "Sexo"
+            },
+            "description": "br_condicional"
+          },
+          {
+            "name": "faixa_etaria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "br_condicional (PNADC) ou eua_patrimonio (SCF), ex. 35-44",
+              "title": "Faixa Etaria"
+            },
+            "description": "br_condicional (PNADC) ou eua_patrimonio (SCF), ex. 35-44"
+          },
+          {
+            "name": "conceito",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "RTB",
+                    "RB1",
+                    "RB2",
+                    "RB3",
+                    "RB4",
+                    "RB5",
+                    "RB6",
+                    "RB7",
+                    "RB8",
+                    "RB9",
+                    "RB10"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "conceito da RFB em br_irpf (padrão RB4)",
+              "title": "Conceito"
+            },
+            "description": "conceito da RFB em br_irpf (padrão RB4)"
+          },
+          {
+            "name": "pais",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "BRA",
+                    "USA"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "mundo_bem_estar: só a curva nacional deste país (padrão: as duas)",
+              "title": "Pais"
+            },
+            "description": "mundo_bem_estar: só a curva nacional deste país (padrão: as duas)"
+          },
+          {
+            "name": "pontos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 5,
+              "description": "máximo de pontos por série",
+              "default": 200,
+              "title": "Pontos"
+            },
+            "description": "máximo de pontos por série"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Distribuicoes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente ou combinação sem dados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/concentracao/{camada}": {
+      "get": {
+        "tags": [
+          "concentracao"
+        ],
+        "summary": "Concentracao",
+        "description": "Curva de Lorenz, participações do topo e da base e Gini aproximado; só fontes com somas por faixa.",
+        "operationId": "concentracao_api_v1_concentracao__camada__get",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          },
+          {
+            "name": "ano",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1960
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ano da fonte; null = mais recente; até o ano corrente",
+              "title": "Ano"
+            },
+            "description": "ano da fonte; null = mais recente; até o ano corrente"
+          },
+          {
+            "name": "conceito",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "RTB",
+                    "RB1",
+                    "RB2",
+                    "RB3",
+                    "RB4",
+                    "RB5",
+                    "RB6",
+                    "RB7",
+                    "RB8",
+                    "RB9",
+                    "RB10"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "conceito de renda da RFB; só em br_irpf (padrão RB4)",
+              "title": "Conceito"
+            },
+            "description": "conceito de renda da RFB; só em br_irpf (padrão RB4)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Concentracao"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente ou sem dados no ano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mapa/{camada}": {
+      "get": {
+        "tags": [
+          "mapa"
+        ],
+        "summary": "Mapa",
+        "description": "Valor de uma métrica (pN, ou a média do bin nacional no mundo) em cada UF ou país.",
+        "operationId": "mapa_api_v1_mapa__camada__get",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          },
+          {
+            "name": "metrica",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "camadas brasileiras: pN com N entre os percentis publicados (padrão p50); mundo_bem_estar: media ou media_bin_p10, _p25, _p50, _p75, _p90, _p99 (padrão media_bin_p50)",
+              "title": "Metrica"
+            },
+            "description": "camadas brasileiras: pN com N entre os percentis publicados (padrão p50); mundo_bem_estar: media ou media_bin_p10, _p25, _p50, _p75, _p90, _p99 (padrão media_bin_p50)"
+          },
+          {
+            "name": "ano",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1960
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "null = mais recente (no mundo, o mais recente observado, não projeção)",
+              "title": "Ano"
+            },
+            "description": "null = mais recente (no mundo, o mais recente observado, não projeção)"
+          },
+          {
+            "name": "conceito",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "RTB",
+                    "RB1",
+                    "RB2",
+                    "RB3",
+                    "RB4",
+                    "RB5",
+                    "RB6",
+                    "RB7",
+                    "RB8",
+                    "RB9",
+                    "RB10"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "br_irpf: a RFB só publica UFs no conceito RB4 (o padrão)",
+              "title": "Conceito"
+            },
+            "description": "br_irpf: a RFB só publica UFs no conceito RB4 (o padrão)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mapa"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente, sem mapa ou sem dados no ano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mapa"
+        ],
+        "summary": "Mapa Usuario",
+        "description": "Posição do perfil em cada UF (ou a faixa entre médias de bin em cada país, no mundo).",
+        "operationId": "mapa_usuario_api_v1_mapa__camada__post",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoMapa"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapaUsuario"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente, sem mapa ou sem dados no ano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{camada}": {
+      "get": {
+        "tags": [
+          "serie"
+        ],
+        "summary": "Serie",
+        "description": "O limiar de um percentil ano a ano, como publicado e a preços do último ano (IPCA).",
+        "operationId": "serie_api_v1_serie__camada__get",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          },
+          {
+            "name": "metrica",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado",
+              "title": "Metrica"
+            },
+            "description": "pN com 0 ≤ N ≤ 100 (padrão p50); interpolado se não publicado"
+          },
+          {
+            "name": "uf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "br_populacao_pc: inclui a série da UF além da do Brasil",
+              "title": "Uf"
+            },
+            "description": "br_populacao_pc: inclui a série da UF além da do Brasil"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Limiares"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente ou sem série histórica",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "serie"
+        ],
+        "summary": "Serie Usuario",
+        "description": "Posição do perfil em cada ano da camada, com o valor deflacionado usado em cada um.",
+        "operationId": "serie_usuario_api_v1_serie__camada__post",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Camada"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoSerie"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieUsuario"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "camada inexistente ou sem série histórica",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Camada": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "entradas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Entradas",
+            "description": "campos do perfil exigidos"
+          },
+          "datasets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Datasets"
+          },
+          "anos": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Anos",
+            "description": "anos com dados em algum dos datasets da camada"
+          },
+          "filtros": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Filtros",
+            "description": "campos de filtros que mudam o resultado da camada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titulo",
+          "universo",
+          "unidade",
+          "entradas",
+          "datasets",
+          "anos",
+          "filtros"
+        ],
+        "title": "Camada"
+      },
+      "Concentracao": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel",
+            "description": "false quando a fonte da camada não publica somas por faixa"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "por que não está disponível"
+          },
+          "universo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universo",
+            "description": "população da curva (em bens: só declarantes com bens > 0)"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade",
+            "description": "unidade do valor somado"
+          },
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "ano da fonte"
+          },
+          "lorenz": {
+            "items": {
+              "$ref": "#/components/schemas/PontoLorenz"
+            },
+            "type": "array",
+            "title": "Lorenz",
+            "description": "de (0, 0) a (100, 100), uma faixa publicada por ponto"
+          },
+          "participacoes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Participacoes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gini_aproximado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gini Aproximado",
+            "description": "1 - 2 * área sob a curva (regra do trapézio), 0 a 1"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fonte"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "disponivel",
+          "motivo",
+          "universo",
+          "unidade",
+          "ano",
+          "lorenz",
+          "participacoes",
+          "gini_aproximado",
+          "fonte"
+        ],
+        "title": "Concentracao"
+      },
+      "Distribuicoes": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/Serie"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "indisponiveis": {
+            "items": {
+              "$ref": "#/components/schemas/SerieIndisponivel"
+            },
+            "type": "array",
+            "title": "Indisponiveis",
+            "description": "séries pedidas que não existem nesta combinação, com o motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "series",
+          "indisponiveis"
+        ],
+        "title": "Distribuicoes"
+      },
+      "Documento": {
+        "properties": {
+          "orgao": {
+            "type": "string",
+            "title": "Orgao"
+          },
+          "documento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documento",
+            "description": "título do documento, quando a fonte o informa"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "baixado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baixado Em",
+            "description": "data do download (ISO 8601); null se transcrito de PDF"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256",
+            "description": "sha256 do arquivo baixado; null se transcrito de PDF"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orgao",
+          "documento",
+          "url",
+          "baixado_em",
+          "sha256"
+        ],
+        "title": "Documento"
+      },
+      "Erro": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "identificador estável do erro, ex. entrada_invalida"
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem",
+            "description": "mensagem em português, sem os valores enviados"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe",
+            "description": "em entrada_invalida: {erros: [{campo, mensagem}]}; null nos demais"
+          },
+          "camada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camada",
+            "description": "camada a que o erro se refere, quando houver"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensagem",
+          "detalhe",
+          "camada"
+        ],
+        "title": "Erro",
+        "description": "Formato único de erro para todo 4xx e 5xx.\n\nSem exemplo no OpenAPI: o FastAPI tira os null dos exemplos, e todo exemplo de erro tem detalhe ou\ncamada null, o que o deixaria fora do próprio schema (os dois campos são obrigatórios)."
+      },
+      "Filtros": {
+        "properties": {
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1960.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "ano da distribuição; null = mais recente; até o ano corrente do release"
+          },
+          "conceito_ir": {
+            "type": "string",
+            "enum": [
+              "RTB",
+              "RB1",
+              "RB2",
+              "RB3",
+              "RB4",
+              "RB5",
+              "RB6",
+              "RB7",
+              "RB8",
+              "RB9",
+              "RB10"
+            ],
+            "title": "Conceito Ir",
+            "default": "RB4"
+          },
+          "conversao_eua": {
+            "type": "string",
+            "enum": [
+              "ppc",
+              "cambio"
+            ],
+            "title": "Conversao Eua",
+            "default": "ppc"
+          },
+          "data_referencia": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Referencia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Filtros"
+      },
+      "Fonte": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id",
+            "description": "identificador do dataset no release"
+          },
+          "ano_ref": {
+            "type": "integer",
+            "title": "Ano Ref",
+            "description": "ano de referência do dado"
+          },
+          "fonte": {
+            "type": "string",
+            "title": "Fonte",
+            "description": "órgão ou publicação de origem"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "endereço do documento de origem"
+          },
+          "localizacao": {
+            "type": "string",
+            "title": "Localizacao",
+            "description": "onde o número está no documento (aba, célula, tabela)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "ano_ref",
+          "fonte",
+          "url",
+          "localizacao"
+        ],
+        "title": "Fonte"
+      },
+      "FonteCatalogo": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "anos": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Anos"
+          },
+          "universo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universo"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          },
+          "documentos": {
+            "items": {
+              "$ref": "#/components/schemas/Documento"
+            },
+            "type": "array",
+            "title": "Documentos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "anos",
+          "universo",
+          "unidade",
+          "documentos"
+        ],
+        "title": "FonteCatalogo"
+      },
+      "ItemMapa": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "código IBGE da UF ou código do país (ISO_A3 das malhas)"
+          },
+          "sigla": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigla",
+            "description": "sigla da UF; null para país"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor",
+            "description": "valor da métrica; null quando indisponível"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fonte"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "sigla",
+          "nome",
+          "valor",
+          "disponivel",
+          "motivo",
+          "fonte"
+        ],
+        "title": "ItemMapa"
+      },
+      "ItemMapaUsuario": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo",
+            "description": "recorte do item, ex. \"Brasil\", \"São Paulo\""
+          },
+          "valor_usado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Usado",
+            "description": "valor do perfil já convertido para a moeda e a base de preço"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/Resultado"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fonte"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "origem da distribuição; null quando indisponível"
+          },
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "ano da distribuição usada"
+          },
+          "moeda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moeda",
+            "description": "moeda do valor usado"
+          },
+          "base_preco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Preco",
+            "description": "base de preço do valor usado"
+          },
+          "conversoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conversoes",
+            "description": "cada conversão aplicada, em português"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "código IBGE da UF ou código do país (ISO_A3 das malhas)"
+          },
+          "sigla": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigla",
+            "description": "sigla da UF; null para país"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rotulo",
+          "valor_usado",
+          "resultado",
+          "fonte",
+          "ano",
+          "moeda",
+          "base_preco",
+          "conversoes",
+          "codigo",
+          "sigla",
+          "nome"
+        ],
+        "title": "ItemMapaUsuario"
+      },
+      "ItemResultado": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo",
+            "description": "recorte do item, ex. \"Brasil\", \"São Paulo\""
+          },
+          "valor_usado": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Usado",
+            "description": "valor do perfil já convertido para a moeda e a base de preço"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/Resultado"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fonte"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "origem da distribuição; null quando indisponível"
+          },
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "ano da distribuição usada"
+          },
+          "moeda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moeda",
+            "description": "moeda do valor usado"
+          },
+          "base_preco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Preco",
+            "description": "base de preço do valor usado"
+          },
+          "conversoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conversoes",
+            "description": "cada conversão aplicada, em português"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rotulo",
+          "valor_usado",
+          "resultado",
+          "fonte",
+          "ano",
+          "moeda",
+          "base_preco",
+          "conversoes"
+        ],
+        "title": "ItemResultado"
+      },
+      "Limiares": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada"
+          },
+          "metrica": {
+            "type": "string",
+            "title": "Metrica"
+          },
+          "rotulo_metrica": {
+            "type": "string",
+            "title": "Rotulo Metrica"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "moeda": {
+            "type": "string",
+            "title": "Moeda"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SerieLimiar"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "metrica",
+          "rotulo_metrica",
+          "unidade",
+          "moeda",
+          "series",
+          "avisos"
+        ],
+        "title": "Limiares"
+      },
+      "Mapa": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada"
+          },
+          "nivel": {
+            "type": "string",
+            "enum": [
+              "uf",
+              "pais"
+            ],
+            "title": "Nivel"
+          },
+          "metrica": {
+            "type": "string",
+            "title": "Metrica"
+          },
+          "rotulo_metrica": {
+            "type": "string",
+            "title": "Rotulo Metrica",
+            "description": "ex. \"P50\" ou \"média do bin nacional que cruza P50\""
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "moeda": {
+            "type": "string",
+            "title": "Moeda"
+          },
+          "base_preco": {
+            "type": "string",
+            "title": "Base Preco"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemMapa"
+            },
+            "type": "array",
+            "title": "Itens",
+            "description": "UFs em ordem de código IBGE ou países em ordem de código"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/Fonte",
+            "description": "fonte comum aos itens; a localização vai do primeiro ao último"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "nivel",
+          "metrica",
+          "rotulo_metrica",
+          "universo",
+          "unidade",
+          "moeda",
+          "base_preco",
+          "ano",
+          "itens",
+          "fonte",
+          "avisos"
+        ],
+        "title": "Mapa"
+      },
+      "MapaUsuario": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada"
+          },
+          "nivel": {
+            "type": "string",
+            "enum": [
+              "uf",
+              "pais"
+            ],
+            "title": "Nivel"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano",
+            "description": "ano das distribuições usadas; null se nenhuma estava disponível"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemMapaUsuario"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "nivel",
+          "titulo",
+          "universo",
+          "unidade",
+          "ano",
+          "itens",
+          "avisos"
+        ],
+        "title": "MapaUsuario"
+      },
+      "Participacoes": {
+        "properties": {
+          "top_1": {
+            "type": "number",
+            "title": "Top 1",
+            "description": "parcela do total com o 1% do topo, em %"
+          },
+          "top_10": {
+            "type": "number",
+            "title": "Top 10",
+            "description": "parcela do total com os 10% do topo, em %"
+          },
+          "metade_inferior": {
+            "type": "number",
+            "title": "Metade Inferior",
+            "description": "parcela do total com os 50% de baixo, em %"
+          }
+        },
+        "type": "object",
+        "required": [
+          "top_1",
+          "top_10",
+          "metade_inferior"
+        ],
+        "title": "Participacoes"
+      },
+      "PedidoMapa": {
+        "properties": {
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          },
+          "filtros": {
+            "$ref": "#/components/schemas/Filtros",
+            "default": {
+              "conceito_ir": "RB4",
+              "conversao_eua": "ppc"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "perfil"
+        ],
+        "title": "PedidoMapa",
+        "description": "Perfil e filtros; o perfil é posicionado em cada UF (perfil.uf é ignorado) ou país.",
+        "examples": [
+          {
+            "filtros": {
+              "data_referencia": [
+                2026,
+                10
+              ]
+            },
+            "perfil": {
+              "bens": 800000,
+              "dividas": 100000,
+              "idade": 35,
+              "pessoas_na_familia": 3,
+              "renda_familiar_mensal": 10000,
+              "renda_pessoal_mensal": 6000,
+              "sexo": "masculino",
+              "uf": "SP"
+            }
+          }
+        ]
+      },
+      "PedidoPosicao": {
+        "properties": {
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          },
+          "filtros": {
+            "$ref": "#/components/schemas/Filtros",
+            "default": {
+              "conceito_ir": "RB4",
+              "conversao_eua": "ppc"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "perfil"
+        ],
+        "title": "PedidoPosicao",
+        "examples": [
+          {
+            "filtros": {
+              "data_referencia": [
+                2026,
+                10
+              ]
+            },
+            "perfil": {
+              "bens": 800000,
+              "dividas": 100000,
+              "idade": 35,
+              "pessoas_na_familia": 3,
+              "renda_familiar_mensal": 10000,
+              "renda_pessoal_mensal": 6000,
+              "sexo": "masculino",
+              "uf": "SP"
+            }
+          }
+        ]
+      },
+      "PedidoSerie": {
+        "properties": {
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          },
+          "filtros": {
+            "$ref": "#/components/schemas/Filtros",
+            "default": {
+              "conceito_ir": "RB4",
+              "conversao_eua": "ppc"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "perfil"
+        ],
+        "title": "PedidoSerie",
+        "description": "Perfil e filtros; filtros.ano não se aplica, pois a série percorre todos os anos da camada.",
+        "examples": [
+          {
+            "filtros": {
+              "data_referencia": [
+                2026,
+                10
+              ]
+            },
+            "perfil": {
+              "bens": 800000,
+              "dividas": 100000,
+              "idade": 35,
+              "pessoas_na_familia": 3,
+              "renda_familiar_mensal": 10000,
+              "renda_pessoal_mensal": 6000,
+              "sexo": "masculino",
+              "uf": "SP"
+            }
+          }
+        ]
+      },
+      "Perfil": {
+        "properties": {
+          "renda_pessoal_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renda Pessoal Mensal"
+          },
+          "renda_familiar_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renda Familiar Mensal"
+          },
+          "pessoas_na_familia": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pessoas Na Familia"
+          },
+          "idade": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idade"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculino",
+                  "feminino"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf",
+            "description": "sigla da UF; existe na tabela de UFs do release"
+          },
+          "escolaridade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escolaridade"
+          },
+          "bens": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bens",
+            "description": "bens e direitos brutos"
+          },
+          "dividas": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dividas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Perfil",
+        "description": "Valores do usuário em R$ correntes da data de referência; campo omitido ou null = não informado."
+      },
+      "Ponto": {
+        "properties": {
+          "percentil": {
+            "type": "number",
+            "title": "Percentil"
+          },
+          "valor": {
+            "type": "number",
+            "title": "Valor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "percentil",
+          "valor"
+        ],
+        "title": "Ponto"
+      },
+      "PontoLimiar": {
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor",
+            "description": "limiar como publicado; null acima do último limiar do ano"
+          },
+          "base_preco": {
+            "type": "string",
+            "title": "Base Preco",
+            "description": "base de preço do valor publicado"
+          },
+          "valor_real": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Real",
+            "description": "o limiar na base_preco_real da série"
+          },
+          "projecao": {
+            "type": "boolean",
+            "title": "Projecao",
+            "description": "ano de projeção ou nowcast (só no mundo)"
+          },
+          "interpolado": {
+            "type": "boolean",
+            "title": "Interpolado",
+            "description": "o percentil não é publicado no ano; valor interpolado (em log)"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/Fonte"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ano",
+          "valor",
+          "base_preco",
+          "valor_real",
+          "projecao",
+          "interpolado",
+          "fonte"
+        ],
+        "title": "PontoLimiar"
+      },
+      "PontoLorenz": {
+        "properties": {
+          "pop_acum": {
+            "type": "number",
+            "title": "Pop Acum",
+            "description": "população acumulada, em % do universo (0 a 100)"
+          },
+          "renda_acum": {
+            "type": "number",
+            "title": "Renda Acum",
+            "description": "valor acumulado, em % do total (0 a 100)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pop_acum",
+          "renda_acum"
+        ],
+        "title": "PontoLorenz"
+      },
+      "PontoSerieUsuario": {
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "projecao": {
+            "type": "boolean",
+            "title": "Projecao",
+            "description": "ano de projeção ou nowcast (só no mundo)"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResultado"
+            },
+            "type": "array",
+            "title": "Itens",
+            "description": "os itens da camada neste ano, como em /posicao"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ano",
+          "projecao",
+          "disponivel",
+          "motivo",
+          "itens",
+          "avisos"
+        ],
+        "title": "PontoSerieUsuario"
+      },
+      "Release": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "gerado_em": {
+            "type": "string",
+            "title": "Gerado Em",
+            "description": "data de geração do release (ISO 8601)"
+          },
+          "tabelas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Tabela"
+            },
+            "type": "object",
+            "title": "Tabelas",
+            "description": "por arquivo do release"
+          },
+          "linhas_por_dataset_id": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Linhas Por Dataset Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao",
+          "gerado_em",
+          "tabelas",
+          "linhas_por_dataset_id"
+        ],
+        "title": "Release"
+      },
+      "RespostaPosicao": {
+        "properties": {
+          "release": {
+            "type": "string",
+            "title": "Release",
+            "description": "versão do release usado"
+          },
+          "camadas": {
+            "items": {
+              "$ref": "#/components/schemas/ResultadoCamada"
+            },
+            "type": "array",
+            "title": "Camadas",
+            "description": "todas as camadas registradas, em ordem de id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "release",
+          "camadas"
+        ],
+        "title": "RespostaPosicao"
+      },
+      "Resultado": {
+        "properties": {
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel",
+            "description": "false quando não há como calcular; ver motivo"
+          },
+          "percentil": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentil",
+            "description": "percentil (0 a 100); null em cauda aberta ou indisponível"
+          },
+          "faixa": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faixa",
+            "description": "(mínimo, máximo) de percentis compatíveis"
+          },
+          "cauda_aberta": {
+            "type": "boolean",
+            "title": "Cauda Aberta",
+            "description": "valor acima do último limiar publicado"
+          },
+          "cauda_inferior": {
+            "type": "boolean",
+            "title": "Cauda Inferior",
+            "description": "valor abaixo do primeiro limiar, sem âncora em zero"
+          },
+          "rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo",
+            "description": "texto da posição, ex. \"acima de P99,99\""
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "por que não está disponível"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos",
+            "description": "ressalvas sobre o resultado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "disponivel",
+          "percentil",
+          "faixa",
+          "cauda_aberta",
+          "cauda_inferior",
+          "rotulo",
+          "motivo",
+          "avisos"
+        ],
+        "title": "Resultado"
+      },
+      "ResultadoCamada": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada",
+            "description": "id da camada"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo",
+            "description": "população com que o perfil é comparado"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade",
+            "description": "unidade dos valores"
+          },
+          "resultados": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResultado"
+            },
+            "type": "array",
+            "title": "Resultados"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "por que a camada não está disponível"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "titulo",
+          "universo",
+          "unidade",
+          "resultados",
+          "disponivel",
+          "motivo",
+          "avisos"
+        ],
+        "title": "ResultadoCamada"
+      },
+      "Saude": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "release": {
+            "type": "string",
+            "title": "Release",
+            "description": "versão do release carregado"
+          },
+          "camadas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Camadas",
+            "description": "ids das camadas registradas"
+          },
+          "carregado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Carregado Em",
+            "description": "quando o release foi carregado (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "release",
+          "camadas",
+          "carregado_em"
+        ],
+        "title": "Saude"
+      },
+      "Serie": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "moeda": {
+            "type": "string",
+            "title": "Moeda"
+          },
+          "base_preco": {
+            "type": "string",
+            "title": "Base Preco"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/Fonte"
+          },
+          "pontos": {
+            "items": {
+              "$ref": "#/components/schemas/Ponto"
+            },
+            "type": "array",
+            "title": "Pontos",
+            "description": "subamostra que mantém o primeiro e o último ponto e os mais próximos de P50, P90 e P99"
+          },
+          "ultimo_percentil": {
+            "type": "number",
+            "title": "Ultimo Percentil",
+            "description": "último limiar publicado; acima dele a cauda é aberta"
+          },
+          "anos_disponiveis": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Anos Disponiveis"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos",
+            "description": "ressalvas sobre a série"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rotulo",
+          "universo",
+          "unidade",
+          "moeda",
+          "base_preco",
+          "ano",
+          "fonte",
+          "pontos",
+          "ultimo_percentil",
+          "anos_disponiveis",
+          "avisos"
+        ],
+        "title": "Serie"
+      },
+      "SerieIndisponivel": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rotulo",
+          "motivo"
+        ],
+        "title": "SerieIndisponivel"
+      },
+      "SerieLimiar": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo"
+          },
+          "base_preco_real": {
+            "type": "string",
+            "title": "Base Preco Real",
+            "description": "preços do último ano pelo IPCA (média anual; dezembro para estoques), ou a base constante já publicada pela fonte"
+          },
+          "pontos": {
+            "items": {
+              "$ref": "#/components/schemas/PontoLimiar"
+            },
+            "type": "array",
+            "title": "Pontos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rotulo",
+          "universo",
+          "base_preco_real",
+          "pontos"
+        ],
+        "title": "SerieLimiar"
+      },
+      "SerieUsuario": {
+        "properties": {
+          "camada": {
+            "type": "string",
+            "title": "Camada"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "universo": {
+            "type": "string",
+            "title": "Universo"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "pontos": {
+            "items": {
+              "$ref": "#/components/schemas/PontoSerieUsuario"
+            },
+            "type": "array",
+            "title": "Pontos"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos",
+            "description": "ressalvas da série, ex. a conferência com a SIDRA 7526"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camada",
+          "titulo",
+          "universo",
+          "unidade",
+          "pontos",
+          "avisos"
+        ],
+        "title": "SerieUsuario"
+      },
+      "Tabela": {
+        "properties": {
+          "linhas": {
+            "type": "integer",
+            "title": "Linhas"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linhas",
+          "sha256"
+        ],
+        "title": "Tabela"
+      }
+    }
+  }
+}

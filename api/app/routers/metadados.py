@@ -3,12 +3,12 @@ from fastapi import APIRouter
 from app.dependencias import ReleaseCarregado
 from app.engine.registro import camadas as camadas_registradas
 from app.schemas import metadados as s
-from app.schemas.erro import Erro
+from app.schemas.erro import RESPOSTAS_SEM_ENTRADA
 
 router = APIRouter(
     prefix="/metadados",
     tags=["metadados"],
-    responses={503: {"model": Erro, "description": "release não carregado"}},
+    responses=RESPOSTAS_SEM_ENTRADA,
 )
 
 # filtros que mudam o resultado de cada camada, além de "ano" (todas); a camada não declara isso
