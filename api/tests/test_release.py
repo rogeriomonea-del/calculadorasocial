@@ -586,3 +586,115 @@ def test_somas_reais(release: Release) -> None:
     bens = release.somas("RFB_BENS_CENTIS_T3")
     assert bens is not None and bens.fonte.ano_ref == 2021 and len(bens.faixas) == 118
     assert "com bens > 0" in bens.universo
+
+
+# --- mapas e séries: países do mundo, UFs e SIDRA 7526 ------------------------------------------
+
+
+def _pais(**kw: object) -> dict[str, object]:
+    linha: dict[str, object] = {
+        "ano": 2024, "code": "BRA", "media": 20.0, "media_bin_p10": 2.0, "media_bin_p25": 5.0,
+        "media_bin_p50": 10.0, "media_bin_p75": 20.0, "media_bin_p90": 40.0, "media_bin_p99": 150.0,
+        "moeda": "USD_PPP2021", "base_preco": "PPP_2021", "dataset_id": "WB_PIP_1000BIN_2021PPP",
+        "ano_ref": 2024, "fonte": "WB_1000BIN", "url": "https://wb.invalido/",
+        "localizacao": "code=BRA year=2024 quantile=1..1000",
+    }  # fmt: skip
+    linha.update(kw)
+    return linha
+
+
+def _malha(*paises: tuple[str, str]) -> dict[str, object]:
+    return {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"ISO_A3": c, "NAME": n, "CONTINENT": "x"}, "geometry": None}
+            for c, n in paises
+        ],
+    }
+
+
+def test_paises_do_mundo_com_nome_da_malha(tmp_path: Path) -> None:
+    linhas = [_pais(), _pais(code="TUV", media=5.0, localizacao="code=TUV year=2024 quantile=1..1000")]
+    r = Release(rs.escrever(tmp_path, mundo_paises=linhas, malha_mundo=_malha(("BRA", "Brazil"))))
+    brasil, tuvalu = r.paises(2024)  # em ordem de código
+    assert (brasil.codigo, brasil.nome) == ("BRA", "Brazil")
+    assert (tuvalu.codigo, tuvalu.nome) == ("TUV", "TUV")  # fora da malha de 110 m: o código
+    assert brasil.metricas["media"] == 20.0 and brasil.metricas["media_bin_p99"] == 150.0
+    assert tuple(brasil.metricas) == ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))
+    assert (brasil.moeda, brasil.base_preco) == ("USD_PPP2021", "PPP_2021")
+    assert brasil.fonte == Fonte(
+        "WB_PIP_1000BIN_2021PPP",
+        2024,
+        "WB_1000BIN",
+        "https://wb.invalido/",
+        "code=BRA year=2024 quantile=1..1000",
+    )
+    assert r.paises(1900) == ()
+
+
+def test_pais_repetido_no_ano_falha_na_carga(tmp_path: Path) -> None:
+    rs.escrever(tmp_path, mundo_paises=[_pais(), _pais()])
+    with pytest.raises(ErroRelease, match="mundo_paises repetido: BRA 2024"):
+        Release(tmp_path)
+
+
+def test_malha_do_mundo_ausente_falha_na_carga(tmp_path: Path) -> None:
+    rs.escrever(tmp_path)
+    (tmp_path / "v1" / "malhas" / "mundo.geojson").unlink()
+    with pytest.raises(ErroRelease, match=r"malhas/mundo\.geojson"):
+        Release(tmp_path)
+
+
+def _sidra_7526(**kw: object) -> dict[str, object]:
+    linha: dict[str, object] = {
+        "dataset_id": "IBGE_SIDRA_7526", "ano_ref": 2012, "fonte": "IBGE_SIDRA_7526",
+        "url": "https://sidra.invalido/7526", "localizacao": "t7526 c1019=P50 Brasil 2012",
+        "recorte_geo": "Brasil", "ano": 2012, "percentil": 50.0, "valor": 1056.0, "moeda": "BRL",
+        "base_preco": "precos_medios_2025",
+    }  # fmt: skip
+    linha.update(kw)
+    return linha
+
+
+def test_sidra_7526_por_recorte_ano_e_percentil(tmp_path: Path) -> None:
+    r = Release(rs.escrever(tmp_path, sidra_7526=[_sidra_7526()]))
+    valor, fonte = r.sidra_7526("Brasil", 2012, 50.0) or (None, None)
+    assert valor == 1056.0
+    assert fonte == Fonte(
+        "IBGE_SIDRA_7526",
+        2012,
+        "IBGE_SIDRA_7526",
+        "https://sidra.invalido/7526",
+        "t7526 c1019=P50 Brasil 2012",
+    )
+    assert r.sidra_7526("Brasil", 2013, 50.0) is None
+    assert r.sidra_7526("Bahia", 2012, 50.0) is None
+
+
+def test_sidra_7526_repetida_ou_fora_de_precos_de_2025_falha_na_carga(tmp_path: Path) -> None:
+    rs.escrever(tmp_path / "a", sidra_7526=[_sidra_7526(), _sidra_7526()])
+    with pytest.raises(ErroRelease, match="sidra_7526 repetida"):
+        Release(tmp_path / "a")
+    rs.escrever(tmp_path / "b", sidra_7526=[_sidra_7526(base_preco="precos_medios_2024")])
+    with pytest.raises(ErroRelease, match="sidra_7526"):
+        Release(tmp_path / "b")
+
+
+def test_ufs_em_ordem_de_codigo(tmp_path: Path) -> None:
+    ufs = [
+        {"codigo": "35", "sigla": "SP", "nome": "São Paulo"},
+        {"codigo": "29", "sigla": "BA", "nome": "Bahia"},
+    ]
+    r = Release(rs.escrever(tmp_path, ufs=ufs))
+    assert r.ufs() == (("29", "BA", "Bahia"), ("35", "SP", "São Paulo"))
+
+
+def test_paises_ufs_e_7526_reais(release: Release) -> None:
+    paises = release.paises(2024)
+    assert len(paises) == 218
+    brasil = next(p for p in paises if p.codigo == "BRA")
+    assert brasil.nome == "Brazil" and brasil.fonte.localizacao == "code=BRA year=2024 quantile=1..1000"
+    assert len(release.ufs()) == 27 and release.ufs()[0] == ("11", "RO", "Rondônia")
+    valor, _ = release.sidra_7526("Brasil", 2025, 50.0) or (None, None)
+    assert valor == 1490.0
+    assert release.sidra_7526("Ceará", 2012, 50.0) is not None

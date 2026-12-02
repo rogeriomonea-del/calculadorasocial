@@ -48,6 +48,31 @@ ESQUEMAS: dict[str, dict[str, pa.DataType]] = {
         "localizacao": _S,
         "projecao": _B,
     },
+    "mundo_paises": {
+        "ano": _I,
+        "code": _S,
+        **{c: _F for c in ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))},
+        "moeda": _S,
+        "base_preco": _S,
+        "dataset_id": _S,
+        "ano_ref": _I,
+        "fonte": _S,
+        "url": _S,
+        "localizacao": _S,
+    },
+    "sidra_7526": {
+        "dataset_id": _S,
+        "ano_ref": _I,
+        "fonte": _S,
+        "url": _S,
+        "localizacao": _S,
+        "recorte_geo": _S,
+        "ano": _I,
+        "percentil": _F,
+        "valor": _F,
+        "moeda": _S,
+        "base_preco": _S,
+    },
     "ipca_anual": {"ano": _I, "indice_medio": _F, "completo": _B},
     "ipca_indice": {"ano": _I, "mes": _I, "numero_indice": _F},
     "ppc": {"pais": _S, "ano": _I, "fator_ppc": _F},
@@ -147,14 +172,18 @@ def escrever(
     ativo: str | None = "v1",
     manifesto: dict[str, Any] | None = None,
     sem_manifesto: bool = False,
+    malha_mundo: dict[str, Any] | None = None,
     **outras: list[dict[str, Any]],
 ) -> Path:
-    """Escreve raiz/v1/*.parquet, raiz/v1/manifest.json e raiz/ACTIVE; devolve raiz."""
+    """Escreve raiz/v1/*.parquet, raiz/v1/manifest.json, raiz/v1/malhas/mundo.geojson e raiz/ACTIVE;
+    devolve raiz."""
     pasta = raiz / "v1"
     pasta.mkdir(parents=True)
     tabelas: dict[str, list[dict[str, Any]]] = {
         "distribuicoes": _rb4_basico() if distribuicoes is None else distribuicoes,
         "mundo_cdf": [],
+        "mundo_paises": [],
+        "sidra_7526": [],
         "ipca_anual": [{"ano": 2024, "indice_medio": 10.0, "completo": True}],
         "ipca_indice": [{"ano": 2024, "mes": 12, "numero_indice": 11.0}],
         "ppc": [],
@@ -168,6 +197,9 @@ def escrever(
     for nome, linhas in tabelas.items():
         esquema = pa.schema(list(ESQUEMAS[nome].items()))
         pq.write_table(pa.Table.from_pylist(linhas, schema=esquema), pasta / f"{nome}.parquet")
+    (pasta / "malhas").mkdir()
+    malha = {"type": "FeatureCollection", "features": []} if malha_mundo is None else malha_mundo
+    (pasta / "malhas" / "mundo.geojson").write_text(json.dumps(malha), encoding="utf-8")
     if not sem_manifesto:
         conteudo = manifesto_basico() if manifesto is None else manifesto
         (pasta / "manifest.json").write_text(json.dumps(conteudo), encoding="utf-8")

@@ -68,6 +68,18 @@ class Somas:
 
 
 @dataclass(frozen=True)
+class Pais:
+    """Um país num ano de mundo_paises: médias do bin nacional de 0,1% que cruza cada percentil."""
+
+    codigo: str  # código do PIP, o mesmo ISO_A3 de malhas/mundo.geojson
+    nome: str  # NAME da malha; o próprio código quando o país não está na malha de 110 m
+    metricas: dict[str, float]  # METRICAS_PAIS -> US$ PPC 2021 por pessoa por dia
+    moeda: str
+    base_preco: str
+    fonte: Fonte
+
+
+@dataclass(frozen=True)
 class _Descricao:
     universo: str  # sem recorte de sexo e faixa etária; pode usar {ano} e {onde}
     unidade: str
@@ -132,6 +144,10 @@ RECORTE_MUNDO = "Mundo"
 _VARIAVEL_MUNDO = "welfare_per_capita_dia"
 # mundo_cdf traz a média de cada bin de 0,1% no percentil superior do bin; ela é posicionada no meio do bin
 _MEIO_BIN = 0.05
+# média do país e média do bin nacional que cruza P10 … P99, em ordem
+METRICAS_PAIS = ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))
+SIDRA_7526 = "IBGE_SIDRA_7526"
+_BASE_7526 = "precos_medios_2025"  # a 7526 vem deflacionada pelo IBGE para preços médios de 2025
 
 # unidade dos valores de referência, por (dataset_id, periodicidade)
 _UNIDADES_REFERENCIA = {
@@ -168,6 +184,14 @@ _COLUNAS: dict[str, list[str]] = {
     "mundo_cdf": [
         "ano", "percentil", "valor", "moeda", "base_preco", "dataset_id", "ano_ref", "fonte", "url",
         "localizacao", "projecao",
+    ],
+    "mundo_paises": [
+        "ano", "code", *METRICAS_PAIS, "moeda", "base_preco", "dataset_id", "ano_ref", "fonte", "url",
+        "localizacao",
+    ],
+    "sidra_7526": [
+        "dataset_id", "ano_ref", "fonte", "url", "localizacao", "recorte_geo", "ano", "percentil", "valor",
+        "base_preco",
     ],
     "ipca_anual": ["ano", "indice_medio", "completo"],
     "ipca_indice": ["ano", "mes", "numero_indice"],
@@ -281,6 +305,8 @@ class Release(Dados):
         self._carregar_somas(distribuicoes)
         self._carregar_referencias(distribuicoes, benchmarks)
         self._carregar_auxiliares()
+        self._carregar_paises()
+        self._carregar_7526()
         self._catalogo = self._montar_catalogo(downloads, distribuicoes, mundo, benchmarks)
 
     # --- carga ---------------------------------------------------------------------------
@@ -532,6 +558,42 @@ class Release(Dados):
             },
         }
 
+    def _carregar_paises(self) -> None:
+        malha = self.pasta / "malhas" / "mundo.geojson"
+        try:
+            nomes = {
+                f["properties"]["ISO_A3"]: f["properties"]["NAME"]
+                for f in json.loads(malha.read_text(encoding="utf-8"))["features"]
+            }
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            raise ErroRelease(f"não foi possível ler malhas/mundo.geojson: {e!r}") from e
+        self._paises_ano: dict[int, dict[str, Pais]] = defaultdict(dict)
+        for linha in self._ler("mundo_paises"):
+            ano, codigo = linha["ano"], linha["code"]
+            if linha["dataset_id"] != MUNDO:
+                raise ErroRelease(f"mundo_paises com dataset_id inesperado: {linha['dataset_id']}")
+            if codigo in self._paises_ano[ano]:
+                raise ErroRelease(f"mundo_paises repetido: {codigo} {ano}")
+            self._paises_ano[ano][codigo] = Pais(
+                codigo=codigo,
+                nome=nomes.get(codigo, codigo),
+                metricas={m: linha[m] for m in METRICAS_PAIS},
+                moeda=linha["moeda"],
+                base_preco=linha["base_preco"],
+                fonte=Fonte(MUNDO, linha["ano_ref"], linha["fonte"], linha["url"], linha["localizacao"]),
+            )
+
+    def _carregar_7526(self) -> None:
+        self._7526: dict[tuple[str, int, float], tuple[float, Fonte]] = {}
+        for linha in self._ler("sidra_7526"):
+            chave = (linha["recorte_geo"], linha["ano"], linha["percentil"])
+            if linha["dataset_id"] != SIDRA_7526 or linha["base_preco"] != _BASE_7526:
+                raise ErroRelease(f"sidra_7526 fora do esperado ({SIDRA_7526} a {_BASE_7526}) em {chave}")
+            if chave in self._7526:
+                raise ErroRelease(f"sidra_7526 repetida: {chave}")
+            fonte = Fonte(SIDRA_7526, linha["ano_ref"], linha["fonte"], linha["url"], linha["localizacao"])
+            self._7526[chave] = (linha["valor"], fonte)
+
     def _montar_catalogo(
         self,
         downloads: dict[str, tuple[str, str]],
@@ -679,3 +741,15 @@ class Release(Dados):
 
     def uf(self, sigla: str) -> tuple[str, str] | None:
         return self._ufs.get(sigla)
+
+    def ufs(self) -> tuple[tuple[str, str, str], ...]:
+        """(código IBGE, sigla, nome) de todas as UFs, em ordem de código."""
+        return tuple(sorted((codigo, sigla, nome) for sigla, (codigo, nome) in self._ufs.items()))
+
+    def paises(self, ano: int) -> tuple[Pais, ...]:
+        """Países de mundo_paises no ano, em ordem de código; vazio se o ano não existe."""
+        return tuple(p for _, p in sorted(self._paises_ano.get(ano, {}).items()))
+
+    def sidra_7526(self, recorte_geo: str, ano: int, percentil: float) -> tuple[float, Fonte] | None:
+        """Limiar da SIDRA 7526 (preços médios de 2025, deflator do IBGE) e a fonte da linha."""
+        return self._7526.get((recorte_geo, ano, percentil))
