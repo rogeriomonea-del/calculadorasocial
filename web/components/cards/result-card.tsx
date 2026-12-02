@@ -119,7 +119,11 @@ function Numero({ estado, destaque }: { estado: EstadoResultado; destaque: boole
   }
 }
 
-/** Régua 0–100 com a posição marcada (só na versão destacada). */
+/**
+ * Régua 0–100 com a posição marcada (só na versão destacada). É uma leitura, não um controle:
+ * trilho fino sem raio e um tique vertical, para não parecer o polegar arrastável do AgeSlider.
+ * O tique nunca sai do trilho: perto de P100 ele se alinha pela borda direita.
+ */
 function Regua({ estado }: { estado: EstadoResultado }) {
   let de: number;
   let ate: number;
@@ -130,15 +134,15 @@ function Regua({ estado }: { estado: EstadoResultado }) {
   const intervalo = estado.tipo === "faixa";
   return (
     <div aria-hidden="true" className="mt-6">
-      <div className="relative h-1.5 rounded-full bg-muted">
+      <div className="relative h-1 bg-muted">
         <div
-          className={cn("absolute inset-y-0 rounded-full", intervalo ? "bg-warning" : "bg-primary")}
-          style={{ left: `${de}%`, width: `${Math.max(ate - de, 0.6)}%` }}
+          className={cn("absolute inset-y-0", intervalo ? "bg-warning" : "bg-primary")}
+          style={{ left: `${de}%`, width: `${Math.max(Math.min(ate, 100) - de, 0.6)}%` }}
         />
         {intervalo ? null : (
           <div
-            className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary bg-foreground"
-            style={{ left: `${ate}%` }}
+            className={cn("absolute top-1/2 h-3 w-0.5 -translate-y-1/2 bg-foreground", ate > 97 ? "-translate-x-full" : "-translate-x-1/2")}
+            style={{ left: `${Math.min(ate, 100)}%` }}
           />
         )}
       </div>
@@ -163,8 +167,9 @@ export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos
       aria-busy={carregando || undefined}
       aria-label={titulo}
       className={cn(
-        "flex flex-col rounded-xl border bg-surface",
-        destaque ? "border-primary/40 p-6 shadow-edge sm:p-8" : "border-border p-5 sm:p-6",
+        "flex flex-col",
+        // Só o resultado principal é um cartão; os demais são blocos abertos com filete no topo.
+        destaque ? "rounded-xl border border-border bg-surface p-6 sm:p-8" : "rounded-none border-t border-border pt-5",
         className,
       )}
     >
@@ -215,9 +220,7 @@ export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos
             </div>
           ) : null}
 
-          {/* Empurra universo/ano para o pé: cartões lado a lado alinham o rodapé. */}
-          <div aria-hidden="true" className="min-h-5 flex-1" />
-          <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-t border-border pt-4 text-xs">
+          <dl className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-t border-border pt-4 text-xs">
             <div className="min-w-0">
               <dt className="text-muted-foreground">Universo</dt>
               <dd className="mt-0.5 text-foreground-soft">{universo}</dd>
@@ -233,7 +236,7 @@ export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos
   );
 }
 
-/** Versão destacada do resultado principal: número maior, borda da marca e régua de posição. */
+/** Versão destacada do resultado principal: o único cartão, com número maior e régua de posição. */
 export function HeroCard(props: Omit<ResultCardProps, "destaque">) {
   return <ResultCard {...props} destaque />;
 }

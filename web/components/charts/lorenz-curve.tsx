@@ -75,7 +75,7 @@ function opcaoLorenz(pontos: readonly PontoLorenz[], part: ParticipacoesLorenz |
         renderItem: (_p: unknown, api: ApiCustom) => ({
           type: "polygon",
           shape: { points: pontos.map((p) => api.coord([p.pop, p.renda])) },
-          style: { fill: CORES.destaque, opacity: 0.12 },
+          style: { fill: CORES.populacao, opacity: 0.12 },
         }),
         tooltip: { show: false },
         z: 1,
@@ -96,13 +96,13 @@ function opcaoLorenz(pontos: readonly PontoLorenz[], part: ParticipacoesLorenz |
         type: "line",
         name: "Curva de Lorenz",
         data: pontos.map((p) => [p.pop, p.renda]),
-        lineStyle: { color: CORES.destaque, width: 2 },
-        itemStyle: { color: CORES.destaque },
+        lineStyle: { color: CORES.populacao, width: 2 },
+        itemStyle: { color: CORES.populacao },
         z: 3,
         markPoint: {
           symbol: "circle",
           symbolSize: 8,
-          itemStyle: { color: CORES.usuario, borderColor: CORES.superficie, borderWidth: 2 },
+          itemStyle: { color: CORES.texto, borderColor: CORES.fundo, borderWidth: 2 },
           silent: true,
           data: anotacoes.map((a) => ({
             coord: a.coord,
@@ -187,9 +187,9 @@ export function LorenzCurve({ pontos, participacoes, gini, estado, nota, ...mold
       nota={notaFinal}
       dados={pontos ? tabelaLorenz(pontos) : undefined}
       legenda={[
-        { rotulo: "Curva de Lorenz", cor: CORES.destaque, forma: "linha" },
+        { rotulo: "Curva de Lorenz", cor: CORES.populacao, forma: "linha" },
         { rotulo: "Igualdade perfeita", cor: CORES.referencia, forma: "tracejado" },
-        { rotulo: "Concentração", cor: CORES.destaque, forma: "area" },
+        { rotulo: "Concentração", cor: CORES.populacao, forma: "area" },
       ]}
     >
       <EChart opcao={opcao} altura={(c) => (c.compacto ? ALTURA.compacto : ALTURA.normal)} rotulo={descricao} />

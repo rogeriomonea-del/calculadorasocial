@@ -174,11 +174,26 @@ describe("formatação dos eixos", () => {
     expect(formatarValor(30.44, "USD_PPP2021")).toBe("US$ 30,44");
   });
 
-  it("o eixo da curva termina num teto redondo", async () => {
-    const { limiteEixo } = await import("@/components/charts/distribution-curve");
-    const pontos = [{ percentil: 99, valor: 15214 }];
-    expect(limiteEixo(pontos)).toBe(20000);
-    expect(limiteEixo(pontos, { valor: 71051, percentil: null }, "log")).toBe(100000);
+  it("o eixo termina no último limiar mais uma faixa de cauda de 10% do plot, sem arredondar", async () => {
+    const { dominioX, FRACAO_CAUDA } = await import("@/components/charts/distribution-curve");
+    const pontos = [
+      { percentil: 5, valor: 299 },
+      { percentil: 99, valor: 15214 },
+    ];
+    const linear = dominioX(pontos, "linear");
+    expect(linear.min).toBe(0);
+    expect((linear.max - 15214) / (linear.max - linear.min)).toBeCloseTo(FRACAO_CAUDA, 10);
+    const log = dominioX(pontos, "log");
+    expect(log.min).toBe(100);
+    const l = (v: number) => Math.log10(v);
+    expect((l(log.max) - l(15214)) / (l(log.max) - l(log.min))).toBeCloseTo(FRACAO_CAUDA, 10);
+  });
+
+  it("em log, a altura da barra é a fatia por dobra de renda (área proporcional às pessoas)", async () => {
+    const { densidadePorDobra } = await import("@/lib/charts/dados");
+    expect(densidadePorDobra({ de: 1000, ate: 4000, participacao: 10 }, 100)).toBe(5);
+    // A faixa que começa em 0 é medida a partir do início do eixo.
+    expect(densidadePorDobra({ de: 0, ate: 400, participacao: 6 }, 100)).toBe(3);
   });
 });
 

@@ -94,7 +94,7 @@ function GraficoMapa({
           top: 4,
           bottom: 4,
           aspectScale: malha === "mundo" ? 1 : 0.92,
-          itemStyle: { areaColor: hachura, borderColor: CORES.superficie, borderWidth: cfg.borda },
+          itemStyle: { areaColor: hachura, borderColor: CORES.fundo, borderWidth: cfg.borda },
           emphasis: {
             label: { show: false },
             itemStyle: { areaColor: hachura, borderColor: CORES.texto, borderWidth: 1 },
@@ -109,7 +109,8 @@ function GraficoMapa({
               nomeLegivel: i.nome ?? i.sigla ?? i.codigo,
               itemStyle: {
                 areaColor: cor,
-                ...(ehDestaque ? { borderColor: CORES.texto, borderWidth: 2 } : {}),
+                // A região de quem consulta é a única na cor da marca (contorno).
+                ...(ehDestaque ? { borderColor: CORES.usuario, borderWidth: 2 } : {}),
               },
               emphasis: { itemStyle: { areaColor: cor, borderColor: CORES.texto, borderWidth: 1.5 } },
               z: ehDestaque ? 3 : 1,
@@ -149,6 +150,11 @@ function Choropleth({
 }: ChoroplethProps & { malha: NomeMalha; comRanking?: boolean }) {
   const [estadoMalha, tentarDeNovo] = useMalha(malha);
   const [modo, setModo] = React.useState<"mapa" | "ranking">("mapa");
+  // O mapa-múndi fica ilegível com menos de 640 px (a Europa vira poucos pixels): no celular ele
+  // abre no ranking. Decidido no cliente, depois da hidratação.
+  React.useEffect(() => {
+    if (malha === "mundo" && window.matchMedia("(max-width: 639px)").matches) setModo("ranking");
+  }, [malha]);
   const moeda: MoedaApi = mapa?.moeda ?? "BRL";
   const disponiveis = React.useMemo(
     () => (mapa?.itens ?? []).filter((i) => i.disponivel && i.valor !== null).map((i) => i.valor as number),
@@ -160,6 +166,11 @@ function Choropleth({
     [classes],
   );
   const ranking = React.useMemo(() => (mapa ? rankingDoMapa(mapa, destaque) : []), [mapa, destaque]);
+  // No mundo (mais de 200 países) o ranking mostra os maiores e o destaque; o resto fica em Ver dados.
+  const rankingVisivel = React.useMemo(
+    () => (malha === "mundo" ? ranking.filter((i, n) => n < LIMITE_RANKING_MUNDO || i.destaque) : ranking),
+    [malha, ranking],
+  );
   const fmtRanking = React.useCallback((v: number) => formatarValorCompacto(v, moeda), [moeda]);
   const estadoFinal = estado ?? (mapa ? (disponiveis.length ? "pronto" : "vazio") : "carregando");
 
@@ -170,7 +181,7 @@ function Choropleth({
       ? [
           ...rotulos.map((r, i) => ({ rotulo: r, cor: corDe(i === 0 ? -Infinity : (classes.limites[i - 1] ?? 0)) })),
           { rotulo: "sem dado", forma: "hachura" as const },
-          ...(destaque && rotuloDestaque ? [{ rotulo: rotuloDestaque, cor: CORES.texto, forma: "linha" as const }] : []),
+          ...(destaque && rotuloDestaque ? [{ rotulo: rotuloDestaque, cor: CORES.usuario, forma: "linha" as const }] : []),
         ]
       : [];
 
@@ -204,7 +215,7 @@ function Choropleth({
           : undefined
       }
     >
-      {mapa && modo === "ranking" ? <GraficoRanking itens={ranking} formatar={fmtRanking} rotulo={descricao} /> : null}
+      {mapa && modo === "ranking" ? <GraficoRanking itens={rankingVisivel} formatar={fmtRanking} rotulo={descricao} /> : null}
       {mapa && modo === "mapa" && estadoMalha === "carregando" ? <SkeletonGrafico forma="mapa" altura={MALHAS[malha].alturaMax * 0.8} rotulo="Carregando o mapa" /> : null}
       {mapa && modo === "mapa" && estadoMalha === "erro" ? (
         <ErrorState titulo="Não foi possível carregar o mapa" descricao="A malha geográfica não chegou. Os dados continuam na tabela (Ver dados)." onTentarDeNovo={tentarDeNovo} />
@@ -221,7 +232,9 @@ export function ChoroplethBR(props: ChoroplethProps) {
   return <Choropleth malha="br_ufs" comRanking rotuloDestaque="Sua UF" {...props} />;
 }
 
-/** Mapa-múndi por país; países sem dado ficam hachurados. */
+const LIMITE_RANKING_MUNDO = 15;
+
+/** Mapa-múndi por país; países sem dado ficam hachurados. No celular abre no ranking. */
 export function ChoroplethWorld(props: ChoroplethProps) {
-  return <Choropleth malha="mundo" rotuloDestaque="Brasil" {...props} />;
+  return <Choropleth malha="mundo" comRanking rotuloDestaque="Brasil" {...props} />;
 }

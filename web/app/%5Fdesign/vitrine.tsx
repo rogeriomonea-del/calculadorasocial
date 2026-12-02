@@ -45,6 +45,14 @@ export function Bloco({ id, titulo, nota, children }: { id: string; titulo: stri
   );
 }
 
+/**
+ * Grade única da página: 4 colunas no celular, 8 a partir de sm, 12 a partir de xl, sempre com
+ * o mesmo espaçamento. Campos ocupam 4 colunas; sliders, 6 no xl.
+ */
+export const GRADE = "grid grid-cols-4 gap-x-6 gap-y-8 sm:grid-cols-8 xl:grid-cols-12";
+export const SPAN_CAMPO = "col-span-4";
+export const SPAN_LARGO = "col-span-4 sm:col-span-8 xl:col-span-6";
+
 /** Uma célula da grade de estados: legenda curta em cima, o componente embaixo. */
 export function Estado({ rotulo, children, className }: { rotulo: string; children: React.ReactNode; className?: string }) {
   return (
@@ -56,7 +64,7 @@ export function Estado({ rotulo, children, className }: { rotulo: string; childr
 }
 
 export function GradeEstados({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 xl:grid-cols-6", className)}>{children}</div>;
+  return <div className={cn("grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 xl:grid-cols-6", className)}>{children}</div>;
 }
 
 /**
@@ -70,7 +78,9 @@ export function Aberto({ rotulo = "Aberto (estático)", children, className }: {
       <figcaption className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">{rotulo}</figcaption>
       <div
         ref={(el) => el?.setAttribute("inert", "")}
-        className="flex min-h-40 items-end justify-center overflow-hidden rounded-xl border border-border bg-background p-4 sm:p-6"
+        // Palco do estado aberto: contorno tracejado, sem fundo nem raio; o painel flutuante dentro
+        // é que tem a aparência real.
+        className="flex min-h-40 items-end justify-center overflow-hidden border border-dashed border-border p-4 sm:p-6"
       >
         {children}
       </div>

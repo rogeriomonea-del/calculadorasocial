@@ -293,7 +293,7 @@ function Espacos() {
         <li key={passo} className="grid grid-cols-[3rem_4.5rem_minmax(0,1fr)] items-center gap-3 text-xs">
           <span className="font-medium tabular-nums text-foreground">{passo}</span>
           <span className="tabular-nums text-muted-foreground">{valor}</span>
-          <span className="block h-2 rounded-sm bg-primary/60" style={{ width: valor }} aria-hidden="true" />
+          <span className="block h-2 rounded-none bg-muted-foreground/60" style={{ width: valor }} aria-hidden="true" />
         </li>
       ))}
     </ul>

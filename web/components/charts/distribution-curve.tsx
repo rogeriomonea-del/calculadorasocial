@@ -7,12 +7,12 @@ import {
   formatarValor,
   formatarValorCompacto,
   rotuloPercentil,
-  tetoRedondo,
   valorNoPercentil,
   type MoedaApi,
   type PontoCdf,
 } from "@/lib/charts/dados";
-import { CORES, linhaTooltip, MARCADOR_USUARIO, padraoHachura, TAMANHO, tituloTooltip } from "@/lib/charts/theme";
+import { CORES, linhaTooltip, MARCADOR_USUARIO, padraoHachura, ROTULO_USUARIO, TAMANHO, tituloTooltip } from "@/lib/charts/theme";
+import { formatarInteiroCompacto } from "@/lib/format";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
 import { EChart, type ContextoOpcao } from "./echart";
@@ -40,13 +40,75 @@ export interface DistributionCurveProps extends PropsMoldura {
 const ALTURA = { normal: 320, compacto: 280 };
 const REFERENCIAS_PADRAO = [50, 90, 99] as const;
 
-/** Limite direito do eixo: deixa espaço para a cauda aberta e para o marcador do usuário. */
-export function limiteEixo(pontos: readonly PontoCdf[], usuario?: MarcadorUsuario, escala: Escala = "linear"): number {
+/** Fração da largura do plot reservada à cauda sem dados, acima do último limiar publicado. */
+export const FRACAO_CAUDA = 0.1;
+/** Abaixo desta largura (px) a faixa "sem dados" não leva rótulo; ele fica só na legenda. */
+export const LARGURA_MIN_ROTULO_CAUDA = 72;
+/** Margem aproximada (px) que eixos e respiro tiram da largura do gráfico. */
+const MARGEM_PLOT = 72;
+
+/**
+ * Domínio do eixo de valores. O último limiar publicado (P99) não é arredondado para cima: o
+ * eixo termina nele mais uma faixa de largura fixa (10% do plot) para a cauda sem dados. Em
+ * log, começa na potência de 10 abaixo do primeiro limiar.
+ */
+export function dominioX(pontos: readonly PontoCdf[], escala: Escala = "log"): { min: number; max: number } {
+  const primeiro = pontos[0]?.valor ?? 1;
   const ultimo = pontos[pontos.length - 1]?.valor ?? 1;
-  const bruto = Math.max(ultimo * 1.25, (usuario?.valor ?? 0) * 1.1);
-  if (escala === "log") return 10 ** Math.ceil(Math.log10(bruto));
-  // Teto redondo: a última marca do eixo cai num número legível.
-  return tetoRedondo(bruto);
+  const fator = FRACAO_CAUDA / (1 - FRACAO_CAUDA);
+  if (escala === "log") {
+    const min = 10 ** Math.floor(Math.log10(Math.max(primeiro, 1)));
+    const lMin = Math.log10(min);
+    const lUlt = Math.log10(Math.max(ultimo, min * 10));
+    return { min, max: 10 ** (lUlt + (lUlt - lMin) * fator) };
+  }
+  return { min: 0, max: ultimo * (1 + fator) };
+}
+
+/** Rótulo de eixo de renda: no celular sem o símbolo da moeda ("5 mil"), que já está no subtítulo. */
+export function rotuloEixoValor(v: number, moeda: MoedaApi, compacto: boolean): string {
+  return compacto ? formatarInteiroCompacto(v) : formatarValorCompacto(v, moeda);
+}
+
+/** Faixa hachurada da cauda: rótulo "> P99" no topo só se couber; senão, só a legenda diz. */
+export function areaCauda(de: number, ate: number, topo: number, pTopo: number, largura: number) {
+  const cabe = (largura - MARGEM_PLOT) * FRACAO_CAUDA >= LARGURA_MIN_ROTULO_CAUDA;
+  return {
+    silent: true,
+    itemStyle: { color: padraoHachura(), opacity: 0.9 },
+    label: {
+      show: cabe,
+      position: "insideTop",
+      distance: 6,
+      color: CORES.textoSecundario,
+      fontSize: TAMANHO.eixo,
+      formatter: `> P${pTopo}`,
+    },
+    data: [[{ xAxis: de, yAxis: 0 }, { xAxis: ate, yAxis: topo }]],
+  };
+}
+
+/** Série do "você" na cauda aberta: triângulo apontando para a direita, na borda da hachura. */
+export function marcadorCauda(x: number, y: number, pTopo: number) {
+  return {
+    type: "scatter",
+    name: "Você",
+    data: [[x, y]],
+    ...MARCADOR_USUARIO,
+    symbol: "triangle",
+    symbolRotate: -90,
+    symbolSize: 12,
+    z: 5,
+    label: {
+      show: true,
+      ...ROTULO_USUARIO,
+      position: "left",
+      align: "right",
+      distance: 8,
+      offset: [0, -12],
+      formatter: `Você · acima de P${pTopo}`,
+    },
+  };
 }
 
 function opcaoCurva(
@@ -55,16 +117,23 @@ function opcaoCurva(
   escala: Escala,
   referencias: readonly number[],
   usuario: MarcadorUsuario | undefined,
-  { compacto }: ContextoOpcao,
+  { compacto, largura }: ContextoOpcao,
 ) {
   const ultimo = pontos[pontos.length - 1];
   const pTopo = ultimo?.percentil ?? 100;
-  const max = limiteEixo(pontos, usuario, escala);
-  const min = escala === "log" ? 10 ** Math.floor(Math.log10(pontos[0]?.valor ?? 1)) : 0;
-  const yUsuario = usuario ? (usuario.percentil ?? pTopo) : 0;
+  const { min, max } = dominioX(pontos, escala);
+  const cauda = !!usuario && (usuario.caudaAberta || usuario.percentil === null);
   const refs = referencias
     .map((p) => ({ p, v: valorNoPercentil(pontos, p) }))
     .filter((r): r is { p: number; v: number } => r.v !== undefined);
+  const tooltipUsuario = usuario
+    ? {
+        formatter: () =>
+          tituloTooltip("Você") +
+          linhaTooltip("Valor", formatarValor(usuario.valor, moeda)) +
+          linhaTooltip("Posição", usuario.percentil === null ? `acima de P${pTopo}` : rotuloPercentil(usuario.percentil)),
+      }
+    : undefined;
 
   return {
     grid: { left: 4, right: compacto ? 12 : 20, top: 28, bottom: 4, containLabel: true },
@@ -76,7 +145,7 @@ function opcaoCurva(
       logBase: 10,
       splitNumber: compacto ? 3 : 5,
       splitLine: { show: false },
-      axisLabel: { formatter: (v: number) => formatarValorCompacto(v, moeda), hideOverlap: true },
+      axisLabel: { formatter: (v: number) => rotuloEixoValor(v, moeda, compacto), hideOverlap: true, showMaxLabel: false },
     },
     yAxis: {
       type: "value",
@@ -91,9 +160,9 @@ function opcaoCurva(
         name: "Limiares publicados",
         data: pontos.map((p) => [p.valor, p.percentil]),
         showSymbol: true,
-        symbolSize: 8,
-        itemStyle: { color: CORES.destaque, borderColor: CORES.superficie, borderWidth: 2 },
-        lineStyle: { color: CORES.destaque, width: 2 },
+        symbolSize: 6,
+        itemStyle: { color: CORES.populacao, borderColor: CORES.fundo, borderWidth: 1 },
+        lineStyle: { color: CORES.populacao, width: 2 },
         z: 3,
         tooltip: {
           formatter: (p: { value: [number, number] }) =>
@@ -104,73 +173,40 @@ function opcaoCurva(
         markLine: {
           symbol: "none",
           silent: true,
-          lineStyle: { color: CORES.referencia, width: 1, type: [3, 3] },
+          lineStyle: { color: CORES.referencia, width: 1, type: [3, 3], opacity: 0.6 },
           label: {
             position: "end",
             color: CORES.textoSecundario,
             fontSize: TAMANHO.eixo,
-            formatter: (p: { data: { p: number; v: number } }) =>
-              compacto ? `P${p.data.p}` : `P${p.data.p} ${formatarValorCompacto(p.data.v, moeda)}`,
+            formatter: (p: { data: { p: number; v: number } }) => `P${p.data.p}`,
           },
           data: refs.map((r) => ({ xAxis: r.v, p: r.p, v: r.v })),
         },
-        markArea: ultimo
-          ? {
-              silent: true,
-              itemStyle: { color: padraoHachura(), opacity: 0.9 },
-              label: {
-                show: true,
-                position: "insideBottom",
-                distance: 10,
-                color: CORES.textoSecundario,
-                fontSize: TAMANHO.eixo,
-                formatter: compacto ? `sem dados\nacima de P${pTopo}` : `sem dados acima de P${pTopo}`,
-                backgroundColor: CORES.superficie,
-                padding: [2, 4],
-                lineHeight: 14,
-              },
-              data: [[{ xAxis: ultimo.valor, yAxis: 0 }, { xAxis: max, yAxis: 100 }]],
-            }
-          : undefined,
+        markArea: ultimo ? areaCauda(ultimo.valor, max, 100, pTopo, largura) : undefined,
       },
-      ...(usuario
-        ? [
-            {
-              type: "scatter",
-              name: "Você",
-              data: [[usuario.valor, yUsuario]],
-              ...MARCADOR_USUARIO,
-              z: 5,
-              label: {
-                show: true,
-                // Na cauda aberta o ponto fica no topo, junto do fim da curva: o rótulo vai para baixo.
-                position: usuario.percentil === null ? "bottom" : usuario.valor > max * 0.6 ? "left" : "right",
-                align: usuario.percentil === null ? "right" : undefined,
-                distance: 10,
-                backgroundColor: CORES.superficie,
-                padding: [2, 4],
-                borderRadius: 4,
-                color: CORES.texto,
-                fontWeight: 600,
-                fontSize: TAMANHO.rotulo,
-                formatter: usuario.caudaAberta || usuario.percentil === null ? `Você · acima de P${pTopo}` : `Você · ${rotuloPercentil(usuario.percentil)}`,
+      ...(usuario && cauda && ultimo
+        ? [{ ...marcadorCauda(ultimo.valor, pTopo, pTopo), tooltip: tooltipUsuario }]
+        : usuario
+          ? [
+              {
+                type: "scatter",
+                name: "Você",
+                data: [[usuario.valor, usuario.percentil ?? pTopo]],
+                ...MARCADOR_USUARIO,
+                z: 5,
+                label: {
+                  show: true,
+                  ...ROTULO_USUARIO,
+                  // Acima e à esquerda do ponto: a curva sobe para a direita, o rótulo fica no claro.
+                  position: "left",
+                  distance: 8,
+                  offset: [0, -10],
+                  formatter: "Você",
+                },
+                tooltip: tooltipUsuario,
               },
-              tooltip: {
-                formatter: () =>
-                  tituloTooltip("Você") +
-                  linhaTooltip("Valor", formatarValor(usuario.valor, moeda)) +
-                  linhaTooltip("Posição", usuario.percentil === null ? `acima de P${pTopo}` : rotuloPercentil(usuario.percentil)),
-              },
-              markLine: {
-                symbol: "none",
-                silent: true,
-                lineStyle: { color: CORES.textoSuave, width: 1, type: "solid", opacity: 0.6 },
-                label: { show: false },
-                data: [[{ coord: [usuario.valor, 0] }, { coord: [usuario.valor, yUsuario] }]],
-              },
-            },
-          ]
-        : []),
+            ]
+          : []),
     ],
   };
 }
@@ -218,14 +254,15 @@ export function GraficoCurva({
 /**
  * Curva de distribuição acumulada (CDF): cada limiar publicado é um ponto (percentil × valor),
  * com P50/P90/P99 de referência, o marcador do usuário e a cauda acima do último limiar
- * desenhada como região hachurada "sem dados". Alterna escala linear e logarítmica.
+ * desenhada como faixa hachurada de largura fixa ("> P99"). Abre em escala log (a renda se
+ * concentra no começo do eixo; em linear, ¾ do gráfico ficariam vazios) e alterna para linear.
  */
 export function DistributionCurve({
   pontos,
   moeda = "BRL",
   unidade = "R$",
   usuario,
-  escalaInicial = "linear",
+  escalaInicial = "log",
   referencias,
   estado,
   ...moldura
@@ -258,7 +295,7 @@ export function DistributionCurve({
         onValorChange: setEscala,
       }}
       legenda={[
-        { rotulo: "Limiares publicados", cor: CORES.destaque, forma: "linha" },
+        { rotulo: "Limiares publicados", cor: CORES.populacao, forma: "linha" },
         { rotulo: "P50, P90, P99", cor: CORES.referencia, forma: "tracejado" },
         ...(usuario ? [{ rotulo: "Você", cor: CORES.usuario, forma: "ponto" as const }] : []),
         { rotulo: `Sem dados acima de P${pTopo}`, forma: "hachura" },

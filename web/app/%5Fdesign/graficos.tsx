@@ -70,7 +70,7 @@ const PERCENTIL_MUNDO = posicao.camadas.find((c) => c.camada === "mundo_bem_esta
 const fmtP50 = (v: number) => formatarValor(v, "BRL");
 
 function Grade({ children }: { children: React.ReactNode }) {
-  return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>;
+  return <div className="grid items-start gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">{children}</div>;
 }
 
 function NotaFonte({ fonte, ano }: { fonte: string; ano: number }) {
@@ -91,7 +91,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
       descricao="ECharts por módulo sobre os mesmos tokens. Cada gráfico tem moldura com título, universo e ano, tabela alternativa (Ver dados), exportação PNG e CSV, e os estados carregando, vazio e erro na mesma altura."
     >
       <Bloco id="grafico-curva" titulo="DistributionCurve" nota="Curva acumulada; alterna linear e log">
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-x-8 gap-y-10 xl:grid-cols-2">
           <DistributionCurve
             titulo="Onde sua renda está no Brasil"
             subtitulo={SUBTITULO_DIST}
@@ -125,7 +125,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
           pontos={PONTOS}
           unidade={UNIDADE_DIST}
           usuario={USUARIO}
-          nota="Altura: % das pessoas a cada R$ 100 de renda. A área de cada barra é a fatia da população na faixa."
+          nota="Renda em escala log. Altura: % das pessoas a cada vez que a renda dobra; a área de cada barra é a fatia da população na faixa."
         />
         <div className="mt-4">
           <Grade>
@@ -137,7 +137,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
       </Bloco>
 
       <Bloco id="grafico-lorenz" titulo="LorenzCurve" nota="Igualdade e área de concentração">
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-x-8 gap-y-10 xl:grid-cols-2">
           <LorenzCurve
             titulo="Concentração da renda entre declarantes"
             subtitulo={`${concentracao.universo ?? ""} · ${concentracao.ano ?? ""}`}
@@ -145,7 +145,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
             participacoes={PARTICIPACOES}
             gini={concentracao.gini_aproximado}
           />
-          <div className="grid gap-4">
+          <div className="grid content-start gap-10">
             <LorenzCurve titulo="Carregando" estado="carregando" />
             <LorenzCurve titulo="Erro" estado="erro" onTentarDeNovo={tentar} />
           </div>
@@ -153,7 +153,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
       </Bloco>
 
       <Bloco id="grafico-ranking" titulo="RankingBars" nota="Barras horizontais com destaque do usuário">
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-x-8 gap-y-10 xl:grid-cols-2">
           <RankingBars
             titulo="Renda mediana por UF"
             subtitulo={`P50 ${mapaBr.universo} · ${mapaBr.ano}`}
@@ -163,7 +163,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
             rotuloDestaque="Sua UF (PE)"
             nota={<NotaFonte fonte={mapaBr.fonte.fonte} ano={mapaBr.fonte.ano_ref} />}
           />
-          <div className="grid content-start gap-4">
+          <div className="grid content-start gap-10">
             <RankingBars titulo="Carregando" estado="carregando" />
             <RankingBars titulo="Sem dados" itens={[]} />
           </div>
@@ -187,7 +187,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
       </Bloco>
 
       <Bloco id="grafico-mapa-br" titulo="ChoroplethBR" nota="Malha carregada sob demanda; alterna para ranking">
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-x-8 gap-y-10 xl:grid-cols-2">
           <ChoroplethBR
             titulo="Renda mediana por UF"
             subtitulo={`P50 ${mapaBr.universo} · ${mapaBr.ano}`}
@@ -195,7 +195,7 @@ export function SecaoGraficos({ numero }: { numero: string }) {
             destaque="PE"
             nota={<NotaFonte fonte={mapaBr.fonte.fonte} ano={mapaBr.fonte.ano_ref} />}
           />
-          <div className="grid content-start gap-4">
+          <div className="grid content-start gap-10">
             <ChoroplethBR titulo="Carregando" estado="carregando" />
             <ChoroplethBR titulo="Erro" estado="erro" onTentarDeNovo={tentar} />
           </div>
@@ -227,9 +227,9 @@ export function SecaoGraficos({ numero }: { numero: string }) {
       </Bloco>
 
       <Bloco id="grafico-comparacao" titulo="PercentileCompare" nota="Seu percentil em todos os universos (Resumo)">
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-x-8 gap-y-10 xl:grid-cols-2">
           <PercentileCompare titulo="Seu percentil em cada comparação" subtitulo="perfil de exemplo · ano mais recente de cada fonte" linhas={COMPARACAO} />
-          <div className="grid content-start gap-4">
+          <div className="grid content-start gap-10">
             <PercentileCompare titulo="Carregando" estado="carregando" />
             <PercentileCompare titulo="Sem dados" linhas={[]} />
           </div>

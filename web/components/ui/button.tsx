@@ -9,25 +9,30 @@ import { Spinner } from "./spinner";
 
 export const buttonVariants = cva(
   [
-    "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium",
+    "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium",
     "transition-[color,background-color,border-color,transform] estado-ativo:scale-[0.97]",
     ANEL_FOCO,
-    "disabled:pointer-events-none disabled:opacity-50",
+    // Desabilitado é um estado, não outra variante: fundo neutro e texto apagado, sem opacidade
+    // (a opacidade sobre a marca virava um "indigo escuro" que parecia mais um tipo de botão).
+    "disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
     "aria-busy:cursor-progress",
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   ],
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground estado-hover:bg-primary/90 estado-ativo:bg-primary/85",
+        // Hover escurece; pressionado clareia (bg-primary/75 deixaria o texto abaixo de 4,5:1).
+        primary:
+          "bg-primary text-primary-foreground estado-hover:bg-primary/90 estado-ativo:bg-primary estado-ativo:brightness-125",
         secondary:
-          "bg-secondary text-secondary-foreground estado-hover:bg-primary/20 estado-hover:text-accent-foreground estado-ativo:bg-primary/25",
+          "border border-border bg-surface-raised text-foreground estado-hover:bg-muted estado-hover:border-input estado-ativo:bg-surface",
         outline:
           "border border-input bg-transparent text-foreground estado-hover:border-muted-foreground estado-hover:bg-muted estado-ativo:bg-muted",
-        ghost: "text-foreground-soft estado-hover:bg-muted estado-hover:text-foreground estado-ativo:bg-muted",
+        ghost:
+          "text-foreground-soft estado-hover:bg-muted estado-hover:text-foreground estado-ativo:bg-muted disabled:bg-transparent",
         destructive:
           "bg-destructive text-destructive-foreground estado-hover:bg-destructive/90 estado-ativo:bg-destructive/85",
-        link: "h-auto px-0 text-primary underline-offset-4 estado-hover:underline sm:h-auto",
+        link: "h-auto px-0 text-primary underline-offset-4 estado-hover:underline disabled:bg-transparent sm:h-auto",
       },
       size: {
         sm: "h-11 rounded-md px-3 text-xs sm:h-8",
@@ -66,11 +71,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {asChild ? (
           children
-        ) : (
+        ) : carregando ? (
+          // O spinner fica por cima do texto invisível: a largura não muda e o layout não pula.
           <>
-            {carregando ? <Spinner /> : null}
-            {children}
+            <span className="absolute inset-0 m-auto flex items-center justify-center">
+              <Spinner />
+            </span>
+            {/* opacity-0, não invisible: o texto continua sendo o nome acessível do botão. */}
+            <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
           </>
+        ) : (
+          children
         )}
       </Comp>
     );

@@ -5,7 +5,7 @@ import * as React from "react";
 
 import { HeroCard, ResultCard } from "@/components/cards/result-card";
 import { AgeSlider } from "@/components/ui/age-slider";
-import { Badge, Separator } from "@/components/ui/badge";
+import { Badge, Metadados, Separator } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -57,7 +57,7 @@ import { formatarBRL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { SECOES_COMPONENTES } from "./indice";
-import { Aberto, Bloco, Estado, GradeEstados, Secao } from "./vitrine";
+import { Aberto, Bloco, Estado, GRADE, GradeEstados, Secao, SPAN_CAMPO, SPAN_LARGO } from "./vitrine";
 
 const FONTE_UFS: Fonte = {
   fonte: "IBGE",
@@ -129,15 +129,15 @@ function Acoes() {
               </GradeEstados>
             </div>
           ))}
-          <div className="grid gap-6 sm:grid-cols-2">
-            <Estado rotulo="Tamanhos sm · md · lg">
+          <div className={GRADE}>
+            <Estado rotulo="Tamanhos sm · md · lg" className={SPAN_LARGO}>
               <Button size="sm">Pequeno</Button>
               <Button>Médio</Button>
               <Button size="lg">
                 Calcular posição <ArrowRight aria-hidden="true" />
               </Button>
             </Estado>
-            <Estado rotulo="Ícone (padrão · hover · foco · desabilitado)">
+            <Estado rotulo="Ícone (padrão · hover · foco · desabilitado)" className={SPAN_LARGO}>
               <Button variant="ghost" size="icon" aria-label="Configurações">
                 <Settings2 />
               </Button>
@@ -213,56 +213,56 @@ function Entradas() {
   return (
     <>
       <Bloco id="dinheiro" titulo="MoneyInput" nota="Máscara pt-BR, teclado decimal no celular, valor numérico em onValueChange.">
-        <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
-          <div className="grid gap-2">
+        <div className={GRADE}>
+          <div className={cn(SPAN_CAMPO, "grid gap-2")}>
             <MoneyInput rotulo="Renda mensal" valorPadrao={4872.35} max={10_000_000} onValueChange={setRenda} />
             <p className="text-xs text-muted-foreground">
               onValueChange →{" "}
               <span className="font-medium tabular-nums text-foreground-soft">{renda === null ? "null" : formatarBRL(renda)}</span>
             </p>
           </div>
-          <MoneyInput rotulo="Vazio" descricao="Renda bruta, antes de impostos." />
-          <MoneyInput rotulo="Foco" valorPadrao={1500} forcar="foco" />
-          <MoneyInput rotulo="Em dólar" moeda="USD" valorPadrao={711.11} />
-          <MoneyInput rotulo="Com erro" valorPadrao={0} erro="Informe uma renda maior que zero." />
-          <MoneyInput rotulo="Desabilitado" valorPadrao={2500} disabled />
+          <MoneyInput className={SPAN_CAMPO} rotulo="Vazio" descricao="Renda bruta, antes de impostos." />
+          <MoneyInput className={SPAN_CAMPO} rotulo="Foco" valorPadrao={1500} forcar="foco" />
+          <MoneyInput className={SPAN_CAMPO} rotulo="Em dólar" moeda="USD" valorPadrao={711.11} />
+          <MoneyInput className={SPAN_CAMPO} rotulo="Com erro" valorPadrao={0} erro="Informe uma renda maior que zero." />
+          <MoneyInput className={SPAN_CAMPO} rotulo="Desabilitado" valorPadrao={2500} disabled />
         </div>
       </Bloco>
 
       <Bloco id="idade" titulo="AgeSlider" nota="0 a 100+; campo numérico sincronizado; setas ajustam de 1 em 1.">
-        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-          <AgeSlider rotulo="Idade" valorPadrao={35} />
-          <AgeSlider rotulo="Idade (foco no polegar)" valorPadrao={100} forcar="foco" />
-          <AgeSlider rotulo="Idade (com erro)" valorPadrao={12} erro="A calculadora considera pessoas a partir de 14 anos." />
-          <AgeSlider rotulo="Idade (desabilitado)" valorPadrao={60} disabled />
+        <div className={GRADE}>
+          <AgeSlider className={SPAN_LARGO} rotulo="Idade" valorPadrao={35} />
+          <AgeSlider className={SPAN_LARGO} rotulo="Idade (foco no polegar)" valorPadrao={100} forcar="foco" />
+          <AgeSlider className={SPAN_LARGO} rotulo="Idade (com erro)" valorPadrao={12} erro="A calculadora considera pessoas a partir de 14 anos." />
+          <AgeSlider className={SPAN_LARGO} rotulo="Idade (desabilitado)" valorPadrao={60} disabled />
         </div>
       </Bloco>
 
       <Bloco id="contador" titulo="NumberStepper" nota="Spinbutton: ↑/↓, Home/End, digitação direta.">
-        <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
-          <NumberStepper rotulo="Pessoas na família" valorPadrao={3} textoValor={(n) => (n === 1 ? "1 pessoa" : `${n} pessoas`)} />
-          <NumberStepper rotulo="No mínimo" valorPadrao={1} descricao="O botão − para no limite." />
-          <NumberStepper rotulo="Foco" valorPadrao={4} forcar="foco" />
-          <NumberStepper rotulo="Desabilitado" valorPadrao={2} disabled />
+        <div className={GRADE}>
+          <NumberStepper className={SPAN_CAMPO} rotulo="Pessoas na família" valorPadrao={3} textoValor={(n) => (n === 1 ? "1 pessoa" : `${n} pessoas`)} />
+          <NumberStepper className={SPAN_CAMPO} rotulo="No mínimo" valorPadrao={1} descricao="O botão − para no limite." />
+          <NumberStepper className={SPAN_CAMPO} rotulo="Foco" valorPadrao={4} forcar="foco" />
+          <NumberStepper className={SPAN_CAMPO} rotulo="Desabilitado" valorPadrao={2} disabled />
         </div>
       </Bloco>
 
       <Bloco id="uf" titulo="UfSelect" nota="Combobox com busca sem acento por nome e sigla; 27 UFs do release ativo.">
-        <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
-          <UfSelect rotulo="UF (vazio)" />
-          <UfSelect rotulo="UF (selecionada)" valorPadrao="SP" />
-          <UfSelect rotulo="UF (foco)" valorPadrao="PI" forcar="foco" />
-          <UfSelect rotulo="UF (com erro)" erro="Escolha a UF para ver a posição no estado." />
-          <UfSelect rotulo="UF (desabilitado)" valorPadrao="DF" disabled />
+        <div className={GRADE}>
+          <UfSelect className={SPAN_CAMPO} rotulo="UF (vazio)" />
+          <UfSelect className={SPAN_CAMPO} rotulo="UF (selecionada)" valorPadrao="SP" />
+          <UfSelect className={SPAN_CAMPO} rotulo="UF (foco)" valorPadrao="PI" forcar="foco" />
+          <UfSelect className={SPAN_CAMPO} rotulo="UF (com erro)" erro="Escolha a UF para ver a posição no estado." />
+          <UfSelect className={SPAN_CAMPO} rotulo="UF (desabilitado)" valorPadrao="DF" disabled />
         </div>
-        <div className="mt-8 grid gap-6 sm:grid-cols-2">
-          <Estado rotulo='Aberto, busca "sao"' className="[&>div]:block">
-            <div className="w-full max-w-sm rounded-xl shadow-overlay">
+        <div className={cn(GRADE, "mt-8")}>
+          <Estado rotulo='Aberto, busca "sao"' className={cn(SPAN_CAMPO, "[&>div]:block")}>
+            <div className="w-full rounded-xl shadow-overlay">
               <ListaUfs buscaInicial="sao" selecionada="SP" onEscolher={() => undefined} className="rounded-xl bg-surface-raised" />
             </div>
           </Estado>
-          <Estado rotulo='Sem resultado, busca "xyz"' className="[&>div]:block">
-            <div className="w-full max-w-sm rounded-xl shadow-overlay">
+          <Estado rotulo='Sem resultado, busca "xyz"' className={cn(SPAN_CAMPO, "[&>div]:block")}>
+            <div className="w-full rounded-xl shadow-overlay">
               <ListaUfs buscaInicial="xyz" onEscolher={() => undefined} className="rounded-xl bg-surface-raised" />
             </div>
           </Estado>
@@ -627,18 +627,20 @@ function Feedback() {
         </div>
       </Bloco>
 
-      <Bloco id="badge" titulo="Badge e Separator">
+      <Bloco id="badge" titulo="Badge, metadados e Separator" nota="Badge só para estado; fonte e ano são texto.">
         <div className="space-y-6">
-          <Estado rotulo="Tons">
-            <Badge>PNAD 2025</Badge>
+          <Estado rotulo="Badge (estado)">
             <Badge tom="marca">Seu resultado</Badge>
             <Badge tom="sucesso">Atualizado</Badge>
-            <Badge tom="aviso">Dado de 2021</Badge>
+            <Badge tom="aviso">Desatualizado</Badge>
             <Badge tom="erro">Indisponível</Badge>
             <Badge tom="contorno">Estimativa</Badge>
           </Estado>
+          <Estado rotulo="Metadados (texto)">
+            <Metadados itens={["PNAD 2025", "Dado de 2021", "IBGE"]} />
+          </Estado>
           <Estado rotulo="Separator horizontal e vertical" className="[&>div]:block">
-            <div className="rounded-xl border border-border bg-surface p-4 text-sm">
+            <div className="max-w-md text-sm">
               <p className="text-foreground">Renda domiciliar per capita</p>
               <Separator className="my-3" />
               <div className="flex h-5 items-center gap-3 text-muted-foreground">
@@ -656,7 +658,7 @@ function Feedback() {
       <Bloco id="estados-vazios" titulo="EmptyState e ErrorState">
         <div className="grid gap-4 lg:grid-cols-2">
           <Estado rotulo="Vazio" className="[&>div]:block">
-            <div className="rounded-xl border border-border bg-surface">
+            <div className="border-t border-border">
               <EmptyState
                 titulo="Preencha sua renda para começar"
                 descricao="Com renda e UF, mostramos sua posição no Brasil, no estado e no mundo."
@@ -665,7 +667,7 @@ function Feedback() {
             </div>
           </Estado>
           <Estado rotulo="Erro total (API fora)" className="[&>div]:block">
-            <div className="rounded-xl border border-border bg-surface">
+            <div className="border-t border-border">
               <ErrorState
                 tentando={tentando}
                 onTentarDeNovo={() => {
@@ -709,8 +711,8 @@ const BASE_CARTAO = {
 function Resultados() {
   return (
     <>
-      <Bloco id="hero" titulo="HeroCard" nota="Resultado principal: número maior, borda da marca, régua de posição.">
-        <div className="grid gap-4 lg:grid-cols-2">
+      <Bloco id="hero" titulo="HeroCard" nota="Resultado principal, o único cartão: número maior e régua de posição.">
+        <div className="grid max-w-xl gap-6">
           <HeroCard
             {...BASE_CARTAO}
             titulo="Posição no Brasil"
@@ -730,7 +732,7 @@ function Resultados() {
       </Bloco>
 
       <Bloco id="resultado" titulo="ResultCard" nota="Normal, cauda aberta, faixa, indisponível, erro parcial e carregando.">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid items-start gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
           <ResultCard
             {...BASE_CARTAO}
             titulo="Normal"

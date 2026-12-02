@@ -126,6 +126,17 @@ export function faixasDensidade(pontos: readonly PontoCdf[]): FaixaDensidade[] {
 }
 
 /** Índice da faixa que contém o valor; −1 se estiver acima do último limiar (cauda aberta). */
+/**
+ * Altura honesta de uma barra num eixo de renda em escala log: fatia da população a cada vez que
+ * a renda dobra (% por dobra). Assim a área continua proporcional às pessoas da faixa. A faixa que
+ * começa em 0 é medida a partir do início do eixo (`inicio`).
+ */
+export function densidadePorDobra(faixa: Pick<FaixaDensidade, "de" | "ate" | "participacao">, inicio: number): number {
+  const de = Math.max(faixa.de, inicio);
+  const dobras = Math.log2(faixa.ate / de);
+  return dobras > 0 ? faixa.participacao / dobras : 0;
+}
+
 export function indiceFaixa(faixas: readonly FaixaDensidade[], valor: number): number {
   return faixas.findIndex((f) => valor >= f.de && valor < f.ate);
 }

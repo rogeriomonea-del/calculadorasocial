@@ -4,18 +4,22 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Rótulo curto de estado ou categoria. Tons de estado usam tinta a 10% + texto na cor do estado. */
+/**
+ * Rótulo curto de ESTADO (atualizado, indisponível, estimativa, seu resultado). Metadado (fonte,
+ * ano) não é badge: vai como texto `text-xs text-muted-foreground` separado por "·" (ver
+ * `Metadados`). Tons de estado usam tinta a 12% + texto na cor do estado; sem borda.
+ */
 export const badgeVariants = cva(
-  "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs font-medium tabular-nums [&_svg]:size-3",
+  "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-sm px-1.5 text-xs font-medium tabular-nums [&_svg]:size-3",
   {
     variants: {
       tom: {
-        neutro: "border-border bg-muted text-foreground-soft",
-        marca: "border-primary/30 bg-secondary text-secondary-foreground",
-        sucesso: "border-success/30 bg-success/10 text-success",
-        aviso: "border-warning/30 bg-warning/10 text-warning",
-        erro: "border-destructive/30 bg-destructive/10 text-destructive",
-        contorno: "border-input bg-transparent text-foreground-soft",
+        neutro: "bg-muted text-foreground-soft",
+        marca: "bg-primary/15 text-primary",
+        sucesso: "bg-success/10 text-success",
+        aviso: "bg-warning/10 text-warning",
+        erro: "bg-destructive/10 text-destructive",
+        contorno: "text-foreground-soft shadow-[inset_0_0_0_1px_rgb(var(--input))]",
       },
     },
     defaultVariants: { tom: "neutro" },
@@ -26,6 +30,20 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, Varia
 
 export function Badge({ className, tom, ...props }: BadgeProps) {
   return <span className={cn(badgeVariants({ tom }), className)} {...props} />;
+}
+
+/** Metadados em linha (fonte, ano, universo): texto discreto separado por "·", sem caixa. */
+export function Metadados({ itens, className }: { itens: React.ReactNode[]; className?: string }) {
+  return (
+    <p className={cn("flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums text-muted-foreground", className)}>
+      {itens.map((item, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? <span aria-hidden="true">·</span> : null}
+          <span>{item}</span>
+        </React.Fragment>
+      ))}
+    </p>
+  );
 }
 
 export const Separator = React.forwardRef<

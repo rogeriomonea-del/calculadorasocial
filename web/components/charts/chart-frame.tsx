@@ -45,7 +45,7 @@ export interface ModoVisualizacao<V extends string> {
 
 export interface ChartFrameProps<V extends string = string> extends PropsMoldura {
   forma: FormaSkeleton;
-  /** Altura reservada (px) para o esqueleto e os estados vazio/erro: sem salto de layout. */
+  /** Altura reservada (px) para o esqueleto: sem salto de layout quando o gráfico chega. */
   altura: number;
   dados?: TabelaDados;
   /** Base do nome dos arquivos exportados. */
@@ -144,7 +144,7 @@ function TabelaAlternativa({ dados, titulo, id, visivel }: { dados: TabelaDados;
 /**
  * Moldura comum dos gráficos: título, subtítulo (universo + ano), seletor de modo, "ver dados"
  * (tabela alternativa, sempre presente para leitores de tela) e exportação PNG/CSV. Cuida dos
- * estados carregando (esqueleto no formato do gráfico), vazio e erro, na mesma altura.
+ * estados carregando (esqueleto no formato e na altura do gráfico), vazio e erro (só o texto).
  */
 export function ChartFrame<V extends string = string>({
   titulo,
@@ -192,81 +192,91 @@ export function ChartFrame<V extends string = string>({
     if (dados) baixarCsv(dados, base);
   }
 
+  // Vazio e erro não têm o que ver nem exportar: as ações somem em vez de aparecer desabilitadas.
+  const comAcoes = estado === "pronto" || estado === "carregando";
+
   return (
-    <figure
-      aria-labelledby={`${id}-titulo`}
-      className={cn("flex min-w-0 flex-col rounded-xl border border-border bg-surface p-4 sm:p-5", className)}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+    // Figura aberta sobre o fundo da página: filete no topo, sem caixa, raio nem fundo próprio.
+    <figure aria-labelledby={`${id}-titulo`} className={cn("flex min-w-0 flex-col border-t border-border pt-5", className)}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <figcaption className="min-w-0 max-w-prose">
           <h3 id={`${id}-titulo`} className="text-base font-semibold tracking-tight text-foreground">
             {titulo}
           </h3>
           {subtitulo ? <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo}</p> : null}
         </figcaption>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {modo ? (
-            <SegmentedControl
-              rotulo={modo.rotulo}
-              opcoes={modo.opcoes}
-              valor={modo.valor}
-              onValorChange={modo.onValorChange}
-              tamanho="sm"
-              desabilitado={!pronto}
-            />
-          ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={verDados}
-            aria-controls={`${id}-dados`}
-            disabled={!pronto || !dados}
-            onClick={() => setVerDados((v) => !v)}
-          >
-            <Table2 aria-hidden="true" />
-            {verDados ? "Ocultar dados" : "Ver dados"}
-          </Button>
-          <Popover open={aberto} onOpenChange={setAberto}>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" size="sm" disabled={!pronto}>
-                <Download aria-hidden="true" />
-                Exportar
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-52 p-1.5">
-              <ul className="grid gap-0.5">
-                <li>
-                  <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!temPng} onClick={exportarPng}>
-                    Imagem PNG
-                  </Button>
-                </li>
-                <li>
-                  <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!dados} onClick={exportarCsv}>
-                    Dados em CSV
-                  </Button>
-                </li>
-              </ul>
-            </PopoverContent>
-          </Popover>
-        </div>
+        {comAcoes ? (
+          // Sempre à direita do título; -mr-2 alinha o ícone do botão fantasma à borda do gráfico.
+          // No celular, só os ícones (o texto continua como nome acessível).
+          <div className="-mr-2 -mt-1.5 flex items-center gap-0.5 sm:-mt-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="max-sm:w-11 max-sm:px-0"
+              aria-expanded={verDados}
+              aria-controls={`${id}-dados`}
+              disabled={!pronto || !dados}
+              onClick={() => setVerDados((v) => !v)}
+            >
+              <Table2 aria-hidden="true" />
+              <span className="max-sm:sr-only">{verDados ? "Ocultar dados" : "Ver dados"}</span>
+            </Button>
+            <Popover open={aberto} onOpenChange={setAberto}>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="max-sm:w-11 max-sm:px-0" disabled={!pronto}>
+                  <Download aria-hidden="true" />
+                  <span className="max-sm:sr-only">Exportar</span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" aria-label="Exportar gráfico" className="w-52 p-1.5">
+                <ul className="grid gap-0.5">
+                  <li>
+                    <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!temPng} onClick={exportarPng}>
+                      Imagem PNG
+                    </Button>
+                  </li>
+                  <li>
+                    <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!dados} onClick={exportarCsv}>
+                      Dados em CSV
+                    </Button>
+                  </li>
+                </ul>
+              </PopoverContent>
+            </Popover>
+          </div>
+        ) : null}
       </div>
 
       {legenda && pronto ? <Legenda itens={legenda} className="mt-4" /> : null}
+      {modo && comAcoes ? (
+        // Seletor de modo numa linha própria, alinhado ao início do gráfico.
+        <div className="mt-3">
+          <SegmentedControl
+            rotulo={modo.rotulo}
+            opcoes={modo.opcoes}
+            valor={modo.valor}
+            onValorChange={modo.onValorChange}
+            tamanho="sm"
+            desabilitado={!pronto}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-4 min-w-0">
         {estado === "carregando" ? <SkeletonGrafico forma={forma} altura={altura} /> : null}
         {estado === "vazio" ? (
-          <div className="flex items-center justify-center" style={{ minHeight: altura }}>
+          // Vazio e erro ocupam só a altura do texto: sem o buraco de reservar a altura do gráfico.
+          <div>
             <EmptyState
-              className="py-4"
+              className="py-6"
               titulo={textoVazio?.titulo ?? "Sem dados para este recorte"}
               descricao={textoVazio?.descricao ?? "A fonte não publica este recorte. Tente outro ano ou outro universo."}
             />
           </div>
         ) : null}
         {estado === "erro" ? (
-          <div className="flex items-center justify-center" style={{ minHeight: altura }}>
-            <ErrorState className="py-4" onTentarDeNovo={onTentarDeNovo} />
+          <div>
+            <ErrorState className="py-6" onTentarDeNovo={onTentarDeNovo} />
           </div>
         ) : null}
         {pronto ? <ProvedorExportacao registrar={registrar}>{children}</ProvedorExportacao> : null}

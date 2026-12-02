@@ -17,7 +17,7 @@ Convenção da coluna **origem**: "extraído de …" = valor que existe no Celes
 | `surface-raised` | `#283548` | derivado: ponto médio entre `surface` e `border`; no escuro a elevação vem da luminosidade, não da sombra |
 | `border` | `#334155` | extraído do legado (#334155, slate-700); papel de `border` do painel_demo |
 | `input` | `#64748b` | extraído de `muted.foreground` do painel_demo (#64748b), reaproveitado como borda de campo: precisa de 3:1 (WCAG 1.4.11) e `border` dá só 1,72:1 (3,75:1 sobre `background`, 3,07:1 sobre `surface`) |
-| `ring` | `#818cf8` | derivado: `ring` do painel_demo (#4f46e5) clareado para indigo-400; #4f46e5 dá 2,84:1, abaixo dos 3:1 de indicador de foco; #818cf8 dá 5,98:1 |
+| `ring` | `#f8fafc` | derivado: o `ring` do painel_demo (#4f46e5) dá 2,84:1 no escuro, e indigo-400 (#818cf8) some sobre o botão primário, que tem a mesma cor; o anel passa a ser o `foreground`, com recuo de 2 px na cor do fundo |
 | `muted` | `#283548` | derivado: mesmo valor de `surface-raised`, papel de preenchimento neutro (hover, trilho de aba) como `muted` #f1f5f9 do painel_demo |
 
 ### Texto
@@ -34,10 +34,10 @@ Convenção da coluna **origem**: "extraído de …" = valor que existe no Celes
 |---|---|---|
 | `primary` | `#818cf8` | derivado: `primary` do painel_demo (#4f46e5, indigo-600) clareado para indigo-400 para funcionar como texto e preenchimento no escuro (5,98:1; 4,90:1 sobre `surface`) |
 | `primary-foreground` | `#0f172a` | derivado: texto escuro sobre o indigo claro (5,98:1); o branco do painel_demo daria 2,98:1 |
-| `secondary` | `#1e1b4b` | derivado: `secondary` do painel_demo (#eef2ff, indigo-50) espelhado para indigo-950; fundo da pill ativa |
-| `secondary-foreground` | `#c7d2fe` | derivado: `secondary.foreground` do painel_demo (#4338ca) espelhado para indigo-200 (10,72:1 sobre `secondary`) |
-| `accent` | `#1e1b4b` | derivado: `accent` do painel_demo (#eef2ff) espelhado para indigo-950 |
-| `accent-foreground` | `#e0e7ff` | derivado: `accent.foreground` do painel_demo (#312e81) espelhado para indigo-100 (12,98:1 sobre `accent`) |
+| `secondary` | `#283548` | derivado: neutro (igual a `surface-raised`); o indigo-950 espelhado do painel_demo fazia a marca aparecer em tudo e deixava o botão secundário com 1,1:1 sobre o fundo |
+| `secondary-foreground` | `#f8fafc` | derivado: `foreground` sobre `secondary` |
+| `accent` | `#283548` | derivado: neutro, como `secondary`; realce de item em menu e paleta |
+| `accent-foreground` | `#f8fafc` | derivado: `foreground` sobre `accent` |
 
 ### Estados
 
@@ -86,12 +86,12 @@ Um só matiz (indigo da marca), luminância estritamente crescente: valor maior,
 
 | token | valor | origem |
 |---|---|---|
-| `sequential-1` | `#4f46e5` | extraído de `primary` do painel_demo (indigo-600), faixa mais baixa |
-| `sequential-2` | `#6366f1` | derivado: indigo-500 |
-| `sequential-3` | `#818cf8` | derivado: indigo-400 (= `primary` daqui) |
-| `sequential-4` | `#a5b4fc` | derivado: indigo-300 |
-| `sequential-5` | `#c7d2fe` | derivado: indigo-200 |
-| `sequential-6` | `#e0e7ff` | derivado: indigo-100, faixa mais alta |
+| `sequential-1` | `#64748b` | derivado: slate-500, faixa mais baixa (escala de mapa neutra: a marca fica só para o "você") |
+| `sequential-2` | `#808ea1` | derivado: interpolado entre slate-500 e slate-100 |
+| `sequential-3` | `#9ca8b7` | derivado: interpolado |
+| `sequential-4` | `#b9c1cd` | derivado: interpolado |
+| `sequential-5` | `#d5dbe3` | derivado: interpolado |
+| `sequential-6` | `#f1f5f9` | derivado: slate-100, faixa mais alta |
 
 ## Pares de contraste verificados
 

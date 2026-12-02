@@ -19,12 +19,12 @@ const ROTULO: Record<FormaSkeleton, string> = {
   cartao: "Carregando o resultado",
 };
 
-/** Contorno de uma distribuição de renda (cauda longa à direita), em coordenadas 0–320 × 0–120. */
-const CURVA =
-  "M0 118 C 18 116, 30 40, 58 22 C 80 8, 96 30, 120 58 C 150 92, 200 108, 260 114 C 290 116, 310 117, 320 117 L 320 120 L 0 120 Z";
+/** Curva acumulada em S (a forma real da DistributionCurve), em coordenadas 0–320 × 0–120. */
+const CURVA = "M8 116 C 60 114, 96 104, 130 78 C 164 52, 196 22, 250 12 C 268 9, 280 8, 288 8";
 
-/** Série que sobe e oscila, em coordenadas 0–320 × 0–120. */
-const LINHA = "M0 90 L 40 84 L 80 70 L 120 74 L 160 58 L 200 52 L 240 60 L 280 44 L 320 40";
+/** Série histórica quase plana (percentil muda pouco de um ano para outro), 0–320 × 0–120. */
+const LINHA = "M0 64 L 40 62 L 80 65 L 120 63 L 160 61 L 200 62 L 240 60";
+const LINHA_PROJECAO = "M240 60 L 280 59 L 320 59";
 
 const BARRAS = [34, 52, 71, 88, 96, 84, 70, 57, 44, 33, 24, 16];
 
@@ -45,7 +45,9 @@ function Desenho({ forma }: { forma: FormaSkeleton }) {
     case "curva":
       return (
         <svg viewBox="0 0 320 120" preserveAspectRatio="none" className="h-full w-full animate-pulse">
-          <path d={CURVA} className="fill-muted" />
+          <path d={CURVA} fill="none" strokeWidth="3" vectorEffect="non-scaling-stroke" className="stroke-muted" />
+          {/* Faixa da cauda (10% da largura), como no gráfico pronto. */}
+          <rect x="288" y="0" width="32" height="120" className="fill-muted/50" />
           <line x1="0" y1="119.5" x2="320" y2="119.5" className="stroke-border" />
         </svg>
       );
@@ -69,16 +71,21 @@ function Desenho({ forma }: { forma: FormaSkeleton }) {
       return (
         <svg viewBox="0 0 320 120" preserveAspectRatio="none" className="h-full w-full animate-pulse">
           <path d={LINHA} fill="none" strokeWidth="3" vectorEffect="non-scaling-stroke" className="stroke-muted" />
+          <path d={LINHA_PROJECAO} fill="none" strokeWidth="3" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" className="stroke-muted" />
           <line x1="0" y1="119.5" x2="320" y2="119.5" className="stroke-border" />
         </svg>
       );
     case "pictograma":
       return (
-        <div className="mx-auto grid aspect-square h-full animate-pulse grid-cols-10 gap-1">
+        // Mesma grade 10 × 10 e mesmo tamanho do pictograma real (até 280 px), pessoas em cinza.
+        <svg viewBox="0 0 100 100" className="mx-auto block aspect-square w-full max-w-[280px] animate-pulse">
           {Array.from({ length: 100 }, (_, i) => (
-            <div key={i} className="rounded-full bg-muted" />
+            <g key={i} transform={`translate(${(i % 10) * 10} ${Math.floor(i / 10) * 10})`} className="fill-muted">
+              <circle cx="5" cy="3.3" r="1.7" />
+              <path d="M2.4 8.6 C2.4 6.4 3.6 5.5 5 5.5 C6.4 5.5 7.6 6.4 7.6 8.6 Z" />
+            </g>
           ))}
-        </div>
+        </svg>
       );
     case "mapa":
       return (

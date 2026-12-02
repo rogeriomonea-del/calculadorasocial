@@ -62,12 +62,14 @@ test.describe("interações dos gráficos", () => {
   test("Ver dados mostra a tabela alternativa, que já existe para leitores de tela", async ({ page }) => {
     await abrirGraficos(page);
     const moldura = page.locator("#grafico-curva figure").first();
-    const regiao = moldura.getByRole("region", { name: /Dados: Onde sua renda está no Brasil/ });
-    await expect(regiao).toHaveClass(/sr-only/);
-    await expect(regiao.getByRole("table")).toContainText("P99");
+    // Oculta, a tabela existe para leitor de tela mas não é landmark (evita regiões repetidas).
+    const tabela = moldura.getByRole("table", { name: /Dados do gráfico: Onde sua renda está no Brasil/ });
+    await expect(tabela).toContainText("P99");
+    await expect(moldura.getByRole("region", { name: /^Dados:/ })).toHaveCount(0);
     const botao = moldura.getByRole("button", { name: "Ver dados" });
     await botao.click();
     await expect(moldura.getByRole("button", { name: "Ocultar dados" })).toHaveAttribute("aria-expanded", "true");
+    const regiao = moldura.getByRole("region", { name: /Dados: Onde sua renda está no Brasil/ });
     await expect(regiao).not.toHaveClass(/sr-only/);
     await expect(regiao.getByRole("row").last()).toContainText("você");
   });

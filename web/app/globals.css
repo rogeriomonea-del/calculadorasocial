@@ -16,7 +16,7 @@
     --surface-raised: 40 53 72; /* #283548 */
     --border: 51 65 85; /* #334155 */
     --input: 100 116 139; /* #64748b */
-    --ring: 129 140 248; /* #818cf8 */
+    --ring: 248 250 252; /* #f8fafc */
     --muted: 40 53 72; /* #283548 */
 
     --foreground: 248 250 252; /* #f8fafc */
@@ -25,10 +25,10 @@
 
     --primary: 129 140 248; /* #818cf8 */
     --primary-foreground: 15 23 42; /* #0f172a */
-    --secondary: 30 27 75; /* #1e1b4b */
-    --secondary-foreground: 199 210 254; /* #c7d2fe */
-    --accent: 30 27 75; /* #1e1b4b */
-    --accent-foreground: 224 231 255; /* #e0e7ff */
+    --secondary: 40 53 72; /* #283548 */
+    --secondary-foreground: 248 250 252; /* #f8fafc */
+    --accent: 40 53 72; /* #283548 */
+    --accent-foreground: 248 250 252; /* #f8fafc */
 
     --destructive: 251 113 133; /* #fb7185 */
     --destructive-foreground: 15 23 42; /* #0f172a */
@@ -48,12 +48,12 @@
     --chart-7: 217 70 239; /* #d946ef */
     --chart-8: 101 163 13; /* #65a30d */
 
-    --sequential-1: 79 70 229; /* #4f46e5 */
-    --sequential-2: 99 102 241; /* #6366f1 */
-    --sequential-3: 129 140 248; /* #818cf8 */
-    --sequential-4: 165 180 252; /* #a5b4fc */
-    --sequential-5: 199 210 254; /* #c7d2fe */
-    --sequential-6: 224 231 255; /* #e0e7ff */
+    --sequential-1: 100 116 139; /* #64748b */
+    --sequential-2: 128 142 161; /* #808ea1 */
+    --sequential-3: 156 168 183; /* #9ca8b7 */
+    --sequential-4: 185 193 205; /* #b9c1cd */
+    --sequential-5: 213 219 227; /* #d5dbe3 */
+    --sequential-6: 241 245 249; /* #f1f5f9 */
 
     --radius: 0.875rem;
   }

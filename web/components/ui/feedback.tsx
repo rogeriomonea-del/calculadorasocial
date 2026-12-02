@@ -27,13 +27,17 @@ function Moldura({
   className?: string;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, "title">) {
   return (
-    <div className={cn("flex flex-col items-center px-6 py-10 text-center", className)} {...props}>
-      <div aria-hidden="true" className={cn("flex size-10 items-center justify-center rounded-lg border [&_svg]:size-5", tomIcone)}>
-        {icone}
-      </div>
-      <p className="mt-4 text-base font-semibold tracking-tight text-foreground">{titulo}</p>
-      {descricao ? <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{descricao}</p> : null}
-      {acao ? <div className="mt-5">{acao}</div> : null}
+    // Alinhado à esquerda, como o texto ao redor; o ícone de 16 px vai na linha do título e o
+    // tom (erro) aparece só na cor dele, sem caixa tingida.
+    <div className={cn("flex flex-col items-start py-8 text-left", className)} {...props}>
+      <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <span aria-hidden="true" className={cn("[&_svg]:size-4", tomIcone)}>
+          {icone}
+        </span>
+        {titulo}
+      </p>
+      {descricao ? <p className="mt-1 max-w-prose pl-6 text-sm text-muted-foreground">{descricao}</p> : null}
+      {acao ? <div className="mt-4 pl-6">{acao}</div> : null}
     </div>
   );
 }
@@ -54,7 +58,7 @@ export function EmptyState({ titulo, descricao, acao, icone = <Inbox />, classNa
       titulo={titulo}
       descricao={descricao}
       acao={acao}
-      tomIcone="border-border bg-muted text-muted-foreground"
+      tomIcone="text-muted-foreground"
       className={className}
     />
   );
@@ -81,7 +85,7 @@ export function ErrorState({
       icone={<CloudOff />}
       titulo={titulo}
       descricao={descricao}
-      tomIcone="border-destructive/30 bg-destructive/10 text-destructive"
+      tomIcone="text-destructive"
       className={className}
       acao={
         onTentarDeNovo ? (
@@ -95,12 +99,13 @@ export function ErrorState({
   );
 }
 
-export const inlineNoticeVariants = cva("flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm", {
+/** Aviso como nota de margem: filete de 2 px à esquerda na cor do tom, sem caixa nem fundo. */
+export const inlineNoticeVariants = cva("flex items-start gap-2.5 rounded-none border-0 border-l-2 bg-transparent py-0.5 pl-3 text-sm", {
   variants: {
     tom: {
-      info: "border-border bg-muted/60 text-foreground-soft [&_[data-icone]]:text-muted-foreground",
-      aviso: "border-warning/30 bg-warning/5 text-foreground-soft [&_[data-icone]]:text-warning",
-      erro: "border-destructive/30 bg-destructive/5 text-foreground-soft [&_[data-icone]]:text-destructive",
+      info: "border-input text-foreground-soft [&_[data-icone]]:text-muted-foreground",
+      aviso: "border-warning text-foreground-soft [&_[data-icone]]:text-warning",
+      erro: "border-destructive text-foreground-soft [&_[data-icone]]:text-destructive",
     },
   },
   defaultVariants: { tom: "info" },

@@ -62,7 +62,7 @@ export function GraficoRanking({
             barWidth: 12,
             data: itens.map((i) => ({
               value: i.valor ?? 0,
-              itemStyle: { color: i.destaque ? CORES.destaque : CORES.neutro, borderRadius: RAIO_BARRA_HORIZONTAL },
+              itemStyle: { color: i.destaque ? CORES.usuario : CORES.neutro, borderRadius: RAIO_BARRA_HORIZONTAL },
               label: {
                 show: true,
                 position: "right",
@@ -127,7 +127,7 @@ export function RankingBars({
       forma="barras-h"
       altura={alturaRanking(Math.min(itens?.length ?? 10, 10))}
       dados={itens ? tabelaRanking(itens, rotuloValor, fmt) : undefined}
-      legenda={destaque ? [{ rotulo: rotuloDestaque, cor: CORES.destaque }, { rotulo: "Demais", cor: CORES.neutro }] : undefined}
+      legenda={destaque ? [{ rotulo: rotuloDestaque, cor: CORES.usuario }, { rotulo: "Demais", cor: CORES.neutro }] : undefined}
     >
       {itens?.length ? <GraficoRanking itens={itens} formatar={fmt} rotulo={descricao} /> : null}
     </ChartFrame>

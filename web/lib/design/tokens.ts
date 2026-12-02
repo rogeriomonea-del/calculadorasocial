@@ -22,7 +22,7 @@ export const TOKENS_COR = [
   { nome: "surface-raised", hex: "#283548", grupo: "superfície", uso: "Popover, tooltip, item ativo" },
   { nome: "border", hex: "#334155", grupo: "superfície", uso: "Divisórias e borda de cartão" },
   { nome: "input", hex: "#64748b", grupo: "superfície", uso: "Borda de campo de formulário" },
-  { nome: "ring", hex: "#818cf8", grupo: "superfície", uso: "Anel de foco" },
+  { nome: "ring", hex: "#f8fafc", grupo: "superfície", uso: "Anel de foco (claro: visível também sobre a marca)" },
   { nome: "muted", hex: "#283548", grupo: "superfície", uso: "Preenchimento neutro (hover, trilho)" },
 
   // Texto
@@ -33,10 +33,10 @@ export const TOKENS_COR = [
   // Marca
   { nome: "primary", hex: "#818cf8", grupo: "marca", uso: "Ação principal, links" },
   { nome: "primary-foreground", hex: "#0f172a", grupo: "marca", uso: "Texto sobre primary" },
-  { nome: "secondary", hex: "#1e1b4b", grupo: "marca", uso: "Pill de navegação ativa" },
-  { nome: "secondary-foreground", hex: "#c7d2fe", grupo: "marca", uso: "Texto sobre secondary" },
-  { nome: "accent", hex: "#1e1b4b", grupo: "marca", uso: "Destaque de item em menu" },
-  { nome: "accent-foreground", hex: "#e0e7ff", grupo: "marca", uso: "Texto sobre accent" },
+  { nome: "secondary", hex: "#283548", grupo: "marca", uso: "Pill de navegação ativa (neutro: a marca fica para o primário e o \"Você\")" },
+  { nome: "secondary-foreground", hex: "#f8fafc", grupo: "marca", uso: "Texto sobre secondary" },
+  { nome: "accent", hex: "#283548", grupo: "marca", uso: "Destaque de item em menu" },
+  { nome: "accent-foreground", hex: "#f8fafc", grupo: "marca", uso: "Texto sobre accent" },
 
   // Estados
   { nome: "destructive", hex: "#fb7185", grupo: "estado", uso: "Ação destrutiva, erro" },
@@ -59,12 +59,12 @@ export const TOKENS_COR = [
   { nome: "chart-8", hex: "#65a30d", grupo: "gráfico", uso: "Série 8 (lima)" },
 
   // Sequencial para mapas: um só matiz, luminância crescente (valor maior = mais claro).
-  { nome: "sequential-1", hex: "#4f46e5", grupo: "sequencial", uso: "Faixa mais baixa" },
-  { nome: "sequential-2", hex: "#6366f1", grupo: "sequencial", uso: "Faixa 2" },
-  { nome: "sequential-3", hex: "#818cf8", grupo: "sequencial", uso: "Faixa 3" },
-  { nome: "sequential-4", hex: "#a5b4fc", grupo: "sequencial", uso: "Faixa 4" },
-  { nome: "sequential-5", hex: "#c7d2fe", grupo: "sequencial", uso: "Faixa 5" },
-  { nome: "sequential-6", hex: "#e0e7ff", grupo: "sequencial", uso: "Faixa mais alta" },
+  { nome: "sequential-1", hex: "#64748b", grupo: "sequencial", uso: "Faixa mais baixa" },
+  { nome: "sequential-2", hex: "#808ea1", grupo: "sequencial", uso: "Faixa 2" },
+  { nome: "sequential-3", hex: "#9ca8b7", grupo: "sequencial", uso: "Faixa 3" },
+  { nome: "sequential-4", hex: "#b9c1cd", grupo: "sequencial", uso: "Faixa 4" },
+  { nome: "sequential-5", hex: "#d5dbe3", grupo: "sequencial", uso: "Faixa 5" },
+  { nome: "sequential-6", hex: "#f1f5f9", grupo: "sequencial", uso: "Faixa mais alta" },
 ] as const satisfies readonly TokenCor[];
 
 export type NomeTokenCor = (typeof TOKENS_COR)[number]["nome"];

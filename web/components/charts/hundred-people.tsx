@@ -19,10 +19,9 @@ const LADO = 10;
 const ALTURA = 280;
 
 /** Uma pessoa: cabeça e ombros, dentro de uma célula de 10 × 10. */
-function Pessoa({ x, y, cor, voce }: { x: number; y: number; cor: string; voce: boolean }) {
+function Pessoa({ x, y, cor }: { x: number; y: number; cor: string }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      {voce ? <rect x="0.4" y="0.4" width="9.2" height="9.2" rx="1.6" fill="none" stroke={CORES.usuario} strokeWidth="0.8" /> : null}
       <circle cx="5" cy="3.3" r="1.7" fill={cor} />
       <path d="M2.4 8.6 C2.4 6.4 3.6 5.5 5 5.5 C6.4 5.5 7.6 6.4 7.6 8.6 Z" fill={cor} />
     </g>
@@ -52,9 +51,9 @@ function Pictograma({ abaixo, rotulo }: { abaixo: number; rotulo: string }) {
         // Da menor para a maior renda: linha a linha, de baixo para cima, da esquerda para a direita.
         const linha = 9 - Math.floor(i / 10);
         const coluna = i % 10;
-        const voce = i === abaixo;
-        const cor = voce ? CORES.usuario : i < abaixo ? CORES.destaque : CORES.neutro;
-        return <Pessoa key={i} x={coluna * LADO} y={linha * LADO} cor={cor} voce={voce} />;
+        // Só "você" na cor da marca; quem ganha menos em neutro legível, quem ganha mais apagado.
+        const cor = i === abaixo ? CORES.usuario : i < abaixo ? CORES.populacao : CORES.populacaoFraca;
+        return <Pessoa key={i} x={coluna * LADO} y={linha * LADO} cor={cor} />;
       })}
     </svg>
   );
@@ -90,9 +89,9 @@ export function HundredPeople({ percentil, caudaAberta = false, estado, nota, ..
       dados={dados}
       nota={nota ?? (caudaAberta ? "Acima do último limiar publicado a fonte não detalha a distribuição: sabemos só que você está no 1% de maior renda." : undefined)}
       legenda={[
-        { rotulo: `${abaixo} ganham menos`, cor: CORES.destaque },
-        { rotulo: "Você", cor: CORES.usuario },
-        { rotulo: `${acima} ganham mais`, cor: CORES.neutro },
+        { rotulo: `${abaixo} ganham menos`, cor: CORES.populacao },
+        { rotulo: "Você", cor: CORES.usuario, forma: "ponto" },
+        { rotulo: `${acima} ganham mais`, cor: CORES.populacaoFraca },
       ]}
       textoVazio={{ titulo: "Sem posição para mostrar", descricao: "Preencha a renda para ver onde você fica entre 100 pessoas." }}
     >

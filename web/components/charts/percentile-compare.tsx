@@ -14,8 +14,8 @@ export interface PercentileCompareProps extends PropsMoldura {
   linhas?: readonly LinhaComparacao[];
 }
 
-/** Coluna do valor com largura fixa: todos os trilhos começam e terminam no mesmo x. */
-const COLUNAS = "grid-cols-[minmax(0,1fr)_5.5rem]";
+/** Linha 1: rótulo e valor na mesma linha de base; linha 2: o trilho em largura total. */
+const COLUNAS = "grid-cols-[minmax(0,1fr)_auto]";
 
 function rotuloValor(l: LinhaComparacao): string {
   if (l.percentil === null) return "indisponível";
@@ -46,9 +46,9 @@ function desenharPng(linhas: readonly LinhaComparacao[], largura: number, fonte:
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas indisponível");
   ctx.scale(escala, escala);
-  ctx.fillStyle = CORES.superficie;
+  ctx.fillStyle = CORES.fundo;
   ctx.fillRect(0, 0, largura, altura);
-  const trilho = largura - 96;
+  const trilho = largura;
   let y = 16;
   for (const g of grupos) {
     ctx.font = `600 ${TAMANHO.rotulo}px ${fonte}`;
@@ -58,16 +58,26 @@ function desenharPng(linhas: readonly LinhaComparacao[], largura: number, fonte:
     for (const l of g.linhas) {
       ctx.font = `400 ${TAMANHO.rotulo}px ${fonte}`;
       ctx.fillStyle = CORES.textoSuave;
-      ctx.fillText(l.recorte, 0, y + 12, trilho);
-      ctx.fillStyle = CORES.semDado;
-      ctx.fillRect(0, y + 20, trilho, 8);
-      if (l.percentil !== null) {
-        ctx.fillStyle = CORES.destaque;
-        ctx.fillRect(0, y + 20, (trilho * l.percentil) / 100, 8);
-      }
+      ctx.fillText(l.recorte, 0, y + 12, trilho - 96);
       ctx.fillStyle = l.percentil === null ? CORES.textoSecundario : CORES.texto;
       ctx.font = `600 ${TAMANHO.rotulo}px ${fonte}`;
-      ctx.fillText(rotuloValor(l), trilho + 10, y + 28);
+      ctx.textAlign = "right";
+      ctx.fillText(rotuloValor(l), trilho, y + 12);
+      ctx.textAlign = "left";
+      ctx.fillStyle = CORES.semDado;
+      ctx.fillRect(0, y + 20, trilho, 6);
+      if (l.percentil !== null) {
+        const x = (trilho * Math.min(l.percentil, 100)) / 100;
+        ctx.fillStyle = CORES.populacaoFraca;
+        ctx.fillRect(0, y + 20, x, 6);
+        ctx.beginPath();
+        ctx.arc(Math.min(Math.max(x, 6), trilho - 6), y + 23, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = CORES.usuario;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = CORES.fundo;
+        ctx.stroke();
+      }
       y += alturaLinha;
     }
   }
@@ -93,29 +103,33 @@ function Lista({ linhas }: { linhas: readonly LinhaComparacao[] }) {
           <p className="text-xs text-muted-foreground">{g.universo}</p>
           <ul className="mt-2.5 grid gap-2.5">
             {g.linhas.map((l) => (
-              <li key={l.id} className={cn("grid items-end gap-x-3 gap-y-1", COLUNAS)}>
+              <li key={l.id} className={cn("grid items-baseline gap-x-3", COLUNAS)}>
                 <span className="min-w-0 text-xs text-foreground-soft">
                   {l.recorte.charAt(0).toUpperCase() + l.recorte.slice(1)}
-                  {l.ano ? <span className="text-muted-foreground"> · {l.ano}</span> : null}
+                  {l.ano ? <span className="tabular-nums text-muted-foreground"> · {l.ano}</span> : null}
                 </span>
                 <span
                   className={cn(
-                    "row-span-2 self-end whitespace-nowrap text-right text-sm font-semibold tabular-nums",
-                    l.percentil === null ? "text-xs font-normal text-muted-foreground" : "text-foreground",
-                    (l.caudaAberta || l.caudaInferior) && "text-xs",
+                    "min-w-[6ch] whitespace-nowrap text-right text-sm font-semibold tabular-nums",
+                    l.percentil === null ? "font-normal text-muted-foreground" : "text-foreground",
                   )}
                 >
                   {rotuloValor(l)}
                 </span>
-                <span aria-hidden="true" className="relative h-2 overflow-hidden rounded-full bg-muted">
+                {/* Trilho em largura total: população em neutro até a sua posição, você em marca. */}
+                <span aria-hidden="true" className="relative col-span-2 mb-1 mt-2 h-1.5 bg-muted">
                   {l.percentil !== null ? (
-                    <span
-                      className="absolute inset-y-0 left-0 rounded-full bg-chart-1 transition-[width] duration-500 ease-out motion-reduce:transition-none"
-                      style={{ width: `${l.percentil}%` }}
-                    />
+                    <>
+                      <span className="absolute inset-y-0 left-0 bg-border" style={{ width: `${Math.min(l.percentil, 100)}%` }} />
+                      <span
+                        className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-background"
+                        style={{ left: `clamp(5px, ${Math.min(l.percentil, 100)}%, calc(100% - 5px))` }}
+                      />
+                    </>
                   ) : null}
                   {l.caudaAberta ? <span className="absolute inset-y-0 right-0 w-[1%]" style={HACHURA_CSS} /> : null}
-                  <span className="absolute inset-y-0 left-1/2 w-px bg-surface" />
+                  {/* P50 como tique externo, abaixo do trilho: não parece uma quebra da barra. */}
+                  <span className="absolute -bottom-1 left-1/2 h-1 w-px bg-muted-foreground" />
                 </span>
                 {l.motivo ? <span className="col-span-2 text-xs text-muted-foreground">{l.motivo}</span> : null}
               </li>
@@ -123,13 +137,10 @@ function Lista({ linhas }: { linhas: readonly LinhaComparacao[] }) {
           </ul>
         </section>
       ))}
-      <div aria-hidden="true" className={cn("grid gap-x-3", COLUNAS)}>
-        <div className="flex justify-between text-2xs tabular-nums text-muted-foreground">
-          <span>P0</span>
-          <span>P50</span>
-          <span>P100</span>
-        </div>
-        <span />
+      <div aria-hidden="true" className="flex justify-between text-2xs tabular-nums text-muted-foreground">
+        <span>P0</span>
+        <span>P50</span>
+        <span>P100</span>
       </div>
     </div>
   );
@@ -155,8 +166,9 @@ function tabelaComparacao(linhas: readonly LinhaComparacao[]): TabelaDados {
 }
 
 /**
- * Seu percentil em todos os universos, lado a lado (para o Resumo): uma barra de 0 a 100 por
- * recorte, agrupada por comparação, com o valor na ponta e o motivo quando não há resultado.
+ * Seu percentil em todos os universos, lado a lado (para o Resumo): por recorte, o rótulo e o
+ * valor na mesma linha e, abaixo, um trilho de 0 a 100 com a sua posição (marca do "você"),
+ * agrupado por comparação, com o motivo quando não há resultado.
  */
 export function PercentileCompare({ linhas, estado, ...moldura }: PercentileCompareProps) {
   const estadoFinal = estado ?? (linhas ? (linhas.length ? "pronto" : "vazio") : "carregando");

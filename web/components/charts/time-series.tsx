@@ -102,7 +102,7 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto }: ContextoOpcao) {
       min: primeiro,
       max: ultimo,
       minInterval: 1,
-      splitNumber: compacto ? 4 : 8,
+      splitNumber: compacto ? 3 : 8,
       splitLine: { show: false },
       axisLabel: { formatter: (v: number) => (Number.isInteger(v) ? String(v) : ""), hideOverlap: true },
     },
@@ -117,16 +117,18 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto }: ContextoOpcao) {
         markArea: {
           silent: true,
           data: [
-            ...faixasProjecao.map(([a, b]) => [
+            // Um único rótulo "projeção", na primeira faixa projetada, ancorado à esquerda dela.
+            ...faixasProjecao.map(([a, b], k) => [
               {
                 xAxis: Math.max(primeiro, a - 0.5),
                 itemStyle: { color: CORES.semDado, opacity: 0.7 },
                 label: {
-                  show: !compacto || b - a >= 1,
-                  position: "insideTop",
+                  show: k === 0,
+                  position: "insideTopLeft",
+                  distance: 4,
                   color: CORES.textoSecundario,
                   fontSize: TAMANHO.eixo,
-                  formatter: b - a >= 1 ? "projeção" : "proj.",
+                  formatter: "projeção",
                 },
               },
               { xAxis: Math.min(ultimo, b + 0.5) },
