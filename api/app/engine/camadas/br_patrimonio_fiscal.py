@@ -52,16 +52,20 @@ def _todos(item: ItemResultado, zero: bool, d: Distribuicao, dados: Dados) -> It
         )
     else:
         assert r.faixa is not None
-        piso = reescalar(r.faixa[0])
+        piso, teto = reescalar(r.faixa[0]), reescalar(r.faixa[1])
+        # rótulos arredondados para fora em 2 casas, para que "acima de" e "entre" continuem verdadeiros
         rotulo = None
-        if r.cauda_aberta:  # truncado em 2 casas para que "acima de" continue verdadeiro
+        if r.cauda_aberta:
             rotulo = f"acima de {_p(math.floor(piso * 100.0) / 100.0)}"
+        elif r.rotulo is not None:  # platô: a faixa vai de um extremo a outro
+            rotulo = f"entre {_p(math.floor(piso * 100.0) / 100.0)} e {_p(math.ceil(teto * 100.0) / 100.0)}"
         novo = Resultado(
             disponivel=True,
             percentil=None if r.percentil is None else reescalar(r.percentil),
-            faixa=(piso, reescalar(r.faixa[1])),
+            faixa=(piso, teto),
             cauda_aberta=r.cauda_aberta,
             rotulo=rotulo,
+            avisos=r.avisos,
         )
     return replace(item, rotulo=TODOS, resultado=novo)
 

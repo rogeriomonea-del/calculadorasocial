@@ -48,6 +48,20 @@ def test_bens_positivos_entre_os_com_bens_e_entre_todos() -> None:
     assert todos.conversoes == com_bens.conversoes
 
 
+def test_plato_entre_os_com_bens_reescala_a_faixa_e_mantem_o_aviso_entre_todos() -> None:
+    dados = _dados()
+    dados.adicionar(DS, 2021, [(40.0, 50.0), (50.0, 100.0), (60.0, 100.0), (99.0, 1000.0)])
+    com_bens, todos = CAMADA.calcular(Perfil(bens=200.0), Filtros(), dados).resultados
+    assert com_bens.resultado.faixa == (40.0, 60.0)
+    assert len(com_bens.resultado.avisos) == 1
+    r = todos.resultado
+    # (50 + p/100 · 100) / 150 · 100 nos dois extremos do platô
+    assert r.percentil == pytest.approx(110.0 / 1.5)
+    assert r.faixa == pytest.approx((60.0, 110.0 / 1.5))
+    assert r.avisos == com_bens.resultado.avisos
+    assert r.rotulo == "entre P60 e P73,34"  # arredondado para fora: o intervalo continua verdadeiro
+
+
 def test_bens_zero() -> None:
     rc = CAMADA.calcular(Perfil(bens=0.0), Filtros(), _dados())
     assert rc.disponivel
