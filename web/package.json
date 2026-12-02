@@ -17,7 +17,10 @@
     "gen:api": "node scripts/gen-api.mjs",
     "gen:api:check": "node scripts/gen-api.mjs --check",
     "gen:ufs": "../api/.venv/bin/python scripts/gen-ufs.py",
-    "gen:ufs:check": "../api/.venv/bin/python scripts/gen-ufs.py --check"
+    "gen:ufs:check": "../api/.venv/bin/python scripts/gen-ufs.py --check",
+    "gen:maps": "node scripts/copiar-malhas.mjs",
+    "gen:maps:check": "node scripts/copiar-malhas.mjs --check",
+    "gen:fixtures": "node scripts/gerar-fixtures.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",
