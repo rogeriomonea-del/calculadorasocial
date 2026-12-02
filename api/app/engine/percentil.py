@@ -87,7 +87,7 @@ def percentil(valor: float, d: Distribuicao) -> Resultado:
         )
     if valor < 0:
         raise ValueError("valor negativo numa distribuição com âncora em zero")
-    p = a + (ps[0] - a) * valor / vs[0]
+    p = min(a + (ps[0] - a) * valor / vs[0], ps[0])  # o arredondamento não pode passar de p1
     return Resultado(disponivel=True, percentil=p, faixa=(p, p))
 
 

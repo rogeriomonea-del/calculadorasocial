@@ -156,6 +156,13 @@ def test_regra5_abaixo_do_primeiro_com_ancora_interpola_linear_desde_zero() -> N
     assert not r.cauda_inferior
 
 
+def test_regra5_abaixo_do_primeiro_nao_passa_dele_por_arredondamento() -> None:
+    # 2,48 + (7,94 - 2,48) * x / 27 dava 7,940000000000001 com x a 1 ulp abaixo de 27 (achado da propriedade)
+    r = percentil(math.nextafter(27.0, 0), dist([(7.94, 27.0)], ancora_zero=2.48))
+    assert r.percentil is not None
+    assert r.percentil <= 7.94
+
+
 def test_regra5_valor_zero_com_ancora_recebe_a_ancora() -> None:
     d = dist([(20.0, 200.0)], ancora_zero=4.0)
     assert percentil(0.0, d).percentil == 4.0
