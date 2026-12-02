@@ -1,9 +1,16 @@
 "use client";
 
+import * as React from "react";
+
 import { InlineNotice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { components } from "@/lib/api/client";
+import { formatarPercentil, formatarPosicao } from "@/lib/format";
+import type { CamadaComResultados } from "@/lib/resumos";
 import { usePosicaoDoPerfil } from "@/lib/state/perfil-contexto";
 import { cn } from "@/lib/utils";
+
+import { estadoDoItem } from "./resultados";
 
 /** Motivo da API ("preencha X para ver isto") como frase: inicial maiúscula e ponto final. */
 function frase(texto: string): string {
@@ -59,6 +66,43 @@ export function ResumoCamadas({ className }: { className?: string }) {
             ))}
         </ul>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Frase curta da posição principal para o leitor de tela: "Posição principal: P93,9 entre residentes
+ * no Brasil (2025)." Só a posição e o ano, nunca os valores digitados.
+ */
+export function fraseAnuncioPosicao(dados: components["schemas"]["RespostaPosicao"]): string {
+  const camadas = dados.camadas as CamadaComResultados[];
+  const com = camadas.filter((c) => c.disponivel).length;
+  const contagem = `${com} de ${camadas.length} camadas com resultado.`;
+  const pc = camadas.find((c) => c.camada === "br_populacao_pc");
+  const item = pc?.resultados[0];
+  const estado = pc ? estadoDoItem(pc, item) : null;
+  let posicao: string | null = null;
+  if (estado?.tipo === "normal") posicao = formatarPosicao(estado.percentil);
+  else if (estado?.tipo === "cauda") posicao = `acima de ${formatarPercentil(estado.acimaDe)}`;
+  else if (estado?.tipo === "faixa") posicao = `entre ${formatarPercentil(estado.de)} e ${formatarPercentil(estado.ate)}`;
+  if (!posicao) return `Sem posição principal. ${contagem}`;
+  return `Posição principal: ${posicao} entre residentes no Brasil${item?.ano ? ` (${item.ano})` : ""}. ${contagem}`;
+}
+
+/**
+ * Região viva sempre montada que anuncia o resultado quando chega uma resposta nova da API. Enquanto
+ * o pedido novo não volta (dado anterior como placeholder), o texto não muda: nada é anunciado.
+ */
+export function AnuncioPosicao() {
+  const posicao = usePosicaoDoPerfil();
+  const nova = posicao.data && !posicao.isPlaceholderData ? posicao.data : null;
+  const [texto, setTexto] = React.useState("");
+  React.useEffect(() => {
+    if (nova) setTexto(fraseAnuncioPosicao(nova));
+  }, [nova]);
+  return (
+    <div aria-live="polite" aria-atomic="true" className="sr-only" data-anuncio-posicao="">
+      {texto}
     </div>
   );
 }

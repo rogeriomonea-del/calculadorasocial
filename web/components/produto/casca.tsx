@@ -15,6 +15,7 @@ import { BarraAcoes } from "./barra-acoes";
 import { BarraFiltros } from "./barra-filtros";
 import { NavAbas } from "./nav-abas";
 import { PainelPerfilLateral, PainelPerfilMovel } from "./painel-perfil";
+import { AnuncioPosicao } from "./status-camadas";
 
 /**
  * API fora: a consulta de metadados ou a de posição falhou sem resposta da API (rede, 5xx). O erro
@@ -49,6 +50,7 @@ function Conteudo({ children }: { children: React.ReactNode }) {
         </React.Suspense>
       </div>
       <main id="conteudo" tabIndex={-1} className="px-4 pb-28 pt-8 outline-none sm:px-6 lg:px-8 lg:pb-16">
+        <AnuncioPosicao />
         {fora ? (
           <div role="alert">
             <ErrorState
