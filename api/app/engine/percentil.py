@@ -1,0 +1,79 @@
+"""Posiciona um valor numa distribuição dada por limiares (percentil, valor). Funções puras."""
+
+import math
+from bisect import bisect_left, bisect_right
+
+from app.engine.tipos import Distribuicao, Resultado
+
+
+def _p(p: float) -> str:
+    """Rótulo de percentil: sem zeros à direita, vírgula decimal (P50, P99,9, P99,99)."""
+    texto = f"{p:.6f}".rstrip("0").rstrip(".")
+    return "P" + texto.replace(".", ",")
+
+
+def _interpolar(valor: float, v0: float, v1: float, p0: float, p1: float) -> float:
+    """Percentil entre (v0, p0) e (v1, p1), com v0 < valor < v1: em log(valor) se v0 > 0, senão linear."""
+    if v0 > 0:
+        t = (math.log(valor) - math.log(v0)) / (math.log(v1) - math.log(v0))
+    else:
+        t = (valor - v0) / (v1 - v0)
+    return p0 + t * (p1 - p0)
+
+
+def percentil(valor: float, d: Distribuicao) -> Resultado:
+    if not math.isfinite(valor):
+        raise ValueError("valor não finito")
+    ps = [p for p, _ in d.limiares]
+    vs = [v for _, v in d.limiares]
+
+    # Regra 2: acima do último limiar
+    if valor > vs[-1]:
+        return Resultado(
+            disponivel=True,
+            cauda_aberta=True,
+            faixa=(ps[-1], 100.0),
+            rotulo=f"acima de {_p(ps[-1])}",
+        )
+
+    i = bisect_left(vs, valor)  # primeiro limiar com v >= valor; existe, pois valor <= vs[-1]
+
+    # Regra 3: valor igual a um ou mais limiares (platô i..j)
+    if vs[i] == valor:
+        j = bisect_right(vs, valor) - 1
+        if i == j:
+            return Resultado(disponivel=True, percentil=ps[j], faixa=(ps[j], ps[j]))
+        # platô no início: a faixa parte da âncora; sem âncora, de 0 (limite inferior desconhecido)
+        piso = d.ancora_zero if d.ancora_zero is not None else 0.0
+        inicio = ps[i - 1] if i > 0 else piso
+        aviso = (
+            f"o valor empata com os limiares de {_p(ps[i])} a {_p(ps[j])}; "
+            f"o percentil informado é o maior ({_p(ps[j])})"
+        )
+        return Resultado(
+            disponivel=True,
+            percentil=ps[j],
+            faixa=(inicio, ps[j]),
+            rotulo=f"entre {_p(inicio)} e {_p(ps[j])}",
+            avisos=(aviso,),
+        )
+
+    # Regra 4: v_k < valor < v_{k+1}
+    if i > 0:
+        k = i - 1
+        p = _interpolar(valor, vs[k], vs[i], ps[k], ps[i])
+        return Resultado(disponivel=True, percentil=p, faixa=(p, p))
+
+    # Regra 5: abaixo do primeiro limiar
+    a = d.ancora_zero
+    if a is None:
+        return Resultado(
+            disponivel=True,
+            cauda_inferior=True,
+            faixa=(0.0, ps[0]),
+            rotulo=f"abaixo de {_p(ps[0])}",
+        )
+    if valor < 0:
+        raise ValueError("valor negativo numa distribuição com âncora em zero")
+    p = a + (ps[0] - a) * valor / vs[0]
+    return Resultado(disponivel=True, percentil=p, faixa=(p, p))
