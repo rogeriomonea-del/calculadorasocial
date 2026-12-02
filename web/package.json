@@ -1,0 +1,57 @@
+{
+  "name": "calculadorasocial-web",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint --dir app --dir components --dir lib --dir tests --dir scripts --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "gen:api": "node scripts/gen-api.mjs",
+    "gen:api:check": "node scripts/gen-api.mjs --check"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.5.0",
+    "@tanstack/react-query": "^5.108.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "^3.1.0",
+    "framer-motion": "^14.14.0",
+    "lucide-react": "^1.86.0",
+    "next": "14.2.35",
+    "nuqs": "^2.10.3",
+    "openapi-fetch": "^0.17.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss-animate": "^1.0.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.7.1",
+    "eslint": "8.57.1",
+    "eslint-config-next": "14.2.35",
+    "eslint-plugin-import": "^2.32.0",
+    "jsdom": "^31.0.1",
+    "openapi-typescript": "^7.13.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "3.4.19",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
