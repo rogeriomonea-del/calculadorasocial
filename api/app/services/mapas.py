@@ -5,7 +5,6 @@ mapa, o mesmo que /posicao devolveria com aquela UF. No mundo não há distribui
 bin de mundo_paises: o perfil cai numa faixa entre elas, nunca num percentil exato.
 """
 
-import re
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -20,6 +19,7 @@ from app.schemas.comum import Fonte, ItemResultado
 from app.schemas.comum import Resultado as ResultadoSaida
 from app.schemas.mapa import ItemMapa, ItemMapaUsuario, Mapa, MapaUsuario
 from app.services.release import METRICAS_PAIS, Pais, Release
+from app.validacao import percentil_da_metrica
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,6 @@ CAMADAS_COM_MAPA = frozenset({*MAPAS_UF, MUNDO_BEM_ESTAR})
 
 _ITEM_UF = 1  # nas camadas brasileiras, resultados = (Brasil, UF)
 _UNIVERSO_PAISES = "entre residentes de cada país"
-_PERCENTIL = re.compile(r"p(\d{1,3}(?:\.\d{1,2})?)")
 _AVISO_BIN = "o valor de cada país é a média do bin nacional de 0,1% que cruza o percentil, não o limiar"
 _AVISO_FAIXA = (
     "a posição em cada país é a faixa entre as médias de bin nacionais em que o valor cai, "
@@ -66,7 +65,7 @@ def erro_de_metrica(camada: str, metrica: str) -> dict[str, str] | None:
         if metrica not in METRICAS_PAIS:
             mensagem = "use media ou media_bin_p10, _p25, _p50, _p75, _p90 ou _p99 nesta camada"
             return {"campo": "query.metrica", "mensagem": mensagem}
-    elif _PERCENTIL.fullmatch(metrica) is None:
+    elif percentil_da_metrica(metrica) is None:
         return {"campo": "query.metrica", "mensagem": "use pN, com N um percentil publicado (ex. p50, p99.9)"}
     return None
 
@@ -113,7 +112,8 @@ def _mapa(release: Release, versao: str, camada: str, metrica: str, ano: int | N
 
 
 def _mapa_ufs(release: Release, camada: str, cfg: _MapaUF, metrica: str, ano: int | None) -> Mapa:
-    p = float(metrica[1:])
+    p = percentil_da_metrica(metrica)
+    assert p is not None  # validada na rota
     ufs = [(codigo, sigla, nome, sigla if cfg.por_sigla else nome) for codigo, sigla, nome in release.ufs()]
     if ano is None:  # um só ano para todas as UFs: o mais recente de qualquer uma
         ano = max((a for *_, r in ufs for a in release.anos(cfg.dataset_id, recorte_geo=r)), default=None)

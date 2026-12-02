@@ -147,7 +147,8 @@ _MEIO_BIN = 0.05
 # média do país e média do bin nacional que cruza P10 … P99, em ordem
 METRICAS_PAIS = ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))
 SIDRA_7526 = "IBGE_SIDRA_7526"
-_BASE_7526 = "precos_medios_2025"  # a 7526 vem deflacionada pelo IBGE para preços médios de 2025
+ANO_BASE_7526 = 2025  # a 7526 vem deflacionada pelo IBGE para preços médios de 2025
+_BASE_7526 = f"precos_medios_{ANO_BASE_7526}"
 
 # unidade dos valores de referência, por (dataset_id, periodicidade)
 _UNIDADES_REFERENCIA = {

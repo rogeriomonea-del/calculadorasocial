@@ -1,5 +1,7 @@
 """Regras de entrada que dependem do release carregado (por isso fora dos schemas)."""
 
+import re
+
 from app.engine.registro import camadas
 from app.engine.tipos import Camada, Perfil
 from app.erros import ErroAPI
@@ -39,3 +41,14 @@ def erros_de_entradas(camada: Camada, perfil: Perfil) -> list[dict[str, str]]:
         for e in camada.entradas
         if getattr(perfil, e) is None
     ]
+
+
+_PERCENTIL = re.compile(r"p(\d{1,3}(?:\.\d{1,2})?)")
+
+
+def percentil_da_metrica(metrica: str) -> float | None:
+    """N de "pN" (0 ≤ N ≤ 100, até duas casas); None se a métrica não tem esse formato."""
+    m = _PERCENTIL.fullmatch(metrica)
+    if m is None or float(m[1]) > 100.0:
+        return None
+    return float(m[1])
