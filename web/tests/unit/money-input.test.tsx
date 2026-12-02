@@ -10,6 +10,8 @@ afterEach(cleanup);
 describe("mascararMoedaDigitada", () => {
   it.each([
     ["1234567", "1.234.567", 1234567],
+    // Os pontos que chegam aqui são os da própria máscara ("1.234" + "5"); o ponto digitado
+    // pela pessoa é tratado antes, em normalizarPontoDigitado.
     ["1.2345", "12.345", 12345],
     ["1234,5", "1.234,5", 1234.5],
     ["1234,", "1.234,", 1234],
@@ -28,20 +30,29 @@ describe("mascararMoedaDigitada", () => {
 describe("lerMoedaColada", () => {
   it.each([
     ["R$ 1.234,56", "1.234,56", 1234.56],
-    ["US$ 99,90", "99,90", 99.9],
     ["1234", "1.234", 1234],
   ])("%s → %s", (entrada, texto, valor) => {
     expect(lerMoedaColada(entrada)).toEqual({ texto, valor });
   });
 
-  it.each(["abc", "12.34", "1,234.56", "-10,00", "1.234,567"])("rejeita %s", (entrada) => {
+  it("aceita o prefixo da própria moeda", () => {
+    expect(lerMoedaColada("US$ 99,90", "USD")).toEqual({ texto: "99,90", valor: 99.9 });
+  });
+
+  it.each(["abc", "12.34", "1,234.56", "-10,00", "1.234,567", "US$ 10", "$ 10"])("rejeita %s", (entrada) => {
     expect(lerMoedaColada(entrada)).toBeNull();
+  });
+
+  it("rejeita prefixo de outra moeda", () => {
+    expect(lerMoedaColada("R$ 10", "USD")).toBeNull();
   });
 
   it("formata valor inicial", () => {
     expect(textoDeValor(1234.5)).toBe("1.234,50");
     expect(textoDeValor(1000)).toBe("1.000");
     expect(textoDeValor(null)).toBe("");
+    // O campo não aceita negativos: um valor inicial negativo não vira o positivo em silêncio.
+    expect(textoDeValor(-5)).toBe("");
   });
 });
 
@@ -84,6 +95,50 @@ describe("<MoneyInput>", () => {
     await user.clear(campo);
     expect(campo.value).toBe("");
     expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("ponto digitado como decimal (teclado do celular ou numérico US) vira vírgula", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, "1500.50");
+    expect(campo.value).toBe("1.500,50");
+    expect(onValueChange).toHaveBeenLastCalledWith(1500.5);
+  });
+
+  it("apagar o último dígito depois de um ponto da máscara não cria decimal", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, "1500{Backspace}");
+    expect(campo.value).toBe("150");
+    expect(onValueChange).toHaveBeenLastCalledWith(150);
+  });
+
+  it("formato americano digitado não vira outro número em silêncio", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, "1,234.56");
+    expect(campo.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(/Valor inválido/)).toBeTruthy();
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("começar pela vírgula deixa o cursor depois dela", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.type(campo, ",5");
+    expect(campo.value).toBe("0,5");
+    expect(onValueChange).toHaveBeenLastCalledWith(0.5);
+  });
+
+  it("colar valor de outra moeda mostra erro em vez de trocar a moeda", async () => {
+    const { campo, onValueChange, user } = montar();
+    await user.click(campo);
+    await user.paste("US$ 10");
+    expect(campo.getAttribute("aria-invalid")).toBe("true");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("colar número longo demais avisa do máximo", async () => {
+    const { campo, user } = montar();
+    await user.click(campo);
+    await user.paste("12345678901234");
+    expect(screen.getByText(/O máximo é/)).toBeTruthy();
   });
 
   it("letras digitadas são ignoradas", async () => {

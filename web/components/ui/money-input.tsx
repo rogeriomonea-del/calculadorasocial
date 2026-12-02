@@ -5,9 +5,13 @@ import * as React from "react";
 import { formatarBRL, formatarUSD } from "@/lib/format";
 import {
   contarSignificativos,
+  excedeDigitos,
   lerMoedaColada,
+  MAX_DIGITOS_INTEIROS,
   mascararMoedaDigitada,
+  normalizarPontoDigitado,
   posicaoAposSignificativos,
+  recusaNumerica,
   textoDeValor,
 } from "@/lib/format/mascara-moeda";
 import { cn } from "@/lib/utils";
@@ -40,7 +44,7 @@ export interface MoneyInputProps {
   forcar?: EstadoForcado;
 }
 
-type ErroInterno = "invalido" | "maximo" | null;
+type ErroInterno = "invalido" | "maximo" | "digitos" | null;
 
 /**
  * Campo de valor monetário com máscara brasileira: pontos de milhar enquanto digita, vírgula para
@@ -85,17 +89,24 @@ export function MoneyInput({
   }
 
   function aoMudar(e: React.ChangeEvent<HTMLInputElement>) {
-    const bruto = e.target.value;
+    const cursor = e.target.selectionStart ?? e.target.value.length;
+    const bruto = erroInterno === "invalido" ? e.target.value : normalizarPontoDigitado(texto, e.target.value, cursor);
     const r = mascararMoedaDigitada(bruto);
     if (r === null) {
-      // Texto colado inválido continua editável: a pessoa pode apagar até ele ficar válido.
-      if (erroInterno === "invalido") {
+      // Texto inválido continua editável: a pessoa pode apagar até ele ficar válido. Uma tecla
+      // numérica que tornaria o valor ambíguo ("1,234" do formato americano, segunda vírgula)
+      // mostra o erro em vez de ser descartada em silêncio; letras são só ignoradas.
+      if (erroInterno === "invalido" || recusaNumerica(bruto)) {
         setTexto(bruto);
+        setErroInterno("invalido");
         onValueChange?.(null);
       }
       return;
     }
-    const significativos = contarSignificativos(bruto, e.target.selectionStart ?? bruto.length);
+    // Se a máscara pôs o "0" antes de uma vírgula digitada primeiro (",5" → "0,5"), o cursor
+    // precisa contar esse dígito a mais para ficar depois da vírgula.
+    const zeroInserido = /^\.*,/.test(bruto) ? 1 : 0;
+    const significativos = contarSignificativos(bruto, cursor) + zeroInserido;
     aplicar(r.texto, r.valor, posicaoAposSignificativos(r.texto, significativos));
   }
 
@@ -106,10 +117,10 @@ export function MoneyInput({
     const inicio = el.selectionStart ?? texto.length;
     const fim = el.selectionEnd ?? texto.length;
     const combinado = texto.slice(0, inicio) + colado + texto.slice(fim);
-    const r = lerMoedaColada(combinado);
+    const r = lerMoedaColada(combinado, moeda);
     if (r === null) {
       setTexto(combinado.trim());
-      setErroInterno("invalido");
+      setErroInterno(excedeDigitos(combinado) ? "digitos" : "invalido");
       onValueChange?.(null);
       return;
     }
@@ -122,7 +133,9 @@ export function MoneyInput({
       ? `Valor inválido. Use o formato ${moeda === "BRL" ? "1.234,56" : "1.234,56 (vírgula nos centavos)"}.`
       : erroInterno === "maximo" && max !== undefined
         ? `O máximo é ${formatar(max)}.`
-        : erro;
+        : erroInterno === "digitos"
+          ? `O máximo é ${formatar(max ?? 10 ** MAX_DIGITOS_INTEIROS - 1)}.`
+          : erro;
 
   return (
     <Field rotulo={rotulo} descricao={descricao} erro={mensagem} id={id} className={className}>

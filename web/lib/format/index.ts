@@ -28,7 +28,8 @@ function formatador(opcoes: Intl.NumberFormatOptions): Intl.NumberFormat {
 }
 
 function moeda(valor: number, codigo: Moeda): string {
-  return normalizar(formatador({ style: "currency", currency: codigo }).format(valor));
+  // `valor + 0` troca -0 por 0: "-R$ 0,00" não é um valor que alguém tenha.
+  return normalizar(formatador({ style: "currency", currency: codigo }).format(valor + 0));
 }
 
 /** 1234.56 → "R$ 1.234,56" */
@@ -67,17 +68,34 @@ export function formatarInteiroCompacto(valor: number): string {
 }
 
 /**
- * Percentil com até duas casas, sem zeros à direita: 99.99 → "P99,99"; 50 → "P50"; 99.9 → "P99,9".
- * Lança RangeError fora de [0, 100].
+ * Percentil: por padrão com até duas casas, sem zeros à direita (99.99 → "P99,99"; 50 → "P50").
+ * Com `casas`, o número de casas é fixo (35 → "P35,0"), para colunas e listas em que a vírgula
+ * precisa cair na mesma posição. Abaixo de 100 nunca arredonda para "P100", que sugeriria o
+ * máximo: 99,999 → "P99,99". Lança RangeError fora de [0, 100].
  */
-export function formatarPercentil(percentil: number): string {
+export function formatarPercentil(percentil: number, opcoes: { casas?: number } = {}): string {
   if (!Number.isFinite(percentil) || percentil < 0 || percentil > 100) {
     throw new RangeError(`Percentil fora de [0, 100]: ${percentil}`);
   }
-  const numero = formatador({ minimumFractionDigits: 0, maximumFractionDigits: 2, useGrouping: false }).format(
-    percentil,
-  );
+  const max = opcoes.casas ?? 2;
+  const escala = 10 ** max;
+  const p = percentil < 100 && Math.round(percentil * escala) >= 100 * escala ? Math.floor(percentil * escala) / escala : percentil;
+  const numero = formatador({
+    minimumFractionDigits: opcoes.casas ?? 0,
+    maximumFractionDigits: max,
+    useGrouping: false,
+  }).format(p);
   return `P${numero}`;
+}
+
+/**
+ * Porcentagem a partir de pontos percentuais, no formato pt-BR do Intl, sem espaço antes do
+ * sinal: 14.2 → "14,2%". O único formatador de porcentagem do projeto (eixos, rótulos e notas).
+ */
+export function formatarPorcentagem(pontos: number, casas = 1): string {
+  return normalizar(
+    formatador({ style: "percent", minimumFractionDigits: 0, maximumFractionDigits: casas }).format(pontos / 100 + 0),
+  );
 }
 
 const MOEDA_BR = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/;
@@ -93,6 +111,6 @@ const MOEDA_BR = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/;
 export function parseMoedaBR(entrada: string): number | null {
   const limpo = entrada.replace(ESPACOS, "").replace(/^(-?)R\$/i, "$1");
   if (!MOEDA_BR.test(limpo)) return null;
-  const valor = Number(limpo.replace(/\./g, "").replace(",", "."));
+  const valor = Number(limpo.replace(/\./g, "").replace(",", ".")) + 0;
   return Number.isFinite(valor) ? valor : null;
 }

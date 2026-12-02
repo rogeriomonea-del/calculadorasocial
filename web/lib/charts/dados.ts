@@ -3,7 +3,9 @@
  * serem testadas em vitest.
  */
 import type { components } from "@/lib/api/schema";
-import { formatarBRL, formatarMoedaCompacta, formatarPercentil, formatarUSD, NBSP } from "@/lib/format";
+import { formatarBRL, formatarMoedaCompacta, formatarPercentil, formatarUSD } from "@/lib/format";
+
+export { formatarPorcentagem } from "@/lib/format";
 
 type Esquemas = components["schemas"];
 export type RespostaDistribuicoes = Esquemas["Distribuicoes"];
@@ -61,13 +63,9 @@ export function tetoRedondo(valor: number): number {
   return escalaRedonda(valor).max;
 }
 
-/** Percentil com uma casa: 78,73 → "P78,7". */
+/** Percentil com uma casa fixa, para a vírgula cair na mesma posição em colunas: 78,73 → "P78,7"; 35 → "P35,0". */
 export function rotuloPercentil(percentil: number): string {
-  return formatarPercentil(Math.round(percentil * 10) / 10);
-}
-
-export function formatarPorcentagem(valor: number, casas = 1): string {
-  return `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: casas })}${NBSP}%`;
+  return formatarPercentil(percentil, { casas: 1 });
 }
 
 /* ------------------------------------------------------------------------------------------ */

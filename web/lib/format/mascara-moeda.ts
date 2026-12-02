@@ -41,16 +41,47 @@ export function mascararMoedaDigitada(entrada: string): ResultadoMascara | null 
 }
 
 /**
- * Lê um valor colado. É mais estrito que a digitação: "12.34" (formato americano) ou "1,234.56"
- * não viram outro número em silêncio. Aceita prefixo "R$", "US$" ou "$". Devolve `null` se o
- * texto não for um valor válido.
+ * Converte em vírgula um "." que a pessoa acabou de digitar: o teclado decimal de muitos celulares
+ * e o teclado numérico no layout americano só têm ponto. Os pontos que a própria máscara pôs
+ * continuam sendo descartados por `mascararMoedaDigitada`. Só age quando a última edição inseriu
+ * exatamente um "." na posição `cursor - 1`; se o campo já tem vírgula, o ponto é ignorado.
  */
-export function lerMoedaColada(entrada: string): ResultadoMascara | null {
-  const limpo = entrada.trim().replace(/^(-?)\s*(?:R\$|US\$|\$)\s*/i, "$1");
+export function normalizarPontoDigitado(anterior: string, bruto: string, cursor: number): string {
+  if (bruto.length !== anterior.length + 1 || bruto[cursor - 1] !== ".") return bruto;
+  if (bruto.slice(0, cursor - 1) + bruto.slice(cursor) !== anterior) return bruto;
+  if (anterior.includes(",")) return anterior;
+  return `${bruto.slice(0, cursor - 1)},${bruto.slice(cursor)}`;
+}
+
+/** A tecla foi recusada por formato numérico (segunda vírgula, terceira casa), não por ser letra. */
+export function recusaNumerica(entrada: string): boolean {
+  return /^[\d.,\s]+$/.test(entrada) && mascararMoedaDigitada(entrada) === null;
+}
+
+const PREFIXOS = { BRL: /^R\$/i, USD: /^(?:US\$|\$)/i } as const;
+const QUALQUER_PREFIXO = /^(-?)\s*(R\$|US\$|\$)\s*/i;
+
+/**
+ * Lê um valor colado. É mais estrito que a digitação: "12.34" (formato americano) ou "1,234.56"
+ * não viram outro número em silêncio. Aceita o prefixo da moeda do campo ("R$" em reais; "US$" ou
+ * "$" em dólares) e recusa o de outra moeda: "US$ 10" num campo em reais não vira R$ 10. Devolve
+ * `null` se o texto não for um valor válido.
+ */
+export function lerMoedaColada(entrada: string, moeda: "BRL" | "USD" = "BRL"): ResultadoMascara | null {
+  const prefixo = QUALQUER_PREFIXO.exec(entrada.trim());
+  if (prefixo?.[2] && !PREFIXOS[moeda].test(prefixo[2])) return null;
+  const limpo = entrada.trim().replace(QUALQUER_PREFIXO, "$1");
   if (limpo === "") return { texto: "", valor: null };
   const valor = parseMoedaBR(limpo);
   if (valor === null || valor < 0) return null;
   return mascararMoedaDigitada(limpo.replace(/\./g, ""));
+}
+
+/** O texto colado é um número válido, só que com mais dígitos inteiros do que o campo aceita. */
+export function excedeDigitos(entrada: string): boolean {
+  const limpo = entrada.trim().replace(QUALQUER_PREFIXO, "$1");
+  const valor = parseMoedaBR(limpo);
+  return valor !== null && valor >= 0 && (limpo.split(",")[0] ?? "").replace(/\D/g, "").replace(/^0+/, "").length > MAX_DIGITOS_INTEIROS;
 }
 
 /** Quantos dígitos (e vírgula) há antes da posição `pos`; usado para recolocar o cursor. */
@@ -69,9 +100,12 @@ export function posicaoAposSignificativos(texto: string, n: number): number {
   return texto.length;
 }
 
-/** Texto do campo para um valor numérico inicial: 1234.5 → "1.234,50"; 1000 → "1.000". */
+/**
+ * Texto do campo para um valor numérico inicial: 1234.5 → "1.234,50"; 1000 → "1.000". O campo
+ * não aceita negativos, então um valor negativo deixa o campo vazio (em vez de virar o positivo).
+ */
 export function textoDeValor(valor: number | null | undefined): string {
-  if (valor === null || valor === undefined || !Number.isFinite(valor)) return "";
+  if (valor === null || valor === undefined || !Number.isFinite(valor) || valor < 0) return "";
   const [inteiro = "0", decimais] = Math.abs(valor).toFixed(2).split(".");
   return decimais === "00" ? agrupar(inteiro) : `${agrupar(inteiro)},${decimais}`;
 }

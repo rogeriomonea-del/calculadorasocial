@@ -6,6 +6,7 @@ import {
   formatarInteiroCompacto,
   formatarMoedaCompacta,
   formatarPercentil,
+  formatarPorcentagem,
   formatarUSD,
   NBSP,
   parseMoedaBR,
@@ -22,6 +23,7 @@ describe("formatarBRL", () => {
     [1_000_000, "R$ 1.000.000,00"],
     [-1234.56, "-R$ 1.234,56"],
     [1234.565, "R$ 1.234,57"],
+    [-0, "R$ 0,00"],
   ])("%s → %s", (valor, esperado) => {
     expect(formatarBRL(valor)).toBe(s(esperado));
   });
@@ -74,9 +76,20 @@ describe("formatarPercentil", () => {
     [50, "P50"],
     [0, "P0"],
     [100, "P100"],
-    [99.999, "P100"],
+    // Abaixo de 100 nunca arredonda para P100, que sugeriria o máximo.
+    [99.999, "P99,99"],
+    [99.9999, "P99,99"],
   ])("%s → %s", (valor, esperado) => {
     expect(formatarPercentil(valor)).toBe(esperado);
+  });
+
+  it.each([
+    [35, "P35,0"],
+    [33.44, "P33,4"],
+    [99.96, "P99,9"],
+    [100, "P100,0"],
+  ])("com uma casa fixa: %s → %s", (valor, esperado) => {
+    expect(formatarPercentil(valor, { casas: 1 })).toBe(esperado);
   });
 
   it.each([-1, 100.5, Number.NaN])("rejeita %s", (valor) => {
@@ -84,7 +97,22 @@ describe("formatarPercentil", () => {
   });
 });
 
+describe("formatarPorcentagem", () => {
+  it.each([
+    [14.2, 1, "14,2%"],
+    [87, 1, "87%"],
+    [6, 0, "6%"],
+    [0.25, 2, "0,25%"],
+  ])("%s (%s casas) → %s", (valor, casas, esperado) => {
+    expect(formatarPorcentagem(valor, casas)).toBe(esperado);
+  });
+});
+
 describe("parseMoedaBR", () => {
+  it("-0 vira 0, não -0", () => {
+    expect(Object.is(parseMoedaBR("-0"), 0)).toBe(true);
+  });
+
   it.each([
     ["1.234,56", 1234.56],
     ["1234,56", 1234.56],
