@@ -105,7 +105,8 @@ export function marcadorCauda(x: number, y: number, pTopo: number) {
       position: "left",
       align: "right",
       distance: 8,
-      offset: [0, -12],
+      // Numa linha acima dos rótulos P50/P90/P99 (o grid abre espaço): não cobre a curva nem eles.
+      offset: [0, -26],
       formatter: `Você · acima de P${pTopo}`,
     },
   };
@@ -136,7 +137,7 @@ function opcaoCurva(
     : undefined;
 
   return {
-    grid: { left: 4, right: compacto ? 12 : 20, top: 28, bottom: 4, containLabel: true },
+    grid: { left: 4, right: compacto ? 12 : 20, top: cauda ? 52 : 28, bottom: 4, containLabel: true },
     tooltip: { trigger: "item" },
     xAxis: {
       type: escala === "log" ? "log" : "value",

@@ -619,7 +619,7 @@ function Feedback() {
             ] as const
           ).map(([forma, nome]) => (
             <Estado key={forma} rotulo={nome} className="[&>div]:block">
-              <div className="rounded-xl border border-border bg-surface p-5">
+              <div className="border-t border-border pt-5">
                 <SkeletonGrafico forma={forma} />
               </div>
             </Estado>

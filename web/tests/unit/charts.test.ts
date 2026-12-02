@@ -22,8 +22,8 @@ import {
   type RespostaPosicao,
   type RespostaSerieUsuario,
 } from "@/lib/charts/dados";
-import { CORES, criarTema, PALETA_CATEGORICA, PALETA_SEQUENCIAL } from "@/lib/charts/theme";
-import { TOKENS_COR } from "@/lib/design/tokens";
+import { CORES, criarTema, PALETA_CATEGORICA, PALETA_SEQUENCIAL, TOOLTIP } from "@/lib/charts/theme";
+import { SOMBRAS, TOKENS_COR } from "@/lib/design/tokens";
 import distribuicao from "@/lib/fixtures/distribuicao-br-populacao-pc.json";
 import mapaBr from "@/lib/fixtures/mapa-br-p50.json";
 import posicao from "@/lib/fixtures/posicao-perfil.json";
@@ -48,10 +48,13 @@ describe("tema dos gráficos = tokens do globals.css", () => {
 
   it("toda cor usada pelo tema ECharts e pelos papéis é um token", () => {
     const tokens = new Set<string>(TOKENS_COR.map((t) => t.hex));
-    const texto = JSON.stringify([criarTema(), CORES]);
-    const usados = texto.match(/#[0-9a-f]{6}\b/gi) ?? [];
+    // A sombra do tooltip vem do token SOMBRAS.overlay; fora dela nenhuma cor pode ser literal.
+    const texto = JSON.stringify([criarTema(), CORES, TOOLTIP]).split(SOMBRAS.overlay[0]).join("");
+    const usados = texto.match(/#[0-9a-f]{3,8}\b/gi) ?? [];
     expect(usados.length).toBeGreaterThan(0);
     expect(usados.filter((h) => !tokens.has(h.toLowerCase()))).toEqual([]);
+    expect(texto.match(/\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(\s*\d/gi) ?? []).toEqual([]);
+    expect(texto.match(/"(?:white|black|red|green|blue|gray|grey|yellow|orange|purple|pink)"/gi) ?? []).toEqual([]);
   });
 
   it("o tema tem fundo transparente e grade sólida de 1 px", () => {

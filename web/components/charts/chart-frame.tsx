@@ -197,7 +197,7 @@ export function ChartFrame<V extends string = string>({
 
   return (
     // Figura aberta sobre o fundo da página: filete no topo, sem caixa, raio nem fundo próprio.
-    <figure aria-labelledby={`${id}-titulo`} className={cn("flex min-w-0 flex-col border-t border-border pt-5", className)}>
+    <figure aria-labelledby={`${id}-titulo`} className={cn("flex min-w-0 flex-col border-t border-border pt-5 [container-type:inline-size]", className)}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <figcaption className="min-w-0 max-w-prose">
           <h3 id={`${id}-titulo`} className="text-base font-semibold tracking-tight text-foreground">
@@ -207,25 +207,26 @@ export function ChartFrame<V extends string = string>({
         </figcaption>
         {comAcoes ? (
           // Sempre à direita do título; -mr-2 alinha o ícone do botão fantasma à borda do gráfico.
-          // No celular, só os ícones (o texto continua como nome acessível).
+          // Com a figura estreita (< 480 px: celular, colunas da grade), só os ícones; o texto
+          // continua como nome acessível. Medido pela figura (container query), não pela tela.
           <div className="-mr-2 -mt-1.5 flex items-center gap-0.5 sm:-mt-1">
             <Button
               variant="ghost"
               size="sm"
-              className="max-sm:w-11 max-sm:px-0"
+              className="[@container(max-width:30rem)]:w-11 [@container(max-width:30rem)]:px-0"
               aria-expanded={verDados}
               aria-controls={`${id}-dados`}
               disabled={!pronto || !dados}
               onClick={() => setVerDados((v) => !v)}
             >
               <Table2 aria-hidden="true" />
-              <span className="max-sm:sr-only">{verDados ? "Ocultar dados" : "Ver dados"}</span>
+              <span className="[@container(max-width:30rem)]:sr-only">{verDados ? "Ocultar dados" : "Ver dados"}</span>
             </Button>
             <Popover open={aberto} onOpenChange={setAberto}>
               <PopoverTrigger asChild>
-                <Button variant="ghost" size="sm" className="max-sm:w-11 max-sm:px-0" disabled={!pronto}>
+                <Button variant="ghost" size="sm" className="[@container(max-width:30rem)]:w-11 [@container(max-width:30rem)]:px-0" disabled={!pronto}>
                   <Download aria-hidden="true" />
-                  <span className="max-sm:sr-only">Exportar</span>
+                  <span className="[@container(max-width:30rem)]:sr-only">Exportar</span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="end" aria-label="Exportar gráfico" className="w-52 p-1.5">

@@ -18,7 +18,11 @@ const PADROES: { nome: string; regex: RegExp }[] = [
   { nome: "cor da paleta do Tailwind", regex: new RegExp(`\\b(?:${UTILITARIOS})-(?:${PALETA})-\\d{2,3}\\b`, "g") },
   { nome: "branco/preto do Tailwind", regex: new RegExp(`\\b(?:${UTILITARIOS})-(?:white|black)\\b`, "g") },
   { nome: "hex", regex: /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g },
-  { nome: "rgb()/hsl() com números", regex: /\b(?:rgba?|hsla?)\(\s*\d/g },
+  { nome: "rgb()/hsl()/oklch()… com números", regex: /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(\s*\d/g },
+  {
+    nome: "nome de cor CSS em string",
+    regex: /["'`](?:white|black|red|green|blue|gray|grey|silver|yellow|orange|purple|pink|navy|teal)["'`]/g,
+  },
 ];
 
 export function encontrarCoresCruas(texto: string): string[] {
