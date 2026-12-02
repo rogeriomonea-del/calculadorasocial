@@ -29,10 +29,15 @@ class ParametrosMapa(BaseModel):
     )
 
 
+_NOME = "nome da UF, ou do país na malha do mundo; null para país sem geometria na malha"
+_GEOMETRIA = "país: está na malha do mundo (malhas/mundo.geojson) e pode ser desenhado; null para UF"
+
+
 class ItemMapa(BaseModel):
     codigo: str = Field(description="código IBGE da UF ou código do país (ISO_A3 das malhas)")
     sigla: str | None = Field(description="sigla da UF; null para país")
-    nome: str
+    nome: str | None = Field(description=_NOME)
+    tem_geometria: bool | None = Field(description=_GEOMETRIA)
     valor: float | None = Field(description="valor da métrica; null quando indisponível")
     disponivel: bool
     motivo: str | None
@@ -61,7 +66,8 @@ class PedidoMapa(PedidoPosicao):
 class ItemMapaUsuario(ItemResultado):
     codigo: str = Field(description="código IBGE da UF ou código do país (ISO_A3 das malhas)")
     sigla: str | None = Field(description="sigla da UF; null para país")
-    nome: str
+    nome: str | None = Field(description=_NOME)
+    tem_geometria: bool | None = Field(description=_GEOMETRIA)
 
 
 class MapaUsuario(BaseModel):

@@ -72,7 +72,8 @@ class Pais:
     """Um país num ano de mundo_paises: médias do bin nacional de 0,1% que cruza cada percentil."""
 
     codigo: str  # código do PIP, o mesmo ISO_A3 de malhas/mundo.geojson
-    nome: str  # NAME da malha; o próprio código quando o país não está na malha de 110 m
+    nome: str | None  # NAME da malha; None quando o país não está na malha de 110 m
+    tem_geometria: bool  # o país está em malhas/mundo.geojson (dá para desenhá-lo no mapa)
     metricas: dict[str, float]  # METRICAS_PAIS -> US$ PPC 2021 por pessoa por dia
     moeda: str
     base_preco: str
@@ -592,7 +593,8 @@ class Release(Dados):
                 raise ErroRelease(f"mundo_paises repetido: {codigo} {ano}")
             self._paises_ano[ano][codigo] = Pais(
                 codigo=codigo,
-                nome=nomes.get(codigo, codigo),
+                nome=nomes.get(codigo),
+                tem_geometria=codigo in nomes,
                 metricas={m: linha[m] for m in METRICAS_PAIS},
                 moeda=linha["moeda"],
                 base_preco=linha["base_preco"],

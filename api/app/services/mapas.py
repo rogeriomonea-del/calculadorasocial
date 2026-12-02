@@ -128,6 +128,7 @@ def _mapa_ufs(release: Release, camada: str, cfg: _MapaUF, metrica: str, ano: in
                 codigo=codigo,
                 sigla=sigla,
                 nome=nome,
+                tem_geometria=None,
                 valor=valor,
                 disponivel=valor is not None,
                 motivo=motivo,
@@ -174,6 +175,7 @@ def _mapa_paises(release: Release, metrica: str, ano: int | None) -> Mapa:
                 codigo=p.codigo,
                 sigla=None,
                 nome=p.nome,
+                tem_geometria=p.tem_geometria,
                 valor=p.metricas[metrica],
                 disponivel=True,
                 motivo=None,
@@ -199,7 +201,7 @@ def mapa_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: Filt
     itens = []
     avisos: dict[str, None] = {}
     for codigo, sigla, nome in release.ufs():
-        local = {"rotulo": nome, "codigo": codigo, "sigla": sigla, "nome": nome}
+        local = {"rotulo": nome, "codigo": codigo, "sigla": sigla, "nome": nome, "tem_geometria": None}
         try:
             rc = camada.calcular(perfil.model_copy(update={"uf": sigla}), filtros, release)
             item = ItemResultado.model_validate(rc.resultados[_ITEM_UF]).model_dump()
@@ -262,7 +264,14 @@ def _paises_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: F
     itens = []
     conversoes: tuple[str, ...] = ()
     for pais in paises:
-        local = {"rotulo": pais.nome, "codigo": pais.codigo, "sigla": None, "nome": pais.nome}
+        rotulo = pais.nome or pais.codigo  # sem geometria na malha não há nome: o rótulo é o código
+        local = {
+            "rotulo": rotulo,
+            "codigo": pais.codigo,
+            "sigla": None,
+            "nome": pais.nome,
+            "tem_geometria": pais.tem_geometria,
+        }
         if base is None or base.valor_usado is None:  # a conversão falhou (ex. IPCA da data de referência)
             resultado = Resultado(disponivel=False, motivo=rc.motivo or "sem dados")
             valor = None
@@ -279,7 +288,8 @@ def _paises_usuario(release: Release, camada: Camada, perfil: Perfil, filtros: F
                 codigo=pais.codigo,
                 sigla=None,
                 nome=pais.nome,
-                rotulo=pais.nome,
+                tem_geometria=pais.tem_geometria,
+                rotulo=rotulo,
                 valor_usado=valor,
                 resultado=ResultadoSaida.model_validate(resultado),
                 fonte=Fonte.model_validate(pais.fonte),

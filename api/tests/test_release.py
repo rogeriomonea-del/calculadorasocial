@@ -618,7 +618,9 @@ def test_paises_do_mundo_com_nome_da_malha(tmp_path: Path) -> None:
     r = Release(rs.escrever(tmp_path, mundo_paises=linhas, malha_mundo=_malha(("BRA", "Brazil"))))
     brasil, tuvalu = r.paises(2024)  # em ordem de código
     assert (brasil.codigo, brasil.nome) == ("BRA", "Brazil")
-    assert (tuvalu.codigo, tuvalu.nome) == ("TUV", "TUV")  # fora da malha de 110 m: o código
+    assert (brasil.nome, brasil.tem_geometria) == ("Brazil", True)
+    # fora da malha de 110 m: sem nome, sem geometria (o código não vira nome)
+    assert (tuvalu.codigo, tuvalu.nome, tuvalu.tem_geometria) == ("TUV", None, False)
     assert brasil.metricas["media"] == 20.0 and brasil.metricas["media_bin_p99"] == 150.0
     assert tuple(brasil.metricas) == ("media", *(f"media_bin_p{p}" for p in (10, 25, 50, 75, 90, 99)))
     assert (brasil.moeda, brasil.base_preco) == ("USD_PPP2021", "PPP_2021")

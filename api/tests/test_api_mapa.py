@@ -1,5 +1,6 @@
 """GET e POST /api/v1/mapa/{camada}: limiar por UF ou país (público) e a posição do perfil em cada UF."""
 
+import json
 import math
 from dataclasses import replace
 from functools import cache
@@ -364,3 +365,35 @@ def test_post_pais_que_falha_vira_item_indisponivel_dentro_do_200(
     assert bra["valor_usado"] is None
     assert all(i["resultado"]["disponivel"] for i in itens.values())
     assert "27182" not in caplog.text and "RuntimeError" in caplog.text
+
+
+# ---------- geometria: país sem geometria na malha não ganha o código como nome ----------
+
+
+def _malha(release: Release) -> dict[str, str]:
+    feicoes = json.loads((release.pasta / "malhas" / "mundo.geojson").read_text(encoding="utf-8"))["features"]
+    return {f["properties"]["ISO_A3"]: f["properties"]["NAME"] for f in feicoes}
+
+
+def test_get_mundo_marca_tem_geometria_e_nome_nulo_sem_ela(cliente: TestClient, release: Release) -> None:
+    malha = _malha(release)
+    itens = _get(cliente, "mundo_bem_estar")["itens"]
+    sem = [i for i in itens if not i["tem_geometria"]]
+    assert sem, "o PIP tem países fora da malha de 110 m"
+    for item in itens:
+        assert item["tem_geometria"] is (item["codigo"] in malha), item["codigo"]
+        assert item["nome"] == malha.get(item["codigo"]), item["codigo"]
+    assert all(i["nome"] is None for i in sem)
+    for uf in _get(cliente, "br_populacao_pc")["itens"]:
+        assert uf["tem_geometria"] is None and uf["nome"]
+
+
+def test_post_mundo_marca_tem_geometria(cliente: TestClient, release: Release) -> None:
+    malha = _malha(release)
+    corpo = {"perfil": {"renda_familiar_mensal": 3000, "pessoas_na_familia": 2}}
+    for item in _post(cliente, "mundo_bem_estar", corpo)["itens"]:
+        assert item["tem_geometria"] is (item["codigo"] in malha)
+        assert item["nome"] == malha.get(item["codigo"])
+        assert item["rotulo"] == (item["nome"] or item["codigo"])
+    corpo_uf = {"perfil": {"renda_familiar_mensal": 3000, "pessoas_na_familia": 2}}
+    assert all(i["tem_geometria"] is None for i in _post(cliente, "br_populacao_pc", corpo_uf)["itens"])
