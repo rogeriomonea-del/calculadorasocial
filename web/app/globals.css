@@ -1,0 +1,103 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Tema escuro derivado (único tema). Cores em canais RGB para aceitar opacidade no Tailwind.
+ * Fonte dos valores: lib/design/tokens.ts e docs/design-tokens-calculadora.md — um teste
+ * confere que os três dizem o mesmo.
+ */
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    --background: 15 23 42; /* #0f172a */
+    --surface: 30 41 59; /* #1e293b */
+    --surface-raised: 40 53 72; /* #283548 */
+    --border: 51 65 85; /* #334155 */
+    --input: 100 116 139; /* #64748b */
+    --ring: 129 140 248; /* #818cf8 */
+    --muted: 40 53 72; /* #283548 */
+
+    --foreground: 248 250 252; /* #f8fafc */
+    --foreground-soft: 203 213 225; /* #cbd5e1 */
+    --muted-foreground: 148 163 184; /* #94a3b8 */
+
+    --primary: 129 140 248; /* #818cf8 */
+    --primary-foreground: 15 23 42; /* #0f172a */
+    --secondary: 30 27 75; /* #1e1b4b */
+    --secondary-foreground: 199 210 254; /* #c7d2fe */
+    --accent: 30 27 75; /* #1e1b4b */
+    --accent-foreground: 224 231 255; /* #e0e7ff */
+
+    --destructive: 251 113 133; /* #fb7185 */
+    --destructive-foreground: 15 23 42; /* #0f172a */
+    --success: 52 211 153; /* #34d399 */
+    --success-foreground: 15 23 42; /* #0f172a */
+    --warning: 251 191 36; /* #fbbf24 */
+    --warning-foreground: 15 23 42; /* #0f172a */
+    --profit: 52 211 153; /* #34d399 */
+    --loss: 251 113 133; /* #fb7185 */
+
+    --chart-1: 129 140 248; /* #818cf8 */
+    --chart-2: 251 191 36; /* #fbbf24 */
+    --chart-3: 167 139 250; /* #a78bfa */
+    --chart-4: 34 211 238; /* #22d3ee */
+    --chart-5: 251 113 133; /* #fb7185 */
+    --chart-6: 52 211 153; /* #34d399 */
+    --chart-7: 163 230 53; /* #a3e635 */
+    --chart-8: 148 163 184; /* #94a3b8 */
+
+    --sequential-1: 49 46 129; /* #312e81 */
+    --sequential-2: 55 48 163; /* #3730a3 */
+    --sequential-3: 67 56 202; /* #4338ca */
+    --sequential-4: 79 70 229; /* #4f46e5 */
+    --sequential-5: 99 102 241; /* #6366f1 */
+    --sequential-6: 129 140 248; /* #818cf8 */
+    --sequential-7: 165 180 252; /* #a5b4fc */
+
+    --radius: 0.875rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground-soft antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-foreground;
+  }
+
+  ::selection {
+    background: rgb(var(--primary) / 0.3);
+    color: rgb(var(--foreground));
+  }
+
+  /* Foco visível de base para qualquer elemento focável; componentes podem refinar com ring. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--ring));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
