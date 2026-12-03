@@ -232,10 +232,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/grandes-fortunas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grandes Fortunas
+         * @description Lista "World's Billionaires 2026" da Forbes: totais do mundo e do Brasil, os 10 maiores do mundo e
+         *     todos os brasileiros da lista. Patrimônio estimado pela revista, em US$, na data de corte.
+         */
+        get: operations["grandes_fortunas_api_v1_grandes_fortunas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grandes-fortunas/comparacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comparacao
+         * @description Comparações diretas do perfil com a lista da Forbes (sem percentil nem posição na lista); item sem o
+         *     dado necessário volta disponivel=false com motivo. Sem cache: o corpo tem dados pessoais.
+         */
+        post: operations["comparacao_api_v1_grandes_fortunas_comparacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Bilionario */
+        Bilionario: {
+            /**
+             * Rank
+             * @description posição na lista da Forbes; patrimônios iguais compartilham o rank
+             */
+            rank: number;
+            /** Nome */
+            nome: string;
+            /**
+             * Patrimonio Usd
+             * @description patrimônio estimado pela Forbes, em US$ (não em milhões)
+             */
+            patrimonio_usd: number;
+            /** Origem Da Fortuna */
+            origem_da_fortuna: string;
+            /**
+             * Pais
+             * @description nacionalidade (countryOfCitizenship) segundo a Forbes
+             */
+            pais: string;
+        };
         /** Camada */
         Camada: {
             /** Id */
@@ -275,6 +339,13 @@ export interface components {
              * @description ano usado quando o pedido não diz o ano: o último observado
              */
             ano_padrao: number | null;
+        };
+        /** Complemento */
+        Complemento: {
+            /** Valor */
+            valor: number;
+            /** Unidade */
+            unidade: string;
         };
         /** Concentracao */
         Concentracao: {
@@ -333,6 +404,21 @@ export interface components {
              */
             gini_aproximado: number | null;
             fonte: components["schemas"]["Fonte"] | null;
+        };
+        /** Conversao */
+        Conversao: {
+            /**
+             * Taxa
+             * @description R$ por US$
+             */
+            taxa: number;
+            /**
+             * Data
+             * @description período da taxa, ex. 2025 (média anual)
+             */
+            data: string;
+            /** Fonte */
+            fonte: string;
         };
         /** DetalheErro */
         DetalheErro: {
@@ -611,6 +697,113 @@ export interface components {
              * @description ano-calendário
              */
             ano: number;
+        };
+        /** FonteGrandesFortunas */
+        FonteGrandesFortunas: {
+            /**
+             * Id
+             * @description dataset_id da tabela de origem no release
+             */
+            id: string;
+            /** Titulo */
+            titulo: string;
+            /** Url */
+            url: string;
+            /**
+             * Ano
+             * @description ano da lista
+             */
+            ano: number;
+            /**
+             * Acesso
+             * @description data (AAAA-MM-DD) em que o bruto foi obtido
+             */
+            acesso: string;
+        };
+        /** FortunasBrasil */
+        FortunasBrasil: {
+            /**
+             * Total Pessoas
+             * @description pessoas da lista com nacionalidade brasileira segundo a Forbes
+             */
+            total_pessoas: number;
+            /** Patrimonio Total Usd */
+            patrimonio_total_usd: number;
+            /**
+             * Menor Usd
+             * @description o menor patrimônio entre os brasileiros da lista, em US$
+             */
+            menor_usd: number;
+            /**
+             * Top
+             * @description todos os brasileiros da lista, do maior para o menor
+             */
+            top: components["schemas"]["Bilionario"][];
+        };
+        /** FortunasMundo */
+        FortunasMundo: {
+            /** Total Pessoas */
+            total_pessoas: number;
+            /** Patrimonio Total Usd */
+            patrimonio_total_usd: number;
+            /**
+             * Corte Minimo Usd
+             * @description o menor patrimônio da lista, em US$
+             */
+            corte_minimo_usd: number;
+            /**
+             * Top
+             * @description os 10 maiores, do maior para o menor
+             */
+            top: components["schemas"]["Bilionario"][];
+        };
+        /** GrandesFortunas */
+        GrandesFortunas: {
+            mundo: components["schemas"]["FortunasMundo"];
+            brasil: components["schemas"]["FortunasBrasil"];
+            /**
+             * Data Corte
+             * @description data de corte da lista (AAAA-MM-DD): o patrimônio é o desse dia
+             */
+            data_corte: string;
+            fonte: components["schemas"]["FonteGrandesFortunas"];
+            /** Avisos */
+            avisos: string[];
+        };
+        /** ItemComparacao */
+        ItemComparacao: {
+            /**
+             * Codigo
+             * @description patrimonio_vs_menor_brasil, patrimonio_vs_maior_brasil, patrimonio_vs_maior_mundo, anos_de_renda_para_1bi, anos_de_renda_para_maior_brasil ou distancia_para_o_corte
+             */
+            codigo: string;
+            /** Disponivel */
+            disponivel: boolean;
+            /**
+             * Valor
+             * @description null quando indisponível
+             */
+            valor: number | null;
+            /**
+             * Unidade
+             * @description "vezes", "anos" ou "R$"
+             */
+            unidade: string | null;
+            /** @description segundo número do item (distancia_para_o_corte: múltiplos do patrimônio atual) */
+            complemento: components["schemas"]["Complemento"] | null;
+            /**
+             * Explicacao
+             * @description frase curta em português com os números formatados
+             */
+            explicacao: string | null;
+            referencia: components["schemas"]["Referencia"] | null;
+            /**
+             * Motivo
+             * @description por que não há resultado, quando indisponível
+             */
+            motivo: string | null;
+            /** Avisos */
+            avisos: string[];
         };
         /** ItemMapa */
         ItemMapa: {
@@ -923,6 +1116,13 @@ export interface components {
             metade_inferior: number;
         };
         /**
+         * PedidoComparacao
+         * @description O mesmo perfil do POST /posicao; os valores do usuário só trafegam neste corpo.
+         */
+        PedidoComparacao: {
+            perfil: components["schemas"]["Perfil"];
+        };
+        /**
          * PedidoMapa
          * @description Perfil e filtros; o perfil é posicionado em cada UF (perfil.uf é ignorado) ou país.
          * @example {
@@ -1197,6 +1397,26 @@ export interface components {
              */
             sexos: string[];
         };
+        /** Referencia */
+        Referencia: {
+            /**
+             * Nome
+             * @description pessoa da lista usada na comparação; null no piso de US$ 1 bilhão
+             */
+            nome: string | null;
+            /**
+             * Patrimonio Usd
+             * @description patrimônio estimado dessa referência, em US$
+             */
+            patrimonio_usd: number;
+            /**
+             * Rank
+             * @description rank na lista da Forbes; null onde não há pessoa
+             */
+            rank: number | null;
+            /** Descricao */
+            descricao: string;
+        };
         /** Referencias */
         Referencias: {
             /** Camada */
@@ -1236,6 +1456,22 @@ export interface components {
             linhas_por_dataset_id: {
                 [key: string]: number;
             };
+        };
+        /** RespostaComparacao */
+        RespostaComparacao: {
+            /** Release */
+            release: string;
+            /**
+             * Data Corte
+             * @description data de corte da lista da Forbes
+             */
+            data_corte: string;
+            /** @description null se o release não tem câmbio */
+            conversao: components["schemas"]["Conversao"] | null;
+            /** Itens */
+            itens: components["schemas"]["ItemComparacao"][];
+            /** Avisos */
+            avisos: string[];
         };
         /** RespostaPosicao */
         RespostaPosicao: {
@@ -2495,6 +2731,144 @@ export interface operations {
             };
             /** @description release sem as faixas de rendimento do IRPF */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    grandes_fortunas_api_v1_grandes_fortunas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrandesFortunas"];
+                };
+            };
+            /** @description release sem a lista de grandes fortunas */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    comparacao_api_v1_grandes_fortunas_comparacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoComparacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaComparacao"];
+                };
+            };
+            /** @description release sem a lista de grandes fortunas */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description corpo da requisição acima de 16 KiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description entrada inválida */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

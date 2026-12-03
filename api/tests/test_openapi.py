@@ -71,7 +71,11 @@ def test_toda_resposta_de_erro_declarada_com_o_schema_unico(
         esperados.add("422")
     if "requestBody" in op:
         esperados.add("413")  # corpo acima de 16 KiB
-    if "{camada}" in rota or rota == "/api/v1/irpf/faixas-topo":  # a tabela pode faltar no release
+    if "{camada}" in rota or rota in (
+        "/api/v1/irpf/faixas-topo",
+        "/api/v1/grandes-fortunas",
+        "/api/v1/grandes-fortunas/comparacao",
+    ):  # a tabela pode faltar no release
         esperados.add("404")
     assert esperados <= set(respostas), f"{metodo} {rota}: faltam {esperados - set(respostas)}"
     for codigo in set(respostas) - {"200"}:

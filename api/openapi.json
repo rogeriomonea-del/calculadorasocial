@@ -1693,10 +1693,216 @@
           }
         }
       }
+    },
+    "/api/v1/grandes-fortunas": {
+      "get": {
+        "tags": [
+          "grandes-fortunas"
+        ],
+        "summary": "Grandes Fortunas",
+        "description": "Lista \"World's Billionaires 2026\" da Forbes: totais do mundo e do Brasil, os 10 maiores do mundo e\ntodos os brasileiros da lista. Patrimônio estimado pela revista, em US$, na data de corte.",
+        "operationId": "grandes_fortunas_api_v1_grandes_fortunas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrandesFortunas"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "release sem a lista de grandes fortunas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/grandes-fortunas/comparacao": {
+      "post": {
+        "tags": [
+          "grandes-fortunas"
+        ],
+        "summary": "Comparacao",
+        "description": "Comparações diretas do perfil com a lista da Forbes (sem percentil nem posição na lista); item sem o\ndado necessário volta disponivel=false com motivo. Sem cache: o corpo tem dados pessoais.",
+        "operationId": "comparacao_api_v1_grandes_fortunas_comparacao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoComparacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaComparacao"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "release sem a lista de grandes fortunas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "corpo da requisição acima de 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Bilionario": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "posição na lista da Forbes; patrimônios iguais compartilham o rank"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "patrimonio_usd": {
+            "type": "number",
+            "title": "Patrimonio Usd",
+            "description": "patrimônio estimado pela Forbes, em US$ (não em milhões)"
+          },
+          "origem_da_fortuna": {
+            "type": "string",
+            "title": "Origem Da Fortuna"
+          },
+          "pais": {
+            "type": "string",
+            "title": "Pais",
+            "description": "nacionalidade (countryOfCitizenship) segundo a Forbes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "nome",
+          "patrimonio_usd",
+          "origem_da_fortuna",
+          "pais"
+        ],
+        "title": "Bilionario"
+      },
       "Camada": {
         "properties": {
           "id": {
@@ -1786,6 +1992,24 @@
           "ano_padrao"
         ],
         "title": "Camada"
+      },
+      "Complemento": {
+        "properties": {
+          "valor": {
+            "type": "number",
+            "title": "Valor"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valor",
+          "unidade"
+        ],
+        "title": "Complemento"
       },
       "Concentracao": {
         "properties": {
@@ -1934,6 +2158,31 @@
           "fonte"
         ],
         "title": "Concentracao"
+      },
+      "Conversao": {
+        "properties": {
+          "taxa": {
+            "type": "number",
+            "title": "Taxa",
+            "description": "R$ por US$"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data",
+            "description": "período da taxa, ex. 2025 (média anual)"
+          },
+          "fonte": {
+            "type": "string",
+            "title": "Fonte"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taxa",
+          "data",
+          "fonte"
+        ],
+        "title": "Conversao"
       },
       "DetalheErro": {
         "properties": {
@@ -2529,6 +2778,245 @@
           "ano"
         ],
         "title": "FonteFaixas"
+      },
+      "FonteGrandesFortunas": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "dataset_id da tabela de origem no release"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano",
+            "description": "ano da lista"
+          },
+          "acesso": {
+            "type": "string",
+            "title": "Acesso",
+            "description": "data (AAAA-MM-DD) em que o bruto foi obtido"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titulo",
+          "url",
+          "ano",
+          "acesso"
+        ],
+        "title": "FonteGrandesFortunas"
+      },
+      "FortunasBrasil": {
+        "properties": {
+          "total_pessoas": {
+            "type": "integer",
+            "title": "Total Pessoas",
+            "description": "pessoas da lista com nacionalidade brasileira segundo a Forbes"
+          },
+          "patrimonio_total_usd": {
+            "type": "number",
+            "title": "Patrimonio Total Usd"
+          },
+          "menor_usd": {
+            "type": "number",
+            "title": "Menor Usd",
+            "description": "o menor patrimônio entre os brasileiros da lista, em US$"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/Bilionario"
+            },
+            "type": "array",
+            "title": "Top",
+            "description": "todos os brasileiros da lista, do maior para o menor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_pessoas",
+          "patrimonio_total_usd",
+          "menor_usd",
+          "top"
+        ],
+        "title": "FortunasBrasil"
+      },
+      "FortunasMundo": {
+        "properties": {
+          "total_pessoas": {
+            "type": "integer",
+            "title": "Total Pessoas"
+          },
+          "patrimonio_total_usd": {
+            "type": "number",
+            "title": "Patrimonio Total Usd"
+          },
+          "corte_minimo_usd": {
+            "type": "number",
+            "title": "Corte Minimo Usd",
+            "description": "o menor patrimônio da lista, em US$"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/Bilionario"
+            },
+            "type": "array",
+            "title": "Top",
+            "description": "os 10 maiores, do maior para o menor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_pessoas",
+          "patrimonio_total_usd",
+          "corte_minimo_usd",
+          "top"
+        ],
+        "title": "FortunasMundo"
+      },
+      "GrandesFortunas": {
+        "properties": {
+          "mundo": {
+            "$ref": "#/components/schemas/FortunasMundo"
+          },
+          "brasil": {
+            "$ref": "#/components/schemas/FortunasBrasil"
+          },
+          "data_corte": {
+            "type": "string",
+            "title": "Data Corte",
+            "description": "data de corte da lista (AAAA-MM-DD): o patrimônio é o desse dia"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/FonteGrandesFortunas"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mundo",
+          "brasil",
+          "data_corte",
+          "fonte",
+          "avisos"
+        ],
+        "title": "GrandesFortunas"
+      },
+      "ItemComparacao": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "patrimonio_vs_menor_brasil, patrimonio_vs_maior_brasil, patrimonio_vs_maior_mundo, anos_de_renda_para_1bi, anos_de_renda_para_maior_brasil ou distancia_para_o_corte"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor",
+            "description": "null quando indisponível"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade",
+            "description": "\"vezes\", \"anos\" ou \"R$\""
+          },
+          "complemento": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Complemento"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "segundo número do item (distancia_para_o_corte: múltiplos do patrimônio atual)"
+          },
+          "explicacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explicacao",
+            "description": "frase curta em português com os números formatados"
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Referencia"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "por que não há resultado, quando indisponível"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "disponivel",
+          "valor",
+          "unidade",
+          "complemento",
+          "explicacao",
+          "referencia",
+          "motivo",
+          "avisos"
+        ],
+        "title": "ItemComparacao"
       },
       "ItemMapa": {
         "properties": {
@@ -3318,6 +3806,20 @@
         ],
         "title": "Participacoes"
       },
+      "PedidoComparacao": {
+        "properties": {
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "perfil"
+        ],
+        "title": "PedidoComparacao",
+        "description": "O mesmo perfil do POST /posicao; os valores do usuário só trafegam neste corpo."
+      },
       "PedidoMapa": {
         "properties": {
           "perfil": {
@@ -3892,6 +4394,51 @@
         ],
         "title": "Recortes"
       },
+      "Referencia": {
+        "properties": {
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome",
+            "description": "pessoa da lista usada na comparação; null no piso de US$ 1 bilhão"
+          },
+          "patrimonio_usd": {
+            "type": "number",
+            "title": "Patrimonio Usd",
+            "description": "patrimônio estimado dessa referência, em US$"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank",
+            "description": "rank na lista da Forbes; null onde não há pessoa"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "patrimonio_usd",
+          "rank",
+          "descricao"
+        ],
+        "title": "Referencia"
+      },
       "Referencias": {
         "properties": {
           "camada": {
@@ -3975,6 +4522,53 @@
           "linhas_por_dataset_id"
         ],
         "title": "Release"
+      },
+      "RespostaComparacao": {
+        "properties": {
+          "release": {
+            "type": "string",
+            "title": "Release"
+          },
+          "data_corte": {
+            "type": "string",
+            "title": "Data Corte",
+            "description": "data de corte da lista da Forbes"
+          },
+          "conversao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Conversao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null se o release não tem câmbio"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemComparacao"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "release",
+          "data_corte",
+          "conversao",
+          "itens",
+          "avisos"
+        ],
+        "title": "RespostaComparacao"
       },
       "RespostaPosicao": {
         "properties": {

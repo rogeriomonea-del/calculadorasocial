@@ -19,7 +19,10 @@ import pyarrow.parquet as pq
 from app.engine.dados import Dados
 from app.engine.tipos import Distribuicao, Fonte, Populacao, Referencia
 from app.schemas.faixas_irpf import FaixasTopo
+from app.schemas.grandes_fortunas import GrandesFortunas
 from app.services.faixas_irpf import faixas_topo
+from app.services.grandes_fortunas import ARQUIVO as ARQUIVO_FORTUNAS
+from app.services.grandes_fortunas import grandes_fortunas
 
 
 class ErroRelease(RuntimeError):
@@ -317,6 +320,7 @@ class Release(Dados):
             raise ErroRelease(f"o release '{self.versao}' apontado por ACTIVE não existe em {raiz}")
 
         self._faixas_irpf: FaixasTopo | None = None
+        self._grandes_fortunas: GrandesFortunas | None = None
         self._dist: dict[_Chave, Distribuicao] = {}
         self._variaveis: dict[str, set[str]] = defaultdict(set)
         self._paises: dict[tuple[str, str], set[str | None]] = defaultdict(set)
@@ -784,6 +788,15 @@ class Release(Dados):
         if self._faixas_irpf is None:
             self._faixas_irpf = faixas_topo(self.pasta)
         return self._faixas_irpf
+
+    def grandes_fortunas(self) -> GrandesFortunas | None:
+        """A lista de bilionários da Forbes, lida de bilionarios.parquet na primeira consulta (não na carga);
+        None se o release não tem a tabela."""
+        if not (self.pasta / ARQUIVO_FORTUNAS).is_file():
+            return None
+        if self._grandes_fortunas is None:
+            self._grandes_fortunas = grandes_fortunas(self.pasta)
+        return self._grandes_fortunas
 
     def fonte_auxiliar(self, dataset_id: str) -> Fonte | None:
         """Fonte de uma tabela de conversão (IPCA, PTAX, PPC, SIDRA 7526); None se o release não a tem."""
