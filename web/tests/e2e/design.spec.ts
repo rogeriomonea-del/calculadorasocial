@@ -32,7 +32,7 @@ for (const vp of VIEWPORTS) {
       for (const secao of [...SECOES_FUNDACAO, ...SECOES_COMPONENTES]) {
         await expect(page.getByRole("heading", { level: 2, name: secao.titulo })).toBeVisible();
       }
-      await expect(page.getByText("#0f172a").first()).toBeVisible();
+      await expect(page.getByText("#0e1a1f").first()).toBeVisible();
 
       const larguraDoc = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(larguraDoc, "a página não pode rolar na horizontal").toBeLessThanOrEqual(vp.width);
