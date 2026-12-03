@@ -21,8 +21,14 @@ import { Field } from "./field";
 type Moeda = "BRL" | "USD";
 
 const PREFIXO: Record<Moeda, string> = { BRL: "R$", USD: "US$" };
-const FORMATAR: Record<Moeda, (v: number) => string> = { BRL: formatarBRL, USD: formatarUSD };
-const NOME_MOEDA: Record<Moeda, string> = { BRL: "em reais", USD: "em dólares" };
+const FORMATAR: Record<Moeda, (v: number) => string> = {
+  BRL: formatarBRL,
+  USD: formatarUSD,
+};
+const NOME_MOEDA: Record<Moeda, string> = {
+  BRL: "em reais",
+  USD: "em dólares",
+};
 
 export interface MoneyInputProps {
   rotulo: React.ReactNode;
@@ -75,13 +81,22 @@ export function MoneyInput({
 
   React.useLayoutEffect(() => {
     const el = ref.current;
-    if (el && cursorPendente.current !== null && document.activeElement === el) {
+    if (
+      el &&
+      cursorPendente.current !== null &&
+      document.activeElement === el
+    ) {
       el.setSelectionRange(cursorPendente.current, cursorPendente.current);
     }
     cursorPendente.current = null;
   }, [texto]);
 
-  function aplicar(novoTexto: string, valor: number | null, cursor: number | null, ficaPendente = false) {
+  function aplicar(
+    novoTexto: string,
+    valor: number | null,
+    cursor: number | null,
+    ficaPendente = false,
+  ) {
     const acimaDoMax = valor !== null && max !== undefined && valor > max;
     setTexto(novoTexto);
     setPendente(ficaPendente);
@@ -95,7 +110,12 @@ export function MoneyInput({
     const cursor = e.target.selectionStart ?? bruto.length;
     // Letras são só ignoradas (a não ser em texto já inválido, que continua editável).
     if (erroInterno !== "invalido" && /[^\d.,\s]/.test(bruto)) return;
-    const r = editarMoedaDigitada(texto, bruto, cursor, pendente || erroInterno === "invalido");
+    const r = editarMoedaDigitada(
+      texto,
+      bruto,
+      cursor,
+      pendente || erroInterno === "invalido",
+    );
     if (r === null) {
       // Texto inválido continua editável: a pessoa pode apagar até ele ficar válido. Uma tecla
       // numérica que tornaria o valor ambíguo ("1,234" do formato americano, segunda vírgula)
@@ -115,7 +135,11 @@ export function MoneyInput({
     // precisa contar esse dígito a mais para ficar depois da vírgula.
     const zeroInserido = /^\.*,/.test(bruto) ? 1 : 0;
     const significativos = contarSignificativos(bruto, cursor) + zeroInserido;
-    aplicar(r.texto, r.valor, posicaoAposSignificativos(r.texto, significativos));
+    aplicar(
+      r.texto,
+      r.valor,
+      posicaoAposSignificativos(r.texto, significativos),
+    );
   }
 
   /** Ao sair do campo ou com Enter, o "." indeciso vira vírgula decimal. */
@@ -132,7 +156,8 @@ export function MoneyInput({
   }
 
   function aoColar(e: React.ClipboardEvent<HTMLInputElement>) {
-    const colado = e.clipboardData.getData("text/plain") || e.clipboardData.getData("text");
+    const colado =
+      e.clipboardData.getData("text/plain") || e.clipboardData.getData("text");
     e.preventDefault();
     const el = e.currentTarget;
     const inicio = el.selectionStart ?? texto.length;
@@ -160,7 +185,13 @@ export function MoneyInput({
           : erro;
 
   return (
-    <Field rotulo={rotulo} descricao={descricao} erro={mensagem} id={id} className={className}>
+    <Field
+      rotulo={rotulo}
+      descricao={descricao}
+      erro={mensagem}
+      id={id}
+      className={className}
+    >
       {(controle) => (
         <div className="relative">
           <span
@@ -176,7 +207,9 @@ export function MoneyInput({
           <input
             ref={ref}
             {...controle}
-            aria-describedby={[idPrefixo, controle["aria-describedby"]].filter(Boolean).join(" ")}
+            aria-describedby={[idPrefixo, controle["aria-describedby"]]
+              .filter(Boolean)
+              .join(" ")}
             name={name}
             type="text"
             inputMode="decimal"
@@ -192,7 +225,12 @@ export function MoneyInput({
               if (e.key === "Enter") decidirPonto();
             }}
             data-forcar={forcar}
-            className={cn(CAMPO, ALTURA_CONTROLE, "pr-3 text-right font-medium", moeda === "BRL" ? "pl-10" : "pl-12")}
+            className={cn(
+              CAMPO,
+              ALTURA_CONTROLE,
+              "pr-3 text-right font-medium",
+              moeda === "BRL" ? "pl-10" : "pl-12",
+            )}
           />
         </div>
       )}

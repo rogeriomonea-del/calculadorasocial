@@ -17,8 +17,17 @@ export type EstadoResultado =
   | { tipo: "normal"; percentil: number }
   | { tipo: "cauda"; acimaDe: number }
   | { tipo: "faixa"; de: number; ate: number }
-  | { tipo: "indisponivel"; motivo: string; acao?: { rotulo: string; onClick?: () => void } }
-  | { tipo: "erro-parcial"; percentil: number; aviso: string; onTentarDeNovo?: () => void }
+  | {
+      tipo: "indisponivel";
+      motivo: string;
+      acao?: { rotulo: string; onClick?: () => void };
+    }
+  | {
+      tipo: "erro-parcial";
+      percentil: number;
+      aviso: string;
+      onTentarDeNovo?: () => void;
+    }
   | { tipo: "carregando" };
 
 export interface ResultCardProps {
@@ -26,6 +35,8 @@ export interface ResultCardProps {
   titulo: string;
   /** Frase direta com o resultado, ex.: "Sua renda é maior que a de 87% das pessoas no Brasil." */
   frase?: React.ReactNode;
+  /** Linha de apoio abaixo da frase (outros recortes da mesma camada). */
+  apoio?: React.ReactNode;
   universo: React.ReactNode;
   /** null quando não há resultado (camada indisponível): o ano aparece como travessão. */
   ano: number | null;
@@ -44,28 +55,54 @@ export interface ResultCardProps {
 }
 
 // O percentil é o número-herói: serifada de display, peso médio, algarismos tabulares.
-const PERCENTIL = "font-display font-medium tracking-tight tabular-nums leading-none text-foreground";
-const AUXILIAR = "font-sans text-base font-medium tracking-normal text-muted-foreground";
+const PERCENTIL =
+  "font-display font-medium tabular-nums leading-none text-foreground";
+const AUXILIAR =
+  "font-sans text-base font-medium tracking-normal text-muted-foreground";
+const KICKER =
+  "text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground";
 
-function Numero({ estado, destaque }: { estado: EstadoResultado; destaque: boolean }) {
-  const tamanho = destaque ? "text-[3rem] sm:text-[4.5rem]" : "text-3xl";
+function Numero({
+  estado,
+  destaque,
+}: {
+  estado: EstadoResultado;
+  destaque: boolean;
+}) {
+  const tamanho = destaque
+    ? "text-[clamp(4.5rem,12vw,8rem)] tracking-[-0.04em]"
+    : "text-[2.5rem] tracking-tight";
   switch (estado.tipo) {
     case "normal":
     case "erro-parcial":
       return (
         // sem animação de contagem: o número aparece pronto (captura e leitura rápida nunca veem "P0")
-        <p className={cn(PERCENTIL, tamanho)}>{formatarPosicao(estado.percentil)}</p>
+        <p className={cn(PERCENTIL, tamanho)}>
+          {formatarPosicao(estado.percentil)}
+        </p>
       );
     case "cauda":
       return (
-        <p className={cn(PERCENTIL, tamanho, "flex flex-wrap items-baseline gap-x-2")}>
+        <p
+          className={cn(
+            PERCENTIL,
+            tamanho,
+            "flex flex-wrap items-baseline gap-x-2",
+          )}
+        >
           <span className={AUXILIAR}>acima de</span>
           {formatarPercentil(estado.acimaDe)}
         </p>
       );
     case "faixa":
       return (
-        <p className={cn(PERCENTIL, tamanho, "flex flex-wrap items-baseline gap-x-2")}>
+        <p
+          className={cn(
+            PERCENTIL,
+            tamanho,
+            "flex flex-wrap items-baseline gap-x-2",
+          )}
+        >
           <span className={AUXILIAR}>entre</span>
           {formatarPercentil(estado.de)}
           <span className={AUXILIAR}>e</span>
@@ -73,7 +110,16 @@ function Numero({ estado, destaque }: { estado: EstadoResultado; destaque: boole
         </p>
       );
     case "indisponivel":
-      return <p className={cn("font-semibold tracking-tight text-muted-foreground", destaque ? "text-2xl" : "text-xl")}>Indisponível</p>;
+      return (
+        <p
+          className={cn(
+            "font-display font-medium tracking-tight text-muted-foreground",
+            destaque ? "text-3xl" : "text-2xl",
+          )}
+        >
+          Indisponível
+        </p>
+      );
     case "carregando":
       return null;
   }
@@ -81,29 +127,47 @@ function Numero({ estado, destaque }: { estado: EstadoResultado; destaque: boole
 
 /**
  * Régua 0–100 com a posição marcada (só na versão destacada). É uma leitura, não um controle:
- * trilho fino sem raio e um tique vertical, para não parecer o polegar arrastável do AgeSlider.
- * O tique nunca sai do trilho: perto de P100 ele se alinha pela borda direita.
+ * trilho fino sem raio, trecho até a posição em tinta e o marcador "Você" no acento. O marcador
+ * nunca sai do trilho: perto de P100 ele se alinha pela borda direita.
  */
 function Regua({ estado }: { estado: EstadoResultado }) {
   let de: number;
   let ate: number;
-  if (estado.tipo === "normal" || estado.tipo === "erro-parcial") [de, ate] = [0, estado.percentil];
+  if (estado.tipo === "normal" || estado.tipo === "erro-parcial")
+    [de, ate] = [0, estado.percentil];
   else if (estado.tipo === "cauda") [de, ate] = [0, estado.acimaDe];
   else if (estado.tipo === "faixa") [de, ate] = [estado.de, estado.ate];
   else return null;
   const intervalo = estado.tipo === "faixa";
+  const naBorda = ate > 94;
   return (
-    <div aria-hidden="true" className="mt-6">
-      <div className="relative h-1 bg-muted">
+    <div aria-hidden="true" className="mt-12">
+      <div className="relative h-0.5 bg-input">
         <div
-          className={cn("absolute inset-y-0", intervalo ? "bg-warning" : "bg-primary")}
-          style={{ left: `${de}%`, width: `${Math.max(Math.min(ate, 100) - de, 0.6)}%` }}
+          className={cn(
+            "absolute inset-y-0",
+            intervalo ? "h-1 -translate-y-px bg-warning" : "bg-foreground",
+          )}
+          style={{
+            left: `${de}%`,
+            width: `${Math.max(Math.min(ate, 100) - de, 0.6)}%`,
+          }}
         />
         {intervalo ? null : (
           <div
-            className={cn("absolute top-1/2 h-3 w-0.5 -translate-y-1/2 bg-foreground", ate > 97 ? "-translate-x-full" : "-translate-x-1/2")}
+            className={cn(
+              "absolute bottom-0 flex flex-col",
+              naBorda
+                ? "-translate-x-full items-end"
+                : "-translate-x-1/2 items-center",
+            )}
             style={{ left: `${Math.min(ate, 100)}%` }}
-          />
+          >
+            <span className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              Você
+            </span>
+            <span className="h-4 w-0.5 bg-primary" />
+          </div>
         )}
       </div>
       <div className="mt-2 flex justify-between text-2xs tabular-nums text-muted-foreground">
@@ -116,12 +180,97 @@ function Regua({ estado }: { estado: EstadoResultado }) {
 }
 
 /**
- * Cartão de resultado: percentil grande (pronto, sem contagem), frase direta, universo e ano, com o
- * botão "Fonte". Cobre os estados normal, cauda aberta, faixa, indisponível, erro parcial e
- * carregando.
+ * Resultado: percentil grande (pronto, sem contagem), frase direta, universo e ano, com o botão
+ * "Fonte". Cobre os estados normal, cauda aberta, faixa, indisponível, erro parcial e carregando.
+ * Sem caixa: a versão destacada abre como uma seção de jornal (fio grosso em cima, fino embaixo) e
+ * as demais são colunas separadas por fios.
  */
-export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos, destaque = false, atualizando = false, className }: ResultCardProps) {
+export function ResultCard({
+  titulo,
+  frase,
+  apoio,
+  universo,
+  ano,
+  fonte,
+  estado,
+  avisos,
+  destaque = false,
+  atualizando = false,
+  className,
+}: ResultCardProps) {
   const carregando = estado.tipo === "carregando";
+  const indisponivel = estado.tipo === "indisponivel";
+
+  const credito = (
+    <footer
+      className={cn(
+        "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground",
+        destaque ? "mt-8 border-t border-border pt-3" : "mt-auto pt-5",
+      )}
+    >
+      <dl className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <dt className="sr-only">Universo</dt>
+          <dd className="text-foreground-soft">{universo}</dd>
+        </div>
+        <div className="border-l border-border pl-4">
+          <dt className="sr-only">Ano</dt>
+          <dd className="tabular-nums text-foreground-soft">{ano ?? "—"}</dd>
+        </div>
+      </dl>
+      {fonte ? (
+        <SourcePopover
+          fonte={fonte}
+          className="-my-2 -ml-2 sm:ml-auto sm:-mr-2"
+        />
+      ) : null}
+    </footer>
+  );
+
+  const alertas =
+    estado.tipo === "erro-parcial" || avisos ? (
+      <div className="mt-5 grid max-w-prose gap-2">
+        {estado.tipo === "erro-parcial" ? (
+          <InlineNotice
+            motivo="parcial"
+            acao={
+              estado.onTentarDeNovo ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={estado.onTentarDeNovo}
+                >
+                  Tentar de novo
+                </Button>
+              ) : null
+            }
+          >
+            {estado.aviso}
+          </InlineNotice>
+        ) : null}
+        {avisos}
+      </div>
+    ) : null;
+
+  const indisponivelCorpo =
+    estado.tipo === "indisponivel" ? (
+      <div className="mt-3 grid gap-3">
+        <p className="max-w-prose text-sm leading-relaxed text-foreground-soft">
+          {estado.motivo}
+        </p>
+        {estado.acao ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            onClick={estado.acao.onClick}
+          >
+            {estado.acao.rotulo}
+          </Button>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
     <article
       aria-busy={carregando || atualizando || undefined}
@@ -130,75 +279,74 @@ export function ResultCard({ titulo, frase, universo, ano, fonte, estado, avisos
       className={cn(
         "flex flex-col motion-safe:transition-opacity",
         atualizando && "opacity-60",
-        // Só o resultado principal é um cartão; os demais são blocos abertos com filete no topo.
-        destaque ? "rounded-xl border border-border bg-surface p-6 sm:p-8" : "rounded-none border-t border-border pt-5",
+        // O resultado principal abre a seção com um fio grosso; os demais ficam em colunas com fio fino no topo.
+        destaque
+          ? "border-b border-t-2 border-border border-t-foreground py-8 sm:py-10"
+          : "border-t border-border pt-4",
         className,
       )}
     >
-      <header className="flex min-h-8 items-center justify-between gap-3">
-        <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{titulo}</h3>
-        {fonte && !carregando ? <SourcePopover fonte={fonte} className="-mr-2" /> : null}
-      </header>
+      <h3 className={KICKER}>{titulo}</h3>
 
       {carregando ? (
-        <SkeletonGrafico forma="cartao" rotulo={`Calculando: ${titulo}`} className="mt-3" />
+        <SkeletonGrafico
+          forma="cartao"
+          rotulo={`Calculando: ${titulo}`}
+          className="mt-4"
+        />
+      ) : destaque ? (
+        <>
+          <div
+            className={cn(
+              "mt-4 grid gap-x-12 gap-y-6",
+              !indisponivel && "lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end",
+            )}
+          >
+            <div className="-mt-3 lg:-mt-5">
+              <Numero estado={estado} destaque />
+            </div>
+            {indisponivel ? (
+              indisponivelCorpo
+            ) : (
+              <div className="min-w-0">
+                {frase ? (
+                  <p className="max-w-[36ch] font-display text-2xl font-medium leading-snug text-foreground sm:text-3xl">
+                    {frase}
+                  </p>
+                ) : null}
+                {apoio ? (
+                  <div className="mt-3 max-w-prose text-base leading-relaxed text-foreground-soft">
+                    {apoio}
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </div>
+          <Regua estado={estado} />
+          {alertas}
+          {credito}
+        </>
       ) : (
         <>
-          <div className="mt-2">
-            <Numero estado={estado} destaque={destaque} />
+          <div className="mt-3">
+            <Numero estado={estado} destaque={false} />
           </div>
-          {estado.tipo === "indisponivel" ? (
-            <div className="mt-2 grid gap-3">
-              <p className="text-sm text-foreground-soft">{estado.motivo}</p>
-              {estado.acao ? (
-                <Button variant="outline" size="sm" className="justify-self-start" onClick={estado.acao.onClick}>
-                  {estado.acao.rotulo}
-                </Button>
-              ) : null}
-            </div>
-          ) : frase ? (
-            <p className={cn("mt-2 text-foreground-soft", destaque ? "text-base" : "text-sm")}>{frase}</p>
-          ) : null}
-
-          {destaque ? <Regua estado={estado} /> : null}
-
-          {estado.tipo === "erro-parcial" || avisos ? (
-            <div className="mt-4 grid gap-2">
-              {estado.tipo === "erro-parcial" ? (
-                <InlineNotice
-                  motivo="parcial"
-                  acao={
-                    estado.onTentarDeNovo ? (
-                      <Button variant="outline" size="sm" onClick={estado.onTentarDeNovo}>
-                        Tentar de novo
-                      </Button>
-                    ) : null
-                  }
-                >
-                  {estado.aviso}
-                </InlineNotice>
-              ) : null}
-              {avisos}
-            </div>
-          ) : null}
-
-          <dl className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-t border-border pt-4 text-xs">
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">Universo</dt>
-              <dd className="mt-0.5 text-foreground-soft">{universo}</dd>
-            </div>
-            <div>
-              <dt className="text-right text-muted-foreground">Ano</dt>
-              <dd className="mt-0.5 text-right tabular-nums text-foreground-soft">{ano ?? "—"}</dd>
-            </div>
-          </dl>
+          {indisponivelCorpo ??
+            (frase ? (
+              <p className="mt-3 text-sm leading-relaxed text-foreground-soft">
+                {frase}
+                {apoio}
+              </p>
+            ) : null)}
+          {alertas}
+          {credito}
         </>
       )}
     </article>
   );
 }
 
-/** Versão destacada do resultado principal: o único cartão, com número maior e régua de posição. */
+/** Versão destacada do resultado principal: abertura editorial, com número maior e régua de posição. */
 export function HeroCard(props: Omit<ResultCardProps, "destaque">) {
   return <ResultCard {...props} destaque />;
 }

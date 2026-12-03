@@ -23,23 +23,37 @@ export function useContagemCamadas(): { com: number; total: number } | null {
   const posicao = usePosicaoDoPerfil();
   if (posicao.vazio) return { com: 0, total: 0 };
   if (!posicao.data) return null;
-  return { com: posicao.data.camadas.filter((c) => c.disponivel).length, total: posicao.data.camadas.length };
+  return {
+    com: posicao.data.camadas.filter((c) => c.disponivel).length,
+    total: posicao.data.camadas.length,
+  };
 }
 
 /** "7 de 9 camadas com resultado", com o que falta para ligar as outras (texto da API). */
 export function ResumoCamadas({ className }: { className?: string }) {
   const posicao = usePosicaoDoPerfil();
   if (posicao.vazio) {
-    return <p className={cn("text-sm text-muted-foreground", className)}>Preencha qualquer campo para ver em quais camadas você aparece.</p>;
+    return (
+      <p className={cn("text-sm text-muted-foreground", className)}>
+        Preencha qualquer campo para ver em quais camadas você aparece.
+      </p>
+    );
   }
   if (!posicao.data) {
     if (posicao.error?.apiFora) {
-      return <p className={cn("text-sm text-muted-foreground", className)}>Sem conexão com os dados agora: as camadas aparecem quando a calculadora voltar.</p>;
+      return (
+        <p className={cn("text-sm text-muted-foreground", className)}>
+          Sem conexão com os dados agora: as camadas aparecem quando a
+          calculadora voltar.
+        </p>
+      );
     }
     if (posicao.error) {
       return (
         <div role="alert" className={className}>
-          <InlineNotice motivo="parcial">Não foi possível calcular a posição: {posicao.error.message}.</InlineNotice>
+          <InlineNotice motivo="parcial">
+            Não foi possível calcular a posição: {posicao.error.message}.
+          </InlineNotice>
         </div>
       );
     }
@@ -61,7 +75,8 @@ export function ResumoCamadas({ className }: { className?: string }) {
             .filter((c) => !c.disponivel)
             .map((c) => (
               <li key={c.camada}>
-                <span className="text-foreground-soft">{c.titulo}:</span> {c.motivo}
+                <span className="text-foreground-soft">{c.titulo}:</span>{" "}
+                {c.motivo}
               </li>
             ))}
         </ul>
@@ -74,7 +89,9 @@ export function ResumoCamadas({ className }: { className?: string }) {
  * Frase curta da posição principal para o leitor de tela: "Posição principal: P93,9 entre residentes
  * no Brasil (2025)." Só a posição e o ano, nunca os valores digitados.
  */
-export function fraseAnuncioPosicao(dados: components["schemas"]["RespostaPosicao"]): string {
+export function fraseAnuncioPosicao(
+  dados: components["schemas"]["RespostaPosicao"],
+): string {
   const camadas = dados.camadas as CamadaComResultados[];
   const com = camadas.filter((c) => c.disponivel).length;
   const contagem = `Camadas com resultado: ${com} de ${camadas.length}.`;
@@ -83,8 +100,10 @@ export function fraseAnuncioPosicao(dados: components["schemas"]["RespostaPosica
   const estado = pc ? estadoDoItem(pc, item) : null;
   let posicao: string | null = null;
   if (estado?.tipo === "normal") posicao = formatarPosicao(estado.percentil);
-  else if (estado?.tipo === "cauda") posicao = `acima de ${formatarPercentil(estado.acimaDe)}`;
-  else if (estado?.tipo === "faixa") posicao = `entre ${formatarPercentil(estado.de)} e ${formatarPercentil(estado.ate)}`;
+  else if (estado?.tipo === "cauda")
+    posicao = `acima de ${formatarPercentil(estado.acimaDe)}`;
+  else if (estado?.tipo === "faixa")
+    posicao = `entre ${formatarPercentil(estado.de)} e ${formatarPercentil(estado.ate)}`;
   if (!posicao) return `Sem posição principal. ${contagem}`;
   return `Posição principal: ${posicao} entre residentes no Brasil${item?.ano ? ` (${item.ano})` : ""}. ${contagem}`;
 }
@@ -101,7 +120,12 @@ export function AnuncioPosicao() {
     if (nova) setTexto(fraseAnuncioPosicao(nova));
   }, [nova]);
   return (
-    <div aria-live="polite" aria-atomic="true" className="sr-only" data-anuncio-posicao="">
+    <div
+      aria-live="polite"
+      aria-atomic="true"
+      className="sr-only"
+      data-anuncio-posicao=""
+    >
       {texto}
     </div>
   );

@@ -6,7 +6,12 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { CAMPO } from "@/components/ui/estilos";
-import { DialogTitle, Sheet, SheetContent, SheetTrigger } from "@/components/ui/overlays";
+import {
+  DialogTitle,
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/overlays";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { parsersDaAba, type Aba, type FiltroDaBarra } from "@/lib/abas";
@@ -50,7 +55,10 @@ const SELECT = cn(CAMPO, "h-11 w-auto min-w-0 py-0 pl-3 pr-8 text-sm sm:h-8");
 
 function Rotulo({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <span id={id} className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+    <span
+      id={id}
+      className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground"
+    >
       {children}
     </span>
   );
@@ -65,21 +73,31 @@ function useAnosDaAba(aba: Aba) {
   const { anos, projecao, padrao } = React.useMemo(() => {
     const ids: readonly string[] = aba.anosDe ?? aba.camadas;
     const camadas = (meta.data ?? []).filter((c) => ids.includes(c.id));
-    const padroes = camadas.map((c) => c.ano_padrao).filter((a): a is number => a !== null);
+    const padroes = camadas
+      .map((c) => c.ano_padrao)
+      .filter((a): a is number => a !== null);
     return {
       anos: [...new Set(camadas.flatMap((c) => c.anos))].sort((a, b) => b - a),
       projecao: new Set(camadas.flatMap((c) => c.anos_projecao)),
       padrao: padroes.length ? Math.max(...padroes) : null,
     };
   }, [meta.data, aba.camadas, aba.anosDe]);
-  return { anos, projecao, padrao, carregando: meta.isPending, erro: meta.isError };
+  return {
+    anos,
+    projecao,
+    padrao,
+    carregando: meta.isPending,
+    erro: meta.isError,
+  };
 }
 
 /** As faixas etárias que a barra oferece e que a API lista para a camada (`recortes`). */
 function useFaixasDaAba(aba: Aba): readonly string[] {
   const meta = useMetadados("camadas");
   const scf = aba.slug === "patrimonio";
-  const daApi = meta.data?.find((c) => c.id === (scf ? "eua_patrimonio" : "br_condicional"))?.recortes.faixas_etarias;
+  const daApi = meta.data?.find(
+    (c) => c.id === (scf ? "eua_patrimonio" : "br_condicional"),
+  )?.recortes.faixas_etarias;
   const conhecidas: readonly string[] = scf ? FAIXAS_SCF : FAIXAS_PNADC;
   return daApi ? conhecidas.filter((f) => daApi.includes(f)) : conhecidas;
 }
@@ -109,17 +127,33 @@ function ControleFiltro({
   switch (filtro) {
     case "ano":
       controle = carregando ? (
-        <Skeleton role="status" className="h-11 w-36 sm:h-9" aria-label="Carregando os anos" />
+        <Skeleton
+          role="status"
+          className="h-11 w-36 sm:h-9"
+          aria-label="Carregando os anos"
+        />
       ) : (
         <select
           aria-labelledby={id}
           disabled={erro || anos.length === 0}
-          value={filtros.ano !== null && filtros.ano !== anoPadrao && anos.includes(filtros.ano) ? String(filtros.ano) : ""}
-          onChange={(e) => void setFiltros({ ano: e.target.value ? Number(e.target.value) : null })}
+          value={
+            filtros.ano !== null &&
+            filtros.ano !== anoPadrao &&
+            anos.includes(filtros.ano)
+              ? String(filtros.ano)
+              : ""
+          }
+          onChange={(e) =>
+            void setFiltros({
+              ano: e.target.value ? Number(e.target.value) : null,
+            })
+          }
           className={cn(SELECT, empilhado && "w-full")}
         >
           <option value="">
-            {anoPadrao ? `${aba.rotuloAnoPadrao ?? "Mais recente"} (${anoPadrao})` : (aba.rotuloAnoPadrao ?? "Mais recente")}
+            {anoPadrao
+              ? `${aba.rotuloAnoPadrao ?? "Mais recente"} (${anoPadrao})`
+              : (aba.rotuloAnoPadrao ?? "Mais recente")}
           </option>
           {anos
             .filter((a) => a !== anoPadrao)
@@ -133,7 +167,12 @@ function ControleFiltro({
       break;
     case "recorte":
       controle = (
-        <div className={cn("flex flex-wrap items-center gap-2", empilhado && "grid")}>
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2",
+            empilhado && "grid",
+          )}
+        >
           <SegmentedControl<Recorte>
             rotulo={ROTULOS.recorte}
             tamanho={tamanho}
@@ -161,7 +200,13 @@ function ControleFiltro({
               ))}
             </select>
           ) : null}
-          {filtros.recorte === "comparar" ? <EscolhaUfs filtros={filtros} setFiltros={setFiltros} empilhado={empilhado} /> : null}
+          {filtros.recorte === "comparar" ? (
+            <EscolhaUfs
+              filtros={filtros}
+              setFiltros={setFiltros}
+              empilhado={empilhado}
+            />
+          ) : null}
         </div>
       );
       break;
@@ -186,7 +231,9 @@ function ControleFiltro({
         <select
           aria-labelledby={id}
           value={filtros.conceito}
-          onChange={(e) => void setFiltros({ conceito: e.target.value as Filtros["conceito"] })}
+          onChange={(e) =>
+            void setFiltros({ conceito: e.target.value as Filtros["conceito"] })
+          }
           className={cn(SELECT, empilhado && "w-full")}
         >
           {CONCEITOS_IR.map((c) => (
@@ -221,7 +268,11 @@ function ControleFiltro({
           tamanho={tamanho}
           className={largura}
           valor={filtros.sexo ?? "todos"}
-          onValorChange={(v) => void setFiltros({ sexo: v === "todos" ? null : (v as Filtros["sexo"]) })}
+          onValorChange={(v) =>
+            void setFiltros({
+              sexo: v === "todos" ? null : (v as Filtros["sexo"]),
+            })
+          }
           opcoes={[
             // Sem escolha, vale o sexo do perfil; "Ambos" é a célula publicada com homens e mulheres.
             { valor: "todos", rotulo: "O do perfil" },
@@ -281,7 +332,10 @@ function ControleFiltro({
   }
 
   // Na aba Patrimônio a faixa etária é a do SCF (EUA): idade de quem chefia a família.
-  const rotulo = filtro === "faixa" && aba.slug === "patrimonio" ? "Faixa etária (EUA)" : ROTULOS[filtro];
+  const rotulo =
+    filtro === "faixa" && aba.slug === "patrimonio"
+      ? "Faixa etária (EUA)"
+      : ROTULOS[filtro];
   return (
     <div className="grid min-w-0 content-start gap-1">
       <Rotulo id={id}>{rotulo}</Rotulo>
@@ -291,8 +345,19 @@ function ControleFiltro({
 }
 
 /** Até 3 UFs para comparar: uma lista de escolha por posição, sem repetir UF. */
-function EscolhaUfs({ filtros, setFiltros, empilhado }: { filtros: Filtros; setFiltros: SetFiltros; empilhado: boolean }) {
-  const posicoes = Array.from({ length: MAX_UFS_COMPARADAS }, (_, i) => filtros.ufs[i] ?? "");
+function EscolhaUfs({
+  filtros,
+  setFiltros,
+  empilhado,
+}: {
+  filtros: Filtros;
+  setFiltros: SetFiltros;
+  empilhado: boolean;
+}) {
+  const posicoes = Array.from(
+    { length: MAX_UFS_COMPARADAS },
+    (_, i) => filtros.ufs[i] ?? "",
+  );
   return (
     <div className={cn("flex flex-wrap gap-2", empilhado && "grid")}>
       {posicoes.map((sigla, i) => (
@@ -308,7 +373,9 @@ function EscolhaUfs({ filtros, setFiltros, empilhado }: { filtros: Filtros; setF
           className={cn(SELECT, empilhado && "w-full")}
         >
           <option value="">{i === 0 ? "Escolha a UF" : "Mais uma UF"}</option>
-          {UFS_POR_NOME.filter((u) => u.sigla === sigla || !filtros.ufs.includes(u.sigla)).map((u) => (
+          {UFS_POR_NOME.filter(
+            (u) => u.sigla === sigla || !filtros.ufs.includes(u.sigla),
+          ).map((u) => (
             <option key={u.sigla} value={u.sigla}>
               {u.nome}
             </option>
@@ -321,7 +388,10 @@ function EscolhaUfs({ filtros, setFiltros, empilhado }: { filtros: Filtros; setF
 
 /** Quantos filtros da aba estão fora do padrão (para o botão "Filtros" do celular). */
 function alterados(aba: Aba, filtros: Filtros): number {
-  const padrao = { ...FILTROS_PADRAO, escala: aba.escalaPadrao ?? FILTROS_PADRAO.escala };
+  const padrao = {
+    ...FILTROS_PADRAO,
+    escala: aba.escalaPadrao ?? FILTROS_PADRAO.escala,
+  };
   return aba.filtros.filter((f) => filtros[f] !== padrao[f]).length;
 }
 
@@ -333,13 +403,25 @@ export function BarraFiltros({ aba }: { aba: Aba }) {
   const [filtros, setFiltros] = useQueryStates(parsersDaAba(aba), OPCOES_URL);
   const desktop = useMedia(CONSULTA_DESKTOP);
   if (aba.filtros.length === 0) return null;
-  if (desktop === null) return <Skeleton className="my-3 h-11 w-full max-w-md sm:h-9" />;
+  if (desktop === null)
+    return <Skeleton className="my-3 h-11 w-full max-w-md sm:h-9" />;
 
   if (desktop) {
     return (
-      <div role="group" aria-label="Filtros da aba" className="flex flex-wrap items-end gap-x-6 gap-y-3 py-3">
+      <div
+        role="group"
+        aria-label="Filtros da aba"
+        className="flex flex-wrap items-end gap-x-6 gap-y-3 py-3"
+      >
         {aba.filtros.map((f) => (
-          <ControleFiltro key={f} filtro={f} aba={aba} filtros={filtros} setFiltros={setFiltros} empilhado={false} />
+          <ControleFiltro
+            key={f}
+            filtro={f}
+            aba={aba}
+            filtros={filtros}
+            setFiltros={setFiltros}
+            empilhado={false}
+          />
         ))}
       </div>
     );
@@ -353,20 +435,33 @@ export function BarraFiltros({ aba }: { aba: Aba }) {
           <Button variant="outline" size="sm">
             <SlidersHorizontal aria-hidden="true" />
             Filtros
-            {n > 0 ? <span className="tabular-nums text-muted-foreground">· {n}</span> : null}
+            {n > 0 ? (
+              <span className="tabular-nums text-muted-foreground">· {n}</span>
+            ) : null}
           </Button>
         </SheetTrigger>
         <SheetContent aria-describedby={undefined}>
-          <DialogTitle className="text-base font-semibold">Filtros — {aba.titulo}</DialogTitle>
+          <DialogTitle className="text-base font-semibold">
+            Filtros — {aba.titulo}
+          </DialogTitle>
           <div className="grid gap-5">
             {aba.filtros.map((f) => (
-              <ControleFiltro key={f} filtro={f} aba={aba} filtros={filtros} setFiltros={setFiltros} empilhado />
+              <ControleFiltro
+                key={f}
+                filtro={f}
+                aba={aba}
+                filtros={filtros}
+                setFiltros={setFiltros}
+                empilhado
+              />
             ))}
           </div>
         </SheetContent>
       </Sheet>
       <p className="min-w-0 truncate text-xs text-muted-foreground">
-        {n > 0 ? `${n} ${n === 1 ? "filtro alterado" : "filtros alterados"}` : "Filtros no padrão"}
+        {n > 0
+          ? `${n} ${n === 1 ? "filtro alterado" : "filtros alterados"}`
+          : "Filtros no padrão"}
       </p>
     </div>
   );

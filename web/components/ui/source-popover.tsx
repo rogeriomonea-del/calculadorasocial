@@ -27,8 +27,18 @@ export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
   const linhas: [string, React.ReactNode][] = [
     ["Órgão", fonte.documento?.orgao ?? fonte.fonte],
     // Título nulo no catálogo: a linha some em vez de mostrar "null" ou um travessão.
-    ...(fonte.documento?.documento ? ([["Documento", fonte.documento.documento]] as [string, React.ReactNode][]) : []),
-    ["Ano de referência", <span key="ano" className="tabular-nums">{fonte.ano_ref}</span>],
+    ...(fonte.documento?.documento
+      ? ([["Documento", fonte.documento.documento]] as [
+          string,
+          React.ReactNode,
+        ][])
+      : []),
+    [
+      "Ano de referência",
+      <span key="ano" className="tabular-nums">
+        {fonte.ano_ref}
+      </span>,
+    ],
   ];
   // Valores técnicos (arquivo, célula, id): monoespaçados, em linha própria e quebrando em
   // qualquer caractere, para não partir no meio de uma palavra comum.
@@ -38,10 +48,15 @@ export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
   ];
   return (
     <div className="grid gap-3">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Fonte do número</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        Fonte do número
+      </p>
       <dl className="grid gap-2">
         {linhas.map(([rotulo, valor]) => (
-          <div key={rotulo} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
+          <div
+            key={rotulo}
+            className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3"
+          >
             <dt className="text-xs text-muted-foreground">{rotulo}</dt>
             <dd className="text-xs text-foreground">{valor}</dd>
           </div>
@@ -49,12 +64,17 @@ export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
         {tecnicos.map(([rotulo, valor]) => (
           <div key={rotulo} className="grid gap-0.5">
             <dt className="text-xs text-muted-foreground">{rotulo}</dt>
-            <dd className="break-all font-mono text-2xs text-foreground-soft">{valor}</dd>
+            <dd className="break-all font-mono text-2xs text-foreground-soft">
+              {valor}
+            </dd>
           </div>
         ))}
       </dl>
       {fonte.semCatalogo ? (
-        <p className="text-xs text-muted-foreground">O catálogo de fontes não carregou agora: aparece só a referência do número, sem o nome do órgão.</p>
+        <p className="text-xs text-muted-foreground">
+          O catálogo de fontes não carregou agora: aparece só a referência do
+          número, sem o nome do órgão.
+        </p>
       ) : null}
       <a
         href={fonte.url}
@@ -75,19 +95,35 @@ export function DetalhesFonte({ fonte }: { fonte: Fonte }) {
 }
 
 /** Botão "Fonte" que abre órgão, documento, ano, localização, link e dataset_id do número. */
-export function SourcePopover({ fonte, forcar, className }: { fonte: Fonte; forcar?: EstadoForcado; className?: string }) {
+export function SourcePopover({
+  fonte,
+  forcar,
+  className,
+}: {
+  fonte: Fonte;
+  forcar?: EstadoForcado;
+  className?: string;
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" forcar={forcar} className={cn("text-muted-foreground", className)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          forcar={forcar}
+          className={cn("text-muted-foreground", className)}
+        >
           <FileText aria-hidden="true" />
           Fonte
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80" aria-label={`Fonte: ${fonte.documento?.documento ?? fonte.fonte}`}>
+      <PopoverContent
+        align="end"
+        className="w-80"
+        aria-label={`Fonte: ${fonte.documento?.documento ?? fonte.fonte}`}
+      >
         <DetalhesFonte fonte={fonte} />
       </PopoverContent>
     </Popover>
   );
 }
-

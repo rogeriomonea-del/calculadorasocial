@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "./button";
 import { PAINEL_FLUTUANTE } from "./estilos";
 
-const ENTRADA = "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0";
+const ENTRADA =
+  "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0";
 
 /* ------------------------------------------------------------------ Tooltip */
 
@@ -24,7 +25,8 @@ export const TooltipProvider = TooltipPrimitive.Provider;
 export const Tooltip = TooltipPrimitive.Root;
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
-export const TOOLTIP_PAINEL = "z-50 max-w-64 rounded-md bg-surface-raised px-2.5 py-1.5 text-xs text-foreground shadow-overlay";
+export const TOOLTIP_PAINEL =
+  "z-50 max-w-64 rounded-md bg-surface-raised px-2.5 py-1.5 text-xs text-foreground shadow-overlay";
 
 export const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
@@ -34,7 +36,12 @@ export const TooltipContent = React.forwardRef<
     <TooltipPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
-      className={cn(TOOLTIP_PAINEL, ENTRADA, "data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0", className)}
+      className={cn(
+        TOOLTIP_PAINEL,
+        ENTRADA,
+        "data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0",
+        className,
+      )}
       {...props}
     />
   </TooltipPrimitive.Portal>
@@ -47,7 +54,10 @@ export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
 export const PopoverAnchor = PopoverPrimitive.Anchor;
 
-export const POPOVER_PAINEL = cn("z-50 w-72 rounded-2xl p-4 text-sm", PAINEL_FLUTUANTE);
+export const POPOVER_PAINEL = cn(
+  "z-50 w-72 rounded-2xl p-4 text-sm",
+  PAINEL_FLUTUANTE,
+);
 
 export const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
@@ -59,7 +69,12 @@ export const PopoverContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
       collisionPadding={12}
-      className={cn(POPOVER_PAINEL, ENTRADA, "data-[state=open]:zoom-in-95", className)}
+      className={cn(
+        POPOVER_PAINEL,
+        ENTRADA,
+        "data-[state=open]:zoom-in-95",
+        className,
+      )}
       {...props}
     />
   </PopoverPrimitive.Portal>
@@ -78,14 +93,18 @@ export const SheetClose = DialogPrimitive.Close;
 /** Véu opaco, sem desfoque (glassmorphism é proibido no sistema). */
 const VEU = cn("fixed inset-0 z-50 bg-background/80", ENTRADA);
 
-export const DIALOGO_PAINEL = "grid w-full max-w-lg gap-4 rounded-2xl border border-border bg-surface p-6 shadow-overlay";
+export const DIALOGO_PAINEL =
+  "grid w-full max-w-lg gap-4 rounded-2xl border border-border bg-surface p-6 shadow-overlay";
 export const SHEET_PAINEL =
   "grid w-full gap-4 rounded-t-2xl border-t border-border bg-surface px-4 pb-6 pt-3 shadow-overlay sm:px-6";
 
 function BotaoFechar() {
   return (
     <DialogPrimitive.Close
-      className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "absolute right-3 top-3 sm:size-8")}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "icon" }),
+        "absolute right-3 top-3 sm:size-8",
+      )}
       aria-label="Fechar"
     >
       <X />
@@ -119,7 +138,12 @@ DialogContent.displayName = "DialogContent";
 
 /** Alça visual do sheet inferior. */
 export function AlcaSheet() {
-  return <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-border" />;
+  return (
+    <div
+      aria-hidden="true"
+      className="mx-auto h-1 w-10 rounded-full bg-border"
+    />
+  );
 }
 
 export const SheetContent = React.forwardRef<
@@ -146,19 +170,40 @@ export const SheetContent = React.forwardRef<
 ));
 SheetContent.displayName = "SheetContent";
 
-export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function DialogHeader({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("grid gap-1.5 pr-10", className)} {...props} />;
 }
 
-export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
+export function DialogFooter({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("text-lg font-semibold tracking-tight text-foreground", className)} {...props} />
+  <DialogPrimitive.Title
+    ref={ref}
+    className={cn(
+      "text-lg font-semibold tracking-tight text-foreground",
+      className,
+    )}
+    {...props}
+  />
 ));
 DialogTitle.displayName = "DialogTitle";
 
@@ -166,6 +211,10 @@ export const DialogDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props} />
+  <DialogPrimitive.Description
+    ref={ref}
+    className={cn("text-sm text-muted-foreground", className)}
+    {...props}
+  />
 ));
 DialogDescription.displayName = "DialogDescription";

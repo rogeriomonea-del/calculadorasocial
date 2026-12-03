@@ -10,7 +10,13 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type = "text", forcar, ...props }, ref) => (
-    <input ref={ref} type={type} data-forcar={forcar} className={cn(CAMPO, ALTURA_CONTROLE, "px-3", className)} {...props} />
+    <input
+      ref={ref}
+      type={type}
+      data-forcar={forcar}
+      className={cn(CAMPO, ALTURA_CONTROLE, "px-3", className)}
+      {...props}
+    />
   ),
 );
 Input.displayName = "Input";

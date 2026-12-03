@@ -75,7 +75,17 @@ export function AgeSlider({
   }
 
   return (
-    <Field rotulo={rotulo} descricao={descricao} erro={rascunhoInvalido ? "Digite a idade só com números inteiros, como 35." : erro} id={id} className={className}>
+    <Field
+      rotulo={rotulo}
+      descricao={descricao}
+      erro={
+        rascunhoInvalido
+          ? "Digite a idade só com números inteiros, como 35."
+          : erro
+      }
+      id={id}
+      className={className}
+    >
       {(controle) => (
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
@@ -86,7 +96,10 @@ export function AgeSlider({
               value={[atual]}
               onValueChange={([v]) => v !== undefined && mudar(v)}
               disabled={disabled}
-              className={cn("relative flex h-11 w-full touch-none select-none items-center sm:h-9", disabled && "opacity-50")}
+              className={cn(
+                "relative flex h-11 w-full touch-none select-none items-center sm:h-9",
+                disabled && "opacity-50",
+              )}
             >
               <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
                 <SliderPrimitive.Range className="absolute h-full bg-primary" />
@@ -122,7 +135,11 @@ export function AgeSlider({
                 label); o nome acessível diz a unidade. */}
             <input
               id={controle.id}
-              aria-label={typeof rotulo === "string" ? `${rotulo} em anos` : "Idade em anos"}
+              aria-label={
+                typeof rotulo === "string"
+                  ? `${rotulo} em anos`
+                  : "Idade em anos"
+              }
               aria-describedby={controle["aria-describedby"]}
               type="text"
               inputMode="numeric"
@@ -131,9 +148,9 @@ export function AgeSlider({
               aria-invalid={controle["aria-invalid"]}
               value={rascunho ?? rotuloIdade(atual)}
               onChange={(e) => {
-              setRascunho(e.target.value);
-              setRascunhoInvalido(false);
-            }}
+                setRascunho(e.target.value);
+                setRascunhoInvalido(false);
+              }}
               onBlur={confirmar}
               onKeyDown={(e) => {
                 if (e.key === "Enter") confirmar();
@@ -142,7 +159,10 @@ export function AgeSlider({
                   mudar(atual + (e.key === "ArrowUp" ? 1 : -1));
                 }
               }}
-              className={cn(CAMPO, "h-11 w-16 px-2 text-center text-base font-semibold sm:h-9")}
+              className={cn(
+                CAMPO,
+                "h-11 w-16 px-2 text-center text-base font-semibold sm:h-9",
+              )}
             />
             <span className="text-sm text-muted-foreground">anos</span>
           </div>

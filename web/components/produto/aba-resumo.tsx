@@ -14,20 +14,47 @@ import { resumoGeral, type CamadaComResultados } from "@/lib/resumos";
 import { OPCOES_URL, PARSERS_FILTROS } from "@/lib/state/filtros";
 import { usePosicaoDoPerfil } from "@/lib/state/perfil-contexto";
 
-import { AvisoModoAcima, BlocoReferencia, CartaoCamada, TextoResumo, useFontes } from "./resultados";
+import {
+  GRADE_2COL,
+  AvisoModoAcima,
+  BlocoReferencia,
+  CartaoCamada,
+  TextoResumo,
+  useFontes,
+} from "./resultados";
 
-const GRADE = "grid gap-x-8 gap-y-10 sm:grid-cols-2 2xl:grid-cols-3";
+const GRADE = GRADE_2COL;
 
 function Carregando() {
   return (
-    <div className="grid gap-10" role="status" aria-label="Calculando a sua posição">
-      <ResultCard titulo="Sua posição principal" universo="" ano={null} estado={{ tipo: "carregando" }} destaque className="max-w-3xl" />
+    <div
+      className="grid gap-10"
+      role="status"
+      aria-label="Calculando a sua posição"
+    >
+      <ResultCard
+        titulo="Sua posição principal"
+        universo=""
+        ano={null}
+        estado={{ tipo: "carregando" }}
+        destaque
+        className="max-w-5xl"
+      />
       <div className={GRADE}>
         {CAMADAS.slice(1).map((c) => (
-          <ResultCard key={c} titulo="Calculando" universo="" ano={null} estado={{ tipo: "carregando" }} />
+          <ResultCard
+            key={c}
+            titulo="Calculando"
+            universo=""
+            ano={null}
+            estado={{ tipo: "carregando" }}
+          />
         ))}
       </div>
-      <PercentileCompare titulo="Os seus percentis em cada universo" estado="carregando" />
+      <PercentileCompare
+        titulo="Os seus percentis em cada universo"
+        estado="carregando"
+      />
     </div>
   );
 }
@@ -40,7 +67,10 @@ export function AbaResumo() {
 
   const camadas = React.useMemo(() => {
     const lista = (posicao.data?.camadas ?? []) as CamadaComResultados[];
-    return [...lista].sort((a, b) => CAMADAS.indexOf(a.camada as never) - CAMADAS.indexOf(b.camada as never));
+    return [...lista].sort(
+      (a, b) =>
+        CAMADAS.indexOf(a.camada as never) - CAMADAS.indexOf(b.camada as never),
+    );
   }, [posicao.data]);
 
   let corpo: React.ReactNode;
@@ -70,37 +100,71 @@ export function AbaResumo() {
     const resto = camadas.filter((c) => c.camada !== "br_populacao_pc");
     const principal = pc?.resultados[0];
     const r = principal?.resultado;
-    const percentilPrincipal = pc?.disponivel && r?.disponivel ? (r.cauda_aberta ? (r.faixa?.[0] ?? null) : r.percentil) : null;
+    const percentilPrincipal =
+      pc?.disponivel && r?.disponivel
+        ? r.cauda_aberta
+          ? (r.faixa?.[0] ?? null)
+          : r.percentil
+        : null;
     corpo = (
       <div className="grid gap-12">
-        <div className="grid max-w-3xl gap-4">
+        <div className="grid max-w-5xl gap-4">
           <AvisoModoAcima modo={modo} />
-          {pc ? <CartaoCamada camada={pc} modo={modo} fonteDe={fonteDe} titulo="Sua posição principal" destaque atualizando={posicao.isPlaceholderData} /> : null}
+          {pc ? (
+            <CartaoCamada
+              camada={pc}
+              modo={modo}
+              fonteDe={fonteDe}
+              titulo="Sua posição principal"
+              destaque
+              atualizando={posicao.isPlaceholderData}
+            />
+          ) : null}
         </div>
         {modo === "cem" ? (
           <HundredPeople
             titulo="Se os residentes do Brasil fossem 100 pessoas"
-            subtitulo={principal?.ano ? `renda domiciliar per capita · entre residentes no Brasil · ${principal.ano}` : undefined}
+            subtitulo={
+              principal?.ano
+                ? `renda domiciliar per capita · entre residentes no Brasil · ${principal.ano}`
+                : undefined
+            }
             percentil={percentilPrincipal}
             caudaAberta={!!r?.cauda_aberta}
-            textoVazio={{ titulo: "Sem posição principal", descricao: pc?.motivo ?? principal?.resultado.motivo ?? undefined }}
+            textoVazio={{
+              titulo: "Sem posição principal",
+              descricao: pc?.motivo ?? principal?.resultado.motivo ?? undefined,
+            }}
             className="max-w-3xl"
           />
         ) : null}
-        <TextoResumo frases={resumoGeral(camadas, modo, { comPrincipal: false })} />
+        <TextoResumo
+          frases={resumoGeral(camadas, modo, { comPrincipal: false })}
+          className="[&_h2]:border-t-0 [&_h2]:pt-0"
+        />
         <section aria-labelledby="titulo-camadas">
-          <h2 id="titulo-camadas" className="text-lg font-semibold text-foreground">
+          <h2
+            id="titulo-camadas"
+            className="border-t border-border pt-8 font-display text-2xl font-medium tracking-tight text-foreground sm:text-3xl"
+          >
             Um resultado por camada
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-            Cada camada é uma distribuição oficial diferente. As que pedem um campo que você não preencheu dizem qual.
+          <p className="mt-3 max-w-prose text-base leading-relaxed text-foreground-soft">
+            Cada camada é uma distribuição oficial diferente. As que pedem um
+            campo que você não preencheu dizem qual.
           </p>
           <div className={`mt-6 ${GRADE}`}>
             {resto.map((c) =>
               c.camada === "benchmarks" ? (
                 <BlocoReferencia key={c.camada} camada={c} fonteDe={fonteDe} />
               ) : (
-                <CartaoCamada key={c.camada} camada={c} modo={modo} fonteDe={fonteDe} atualizando={posicao.isPlaceholderData} />
+                <CartaoCamada
+                  key={c.camada}
+                  camada={c}
+                  modo={modo}
+                  fonteDe={fonteDe}
+                  atualizando={posicao.isPlaceholderData}
+                />
               ),
             )}
           </div>

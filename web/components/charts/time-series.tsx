@@ -3,8 +3,20 @@
 import * as React from "react";
 
 import type { TabelaDados } from "@/lib/charts/csv";
-import { intervalos, rotuloPercentil, separarProjecao, type DadosSerieTemporal } from "@/lib/charts/dados";
-import { type Cores, linhaTooltip, padraoHachura, TAMANHO, tituloTooltip, useCores } from "@/lib/charts/theme";
+import {
+  intervalos,
+  rotuloPercentil,
+  separarProjecao,
+  type DadosSerieTemporal,
+} from "@/lib/charts/dados";
+import {
+  type Cores,
+  linhaTooltip,
+  padraoHachura,
+  TAMANHO,
+  tituloTooltip,
+  useCores,
+} from "@/lib/charts/theme";
 import { formatarPercentil } from "@/lib/format";
 
 import { ChartFrame, type ItemLegenda, type PropsMoldura } from "./chart-frame";
@@ -36,16 +48,32 @@ function pontosComBorda(
   // A lacuna é ausência de dado na série completa; o corte entre observado e projeção não conta.
   return trecho.map((v, i) => {
     if (v === null) return [anos[i], null];
-    const bordaDeLacuna = (i > 0 && completos[i - 1] === null) || (i < completos.length - 1 && completos[i + 1] === null);
+    const bordaDeLacuna =
+      (i > 0 && completos[i - 1] === null) ||
+      (i < completos.length - 1 && completos[i + 1] === null);
     return bordaDeLacuna
-      ? { value: [anos[i], v], symbol: "circle", symbolSize: 8, itemStyle: { color: cores.superficie, borderColor: cor, borderWidth: 2 } }
+      ? {
+          value: [anos[i], v],
+          symbol: "circle",
+          symbolSize: 8,
+          itemStyle: {
+            color: cores.superficie,
+            borderColor: cor,
+            borderWidth: 2,
+          },
+        }
       : { value: [anos[i], v], symbol: "none" };
   });
 }
 
-function opcaoSerie(dados: DadosSerieTemporal, { compacto, cores }: ContextoOpcao) {
+function opcaoSerie(
+  dados: DadosSerieTemporal,
+  { compacto, cores }: ContextoOpcao,
+) {
   const { anos, projecao, series } = dados;
-  const semNenhum = anos.map((_, i) => series.every((s) => s.valores[i] === null));
+  const semNenhum = anos.map((_, i) =>
+    series.every((s) => s.valores[i] === null),
+  );
   const faixasProjecao = intervalos(anos, projecao);
   const faixasLacuna = intervalos(anos, semNenhum);
   const primeiro = anos[0] ?? 0;
@@ -79,10 +107,19 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto, cores }: ContextoOpca
   });
 
   return {
-    grid: { left: 4, right: compacto ? 12 : 20, top: 24, bottom: 4, containLabel: true },
+    grid: {
+      left: 4,
+      right: compacto ? 12 : 20,
+      top: 24,
+      bottom: 4,
+      containLabel: true,
+    },
     tooltip: {
       trigger: "axis",
-      axisPointer: { type: "line", lineStyle: { color: cores.referencia, width: 1 } },
+      axisPointer: {
+        type: "line",
+        lineStyle: { color: cores.referencia, width: 1 },
+      },
       formatter: (ps: { dataIndex: number }[]) => {
         const i = ps[0]?.dataIndex ?? 0;
         const ano = anos[i];
@@ -92,8 +129,17 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto, cores }: ContextoOpca
           series
             .map((s, k) => {
               const v = s.valores[i];
-              const texto = v == null ? "sem dado" : s.caudaAberta[i] ? `acima de ${formatarPercentil(v)}` : rotuloPercentil(v);
-              return linhaTooltip(nomeSerie(s.rotulo), texto, corSerie(cores, k));
+              const texto =
+                v == null
+                  ? "sem dado"
+                  : s.caudaAberta[i]
+                    ? `acima de ${formatarPercentil(v)}`
+                    : rotuloPercentil(v);
+              return linhaTooltip(
+                nomeSerie(s.rotulo),
+                texto,
+                corSerie(cores, k),
+              );
             })
             .join("")
         );
@@ -106,9 +152,18 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto, cores }: ContextoOpca
       minInterval: 1,
       splitNumber: compacto ? 3 : 8,
       splitLine: { show: false },
-      axisLabel: { formatter: (v: number) => (Number.isInteger(v) ? String(v) : ""), hideOverlap: true },
+      axisLabel: {
+        formatter: (v: number) => (Number.isInteger(v) ? String(v) : ""),
+        hideOverlap: true,
+      },
     },
-    yAxis: { type: "value", min: 0, max: 100, interval: 25, axisLabel: { formatter: (v: number) => `P${v}` } },
+    yAxis: {
+      type: "value",
+      min: 0,
+      max: 100,
+      interval: 25,
+      axisLabel: { formatter: (v: number) => `P${v}` },
+    },
     series: [
       {
         // Faixas de fundo: anos projetados (tom de superfície) e anos sem nenhum dado (hachura).
@@ -136,7 +191,17 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto, cores }: ContextoOpca
               { xAxis: Math.min(ultimo, b + 0.5) },
             ]),
             ...faixasLacuna.map(([a, b]) => [
-              { xAxis: Math.max(primeiro, a - 0.5), itemStyle: { color: padraoHachura() }, label: { show: true, position: "insideTop", color: cores.textoSecundario, fontSize: TAMANHO.eixo, formatter: "sem dado" } },
+              {
+                xAxis: Math.max(primeiro, a - 0.5),
+                itemStyle: { color: padraoHachura() },
+                label: {
+                  show: true,
+                  position: "insideTop",
+                  color: cores.textoSecundario,
+                  fontSize: TAMANHO.eixo,
+                  formatter: "sem dado",
+                },
+              },
               { xAxis: Math.min(ultimo, b + 0.5) },
             ]),
           ],
@@ -148,17 +213,35 @@ function opcaoSerie(dados: DadosSerieTemporal, { compacto, cores }: ContextoOpca
 }
 
 function tabelaSerie(dados: DadosSerieTemporal): TabelaDados {
-  const fmt = (v: string | number | null) => (typeof v === "number" ? rotuloPercentil(v) : "sem dado");
+  const fmt = (v: string | number | null) =>
+    typeof v === "number" ? rotuloPercentil(v) : "sem dado";
   return {
     colunas: [
-      { chave: "ano", rotulo: "Ano", numerica: true, formatar: (v) => String(v ?? "") },
+      {
+        chave: "ano",
+        rotulo: "Ano",
+        numerica: true,
+        formatar: (v) => String(v ?? ""),
+      },
       { chave: "tipo", rotulo: "Tipo" },
-      ...dados.series.map((s, i) => ({ chave: `s${i}`, rotulo: `${nomeSerie(s.rotulo)} (percentil)`, numerica: true, formatar: fmt })),
+      ...dados.series.map((s, i) => ({
+        chave: `s${i}`,
+        rotulo: `${nomeSerie(s.rotulo)} (percentil)`,
+        numerica: true,
+        formatar: fmt,
+      })),
     ],
     linhas: dados.anos.map((ano, i) => ({
       ano,
       tipo: dados.projecao[i] ? "projeção" : "observado",
-      ...Object.fromEntries(dados.series.map((s, k) => [`s${k}`, s.valores[i] === null || s.valores[i] === undefined ? null : Math.round((s.valores[i] ?? 0) * 100) / 100])),
+      ...Object.fromEntries(
+        dados.series.map((s, k) => [
+          `s${k}`,
+          s.valores[i] === null || s.valores[i] === undefined
+            ? null
+            : Math.round((s.valores[i] ?? 0) * 100) / 100,
+        ]),
+      ),
     })),
   };
 }
@@ -170,12 +253,30 @@ function tabelaSerie(dados: DadosSerieTemporal): TabelaDados {
  */
 export function TimeSeries({ dados, estado, ...moldura }: TimeSeriesProps) {
   const cores = useCores();
-  const temDado = !!dados?.series.some((s) => s.valores.some((v) => v !== null));
-  const estadoFinal = estado ?? (dados ? (temDado ? "pronto" : "vazio") : "carregando");
-  const opcao = React.useCallback((ctx: ContextoOpcao) => (dados ? opcaoSerie(dados, ctx) : {}), [dados]);
+  const temDado = !!dados?.series.some((s) =>
+    s.valores.some((v) => v !== null),
+  );
+  const estadoFinal =
+    estado ?? (dados ? (temDado ? "pronto" : "vazio") : "carregando");
+  const opcao = React.useCallback(
+    (ctx: ContextoOpcao) => (dados ? opcaoSerie(dados, ctx) : {}),
+    [dados],
+  );
   const legenda: ItemLegenda[] = [
-    ...(dados?.series.map((s, i) => ({ rotulo: nomeSerie(s.rotulo), cor: corSerie(cores, i), forma: "linha" as const })) ?? []),
-    ...(dados?.projecao.some(Boolean) ? [{ rotulo: "Projeção", cor: cores.textoSecundario, forma: "tracejado" as const }] : []),
+    ...(dados?.series.map((s, i) => ({
+      rotulo: nomeSerie(s.rotulo),
+      cor: corSerie(cores, i),
+      forma: "linha" as const,
+    })) ?? []),
+    ...(dados?.projecao.some(Boolean)
+      ? [
+          {
+            rotulo: "Projeção",
+            cor: cores.textoSecundario,
+            forma: "tracejado" as const,
+          },
+        ]
+      : []),
   ];
   const descricao = dados
     ? `Percentil por ano de ${dados.anos[0]} a ${dados.anos[dados.anos.length - 1]} em ${dados.series.length} universos: ` +
@@ -196,7 +297,11 @@ export function TimeSeries({ dados, estado, ...moldura }: TimeSeriesProps) {
       dados={dados ? tabelaSerie(dados) : undefined}
       legenda={legenda}
     >
-      <EChart opcao={opcao} altura={(c) => (c.compacto ? ALTURA.compacto : ALTURA.normal)} rotulo={descricao} />
+      <EChart
+        opcao={opcao}
+        altura={(c) => (c.compacto ? ALTURA.compacto : ALTURA.normal)}
+        rotulo={descricao}
+      />
     </ChartFrame>
   );
 }

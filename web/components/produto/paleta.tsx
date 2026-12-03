@@ -5,7 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+} from "@/components/ui/command";
 import { ABAS } from "@/lib/abas";
 import { useMetadados } from "@/lib/api/hooks";
 import { CONCEITOS_IR_INFO } from "@/lib/data/conceitos-ir";
@@ -16,10 +24,15 @@ import { CONCEITOS_IR, FILTROS_PADRAO } from "@/lib/state/filtros";
  * Caminho com os filtros da página atual e os dados por cima (os iguais ao padrão saem da URL).
  * Os filtros vêm da query string, que nunca tem valores do perfil.
  */
-function destino(caminho: string, extra: Record<string, string> = {}, fragmento = ""): string {
+function destino(
+  caminho: string,
+  extra: Record<string, string> = {},
+  fragmento = "",
+): string {
   const params = new URLSearchParams(window.location.search);
   for (const [chave, valor] of Object.entries(extra)) {
-    if (valor === String(FILTROS_PADRAO[chave as keyof typeof FILTROS_PADRAO])) params.delete(chave);
+    if (valor === String(FILTROS_PADRAO[chave as keyof typeof FILTROS_PADRAO]))
+      params.delete(chave);
     else params.set(chave, valor);
   }
   const busca = params.toString();
@@ -39,7 +52,11 @@ function ItensFontes({ ir }: { ir: (href: string) => void }) {
           <CommandItem
             key={f.dataset_id}
             value={`fonte ${f.dataset_id}`}
-            keywords={[doc?.orgao ?? "", doc?.documento ?? "", f.universo ?? ""]}
+            keywords={[
+              doc?.orgao ?? "",
+              doc?.documento ?? "",
+              f.universo ?? "",
+            ]}
             onSelect={() => ir(`fonte:${f.dataset_id}`)}
           >
             <BookOpen aria-hidden="true" />
@@ -68,7 +85,12 @@ export function Paleta() {
   React.useEffect(() => {
     setMac(/Mac|iPhone|iPad/.test(navigator.platform));
     function atalho(e: KeyboardEvent) {
-      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+      if (
+        e.key.toLowerCase() === "k" &&
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
         e.preventDefault();
         setAberta((v) => !v);
       }
@@ -105,7 +127,10 @@ export function Paleta() {
         <Search />
         {/* o nome é sempre "Buscar" (no celular, só para leitores de tela); o atalho vai em aria-keyshortcuts */}
         <span className="sr-only sm:not-sr-only">Buscar</span>
-        <kbd aria-hidden="true" className="hidden font-sans text-2xs text-muted-foreground sm:inline">
+        <kbd
+          aria-hidden="true"
+          className="hidden font-sans text-2xs text-muted-foreground sm:inline"
+        >
           {mac ? "⌘K" : "Ctrl K"}
         </kbd>
       </Button>
@@ -121,7 +146,12 @@ export function Paleta() {
         <CommandList label="Resultados da busca">
           <CommandGroup heading="Abas">
             {ABAS.map((aba) => (
-              <CommandItem key={aba.slug} value={`aba ${aba.titulo}`} keywords={[aba.resumo]} onSelect={() => ir(destino(aba.caminho))}>
+              <CommandItem
+                key={aba.slug}
+                value={`aba ${aba.titulo}`}
+                keywords={[aba.resumo]}
+                onSelect={() => ir(destino(aba.caminho))}
+              >
                 <LayoutGrid aria-hidden="true" />
                 {aba.titulo}
               </CommandItem>
@@ -148,7 +178,9 @@ export function Paleta() {
               <CommandItem
                 key={u.sigla}
                 value={`uf ${u.nome} ${u.sigla}`}
-                onSelect={() => ir(destino("/por-uf", { recorte: "uf", uf: u.sigla }))}
+                onSelect={() =>
+                  ir(destino("/por-uf", { recorte: "uf", uf: u.sigla }))
+                }
               >
                 <MapPin aria-hidden="true" />
                 {u.nome}

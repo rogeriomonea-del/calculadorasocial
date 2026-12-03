@@ -4,10 +4,22 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { aplicarPreferencia, lerPreferencia, type Preferencia } from "@/lib/tema/preferencia";
+import {
+  aplicarPreferencia,
+  lerPreferencia,
+  type Preferencia,
+} from "@/lib/tema/preferencia";
 
-const PROXIMA: Record<Preferencia, Preferencia> = { sistema: "claro", claro: "escuro", escuro: "sistema" };
-const NOME: Record<Preferencia, string> = { sistema: "sistema", claro: "claro", escuro: "escuro" };
+const PROXIMA: Record<Preferencia, Preferencia> = {
+  sistema: "claro",
+  claro: "escuro",
+  escuro: "sistema",
+};
+const NOME: Record<Preferencia, string> = {
+  sistema: "sistema",
+  claro: "claro",
+  escuro: "escuro",
+};
 const ICONE = { sistema: Monitor, claro: Sun, escuro: Moon } as const;
 
 /**

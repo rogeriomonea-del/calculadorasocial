@@ -80,7 +80,15 @@ export function NumberStepper({
   }
 
   return (
-    <Field rotulo={rotulo} descricao={descricao} erro={rascunhoInvalido ? `Digite um número inteiro de ${min} a ${max}.` : erro} id={id} className={className}>
+    <Field
+      rotulo={rotulo}
+      descricao={descricao}
+      erro={
+        rascunhoInvalido ? `Digite um número inteiro de ${min} a ${max}.` : erro
+      }
+      id={id}
+      className={className}
+    >
       {(controle) => (
         <div
           className={cn(

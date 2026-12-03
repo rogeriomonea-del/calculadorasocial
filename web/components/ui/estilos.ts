@@ -11,7 +11,8 @@ export const ANEL_FOCO =
   "outline-none estado-foco:ring-2 estado-foco:ring-ring estado-foco:ring-offset-2 estado-foco:ring-offset-background";
 
 /** Anel de foco sem recuo, para campos (a borda já separa do fundo). */
-export const ANEL_FOCO_CAMPO = "outline-none estado-foco:border-ring estado-foco:ring-1 estado-foco:ring-ring";
+export const ANEL_FOCO_CAMPO =
+  "outline-none estado-foco:border-ring estado-foco:ring-1 estado-foco:ring-ring";
 
 /** Campo de formulário: borda `input` (3:1), fundo da página, números tabulares. */
 export const CAMPO = [
@@ -26,6 +27,7 @@ export const CAMPO = [
 export const ALTURA_CONTROLE = "h-11 sm:h-9";
 
 /** Painel flutuante (popover, menu, tooltip grande). */
-export const PAINEL_FLUTUANTE = "border-0 bg-surface-raised text-foreground-soft shadow-overlay";
+export const PAINEL_FLUTUANTE =
+  "border-0 bg-surface-raised text-foreground-soft shadow-overlay";
 
 export type EstadoForcado = "hover" | "foco" | "ativo";

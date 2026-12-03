@@ -4,7 +4,12 @@ import * as React from "react";
 
 import type { TabelaDados } from "@/lib/charts/csv";
 import { formatarPorcentagem, type PontoLorenz } from "@/lib/charts/dados";
-import { linhaTooltip, TAMANHO, tituloTooltip, useCores } from "@/lib/charts/theme";
+import {
+  linhaTooltip,
+  TAMANHO,
+  tituloTooltip,
+  useCores,
+} from "@/lib/charts/theme";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
 import { EChart, type ContextoOpcao } from "./echart";
@@ -38,7 +43,11 @@ function rendaEm(pontos: readonly PontoLorenz[], pop: number): number {
   return a.renda + ((b.renda - a.renda) * (pop - a.pop)) / (b.pop - a.pop);
 }
 
-function opcaoLorenz(pontos: readonly PontoLorenz[], part: ParticipacoesLorenz | undefined, { compacto, cores }: ContextoOpcao) {
+function opcaoLorenz(
+  pontos: readonly PontoLorenz[],
+  part: ParticipacoesLorenz | undefined,
+  { compacto, cores }: ContextoOpcao,
+) {
   const eixo = () => ({
     type: "value",
     min: 0,
@@ -62,8 +71,20 @@ function opcaoLorenz(pontos: readonly PontoLorenz[], part: ParticipacoesLorenz |
     : [];
 
   return {
-    grid: { left: 4, right: compacto ? 12 : 20, top: 16, bottom: 4, containLabel: true },
-    tooltip: { trigger: "axis", axisPointer: { type: "line", lineStyle: { color: cores.referencia, width: 1 } } },
+    grid: {
+      left: 4,
+      right: compacto ? 12 : 20,
+      top: 16,
+      bottom: 4,
+      containLabel: true,
+    },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: {
+        type: "line",
+        lineStyle: { color: cores.referencia, width: 1 },
+      },
+    },
     xAxis: { ...eixo(), splitLine: { show: false } },
     yAxis: eixo(),
     series: [
@@ -102,7 +123,11 @@ function opcaoLorenz(pontos: readonly PontoLorenz[], part: ParticipacoesLorenz |
         markPoint: {
           symbol: "circle",
           symbolSize: 8,
-          itemStyle: { color: cores.texto, borderColor: cores.fundo, borderWidth: 2 },
+          itemStyle: {
+            color: cores.texto,
+            borderColor: cores.fundo,
+            borderWidth: 2,
+          },
           silent: true,
           data: anotacoes.map((a) => ({
             coord: a.coord,
@@ -125,13 +150,27 @@ function opcaoLorenz(pontos: readonly PontoLorenz[], part: ParticipacoesLorenz |
 }
 
 function tabelaLorenz(pontos: readonly PontoLorenz[]): TabelaDados {
-  const pct = (v: string | number | null) => (typeof v === "number" ? formatarPorcentagem(v, 2) : "—");
+  const pct = (v: string | number | null) =>
+    typeof v === "number" ? formatarPorcentagem(v, 2) : "—";
   return {
     colunas: [
-      { chave: "pop", rotulo: "População acumulada (%)", numerica: true, formatar: pct },
-      { chave: "renda", rotulo: "Renda acumulada (%)", numerica: true, formatar: pct },
+      {
+        chave: "pop",
+        rotulo: "População acumulada (%)",
+        numerica: true,
+        formatar: pct,
+      },
+      {
+        chave: "renda",
+        rotulo: "Renda acumulada (%)",
+        numerica: true,
+        formatar: pct,
+      },
     ],
-    linhas: pontos.map((p) => ({ pop: Math.round(p.pop * 1000) / 1000, renda: Math.round(p.renda * 1000) / 1000 })),
+    linhas: pontos.map((p) => ({
+      pop: Math.round(p.pop * 1000) / 1000,
+      renda: Math.round(p.renda * 1000) / 1000,
+    })),
   };
 }
 
@@ -139,9 +178,18 @@ function tabelaLorenz(pontos: readonly PontoLorenz[]): TabelaDados {
  * Curva de Lorenz: quanto da renda total (eixo vertical) fica com cada fatia acumulada da
  * população (horizontal). A diagonal é a igualdade; a área entre as duas é a concentração.
  */
-export function LorenzCurve({ pontos, participacoes, gini, estado, nota, ...moldura }: LorenzCurveProps) {
+export function LorenzCurve({
+  pontos,
+  participacoes,
+  gini,
+  estado,
+  nota,
+  ...moldura
+}: LorenzCurveProps) {
   const cores = useCores();
-  const estadoFinal = estado ?? (pontos ? (pontos.length > 1 ? "pronto" : "vazio") : "carregando");
+  const estadoFinal =
+    estado ??
+    (pontos ? (pontos.length > 1 ? "pronto" : "vazio") : "carregando");
   const opcao = React.useCallback(
     (ctx: ContextoOpcao) => {
       const base = opcaoLorenz(pontos ?? [], participacoes, ctx);
@@ -149,12 +197,17 @@ export function LorenzCurve({ pontos, participacoes, gini, estado, nota, ...mold
         ...base,
         tooltip: {
           ...base.tooltip,
-          formatter: (ps: { seriesName: string; value: [number, number] }[]) => {
+          formatter: (
+            ps: { seriesName: string; value: [number, number] }[],
+          ) => {
             const p = ps.find((x) => x.seriesName === "Curva de Lorenz");
             if (!p) return "";
             return (
               tituloTooltip(`${formatarPorcentagem(p.value[0], 0)} de baixo`) +
-              linhaTooltip("ficam com", `${formatarPorcentagem(p.value[1])} da renda`)
+              linhaTooltip(
+                "ficam com",
+                `${formatarPorcentagem(p.value[1])} da renda`,
+              )
             );
           },
         },
@@ -169,11 +222,22 @@ export function LorenzCurve({ pontos, participacoes, gini, estado, nota, ...mold
     nota ??
     (participacoes ? (
       <>
-        Horizontal: população acumulada, da menor para a maior renda; vertical: fatia acumulada da renda. 10% do topo: <span className="tabular-nums text-foreground-soft">{formatarPorcentagem(participacoes.top10)}</span> da renda
+        Horizontal: população acumulada, da menor para a maior renda; vertical:
+        fatia acumulada da renda. 10% do topo:{" "}
+        <span className="tabular-nums text-foreground-soft">
+          {formatarPorcentagem(participacoes.top10)}
+        </span>{" "}
+        da renda
         {gini != null ? (
           <>
             {" "}
-            · Gini aproximado <span className="tabular-nums text-foreground-soft">{gini.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+            · Gini aproximado{" "}
+            <span className="tabular-nums text-foreground-soft">
+              {gini.toLocaleString("pt-BR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </span>
           </>
         ) : null}
       </>
@@ -189,11 +253,19 @@ export function LorenzCurve({ pontos, participacoes, gini, estado, nota, ...mold
       dados={pontos ? tabelaLorenz(pontos) : undefined}
       legenda={[
         { rotulo: "Curva de Lorenz", cor: cores.populacao, forma: "linha" },
-        { rotulo: "Igualdade perfeita", cor: cores.referencia, forma: "tracejado" },
+        {
+          rotulo: "Igualdade perfeita",
+          cor: cores.referencia,
+          forma: "tracejado",
+        },
         { rotulo: "Concentração", cor: cores.populacao, forma: "area" },
       ]}
     >
-      <EChart opcao={opcao} altura={(c) => (c.compacto ? ALTURA.compacto : ALTURA.normal)} rotulo={descricao} />
+      <EChart
+        opcao={opcao}
+        altura={(c) => (c.compacto ? ALTURA.compacto : ALTURA.normal)}
+        rotulo={descricao}
+      />
     </ChartFrame>
   );
 }

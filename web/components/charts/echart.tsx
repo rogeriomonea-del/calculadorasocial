@@ -62,12 +62,16 @@ export function useAtivacaoGrafico(el: Element | null): boolean {
     const ativar = () => {
       cancelar ??= quandoOcioso(() => setAtivo(true));
     };
-    const observador = new IntersectionObserver((entradas) => entradas.some((e) => e.isIntersecting) && ativar(), {
-      rootMargin: MARGEM_ATIVACAO,
-    });
+    const observador = new IntersectionObserver(
+      (entradas) => entradas.some((e) => e.isIntersecting) && ativar(),
+      {
+        rootMargin: MARGEM_ATIVACAO,
+      },
+    );
     observador.observe(el);
     // O catálogo /_design é a vitrine de todos os gráficos (screenshots, e2e): lá todos ativam já.
-    if (nucleoPronto || window.location.pathname.startsWith("/_design")) ativar();
+    if (nucleoPronto || window.location.pathname.startsWith("/_design"))
+      ativar();
     else aoCarregarNucleo.add(ativar);
     return () => {
       observador.disconnect();
@@ -136,7 +140,13 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
       if (!vivo) return;
       const inst = echarts.init(el, garantirTema(tema), { renderer: "canvas" });
       instancia.current = inst;
-      desregistrar = registrar?.(() => inst.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: coresRef.current.superficie }));
+      desregistrar = registrar?.(() =>
+        inst.getDataURL({
+          type: "png",
+          pixelRatio: 2,
+          backgroundColor: coresRef.current.superficie,
+        }),
+      );
       setPronto(true);
     });
     return () => {
@@ -159,7 +169,12 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
     if (!pronto || !inst || largura === 0) return;
     const base = opcao(ctx) as Record<string, unknown>;
     inst.setOption(
-      { animationDuration: 400, animationEasing: "cubicOut", ...base, animation: !reduzir && base.animation !== false },
+      {
+        animationDuration: 400,
+        animationEasing: "cubicOut",
+        ...base,
+        animation: !reduzir && base.animation !== false,
+      },
       { notMerge: true },
     );
     inst.resize();

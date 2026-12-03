@@ -4,7 +4,13 @@ import { PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { DialogDescription, DialogTitle, Sheet, SheetContent, SheetTrigger } from "@/components/ui/overlays";
+import {
+  DialogDescription,
+  DialogTitle,
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/overlays";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CAMPOS_PERFIL } from "@/lib/state/perfil";
 import { usePerfil } from "@/lib/state/perfil-contexto";
@@ -13,7 +19,8 @@ import { cn } from "@/lib/utils";
 import { FormularioPerfil } from "./formulario-perfil";
 import { ResumoCamadas, useContagemCamadas } from "./status-camadas";
 
-const PRIVACIDADE = "Fica só neste navegador e some ao fechar a aba. Não vai para o endereço da página.";
+const PRIVACIDADE =
+  "Fica só neste navegador e some ao fechar a aba. Não vai para o endereço da página.";
 
 function useCamposPreenchidos(): number {
   const { perfil } = usePerfil();
@@ -22,7 +29,12 @@ function useCamposPreenchidos(): number {
 
 function EsqueletoFormulario() {
   return (
-    <div role="status" className="grid gap-6" aria-busy="true" aria-label="Carregando o perfil">
+    <div
+      role="status"
+      className="grid gap-6"
+      aria-busy="true"
+      aria-label="Carregando o perfil"
+    >
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="grid gap-2">
           <Skeleton className="h-4 w-32" />
@@ -34,7 +46,10 @@ function EsqueletoFormulario() {
 }
 
 /** "9 de 9 camadas", a mesma métrica do painel; perfil vazio: "perfil vazio". */
-function textoContagem(c: { com: number; total: number } | null, curto = false): string {
+function textoContagem(
+  c: { com: number; total: number } | null,
+  curto = false,
+): string {
   if (!c) return "";
   if (c.total === 0) return curto ? "" : "perfil vazio";
   return curto ? `${c.com}/${c.total}` : `${c.com} de ${c.total} camadas`;
@@ -61,7 +76,10 @@ export function PainelPerfilLateral() {
 
   if (!aberto) {
     return (
-      <aside aria-label="Seu perfil (recolhido)" className="sticky top-14 h-[calc(100dvh-3.5rem)] w-14 border-r border-border py-4">
+      <aside
+        aria-label="Seu perfil (recolhido)"
+        className="sticky top-14 h-[calc(100dvh-3.5rem)] w-14 border-r border-border py-4"
+      >
         <div className="flex flex-col items-center gap-3">
           <Button
             variant="ghost"
@@ -73,7 +91,10 @@ export function PainelPerfilLateral() {
           >
             <PanelLeftOpen />
           </Button>
-          <span className="text-2xs font-semibold tabular-nums text-muted-foreground" aria-hidden="true">
+          <span
+            className="text-2xs font-semibold tabular-nums text-muted-foreground"
+            aria-hidden="true"
+          >
             {textoContagem(contagem, true)}
           </span>
         </div>
@@ -90,10 +111,15 @@ export function PainelPerfilLateral() {
       <div className="px-6 pb-10 pt-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id={`${idPainel}-titulo`} className="text-base font-semibold tracking-tight text-foreground">
+            <h2
+              id={`${idPainel}-titulo`}
+              className="font-display text-2xl font-medium tracking-tight text-foreground"
+            >
               Seu perfil
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{PRIVACIDADE}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {PRIVACIDADE}
+            </p>
           </div>
           <Button
             variant="ghost"
@@ -108,8 +134,10 @@ export function PainelPerfilLateral() {
             <PanelLeftClose />
           </Button>
         </div>
-        <ResumoCamadas className="mt-5 border-y border-border py-4" />
-        <div className="mt-6">{hidratado ? <FormularioPerfil /> : <EsqueletoFormulario />}</div>
+        <ResumoCamadas className="mt-5 border-y border-border py-3" />
+        <div className="mt-6">
+          {hidratado ? <FormularioPerfil /> : <EsqueletoFormulario />}
+        </div>
       </div>
     </aside>
   );
@@ -125,7 +153,10 @@ export function PainelPerfilMovel() {
       <Sheet>
         <div className="flex items-center justify-between gap-3">
           <p className="flex min-w-0 items-center gap-2 text-sm">
-            <UserRound aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <UserRound
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground"
+            />
             <span className="font-medium text-foreground">Seu perfil</span>
             <span className="truncate tabular-nums text-muted-foreground">
               {hidratado ? textoContagem(contagem) : ""}
@@ -139,11 +170,19 @@ export function PainelPerfilMovel() {
         </div>
         <SheetContent className="max-h-[90dvh]">
           <div className="pr-10">
-            <DialogTitle className="text-base font-semibold">Seu perfil</DialogTitle>
-            <DialogDescription className="mt-1 text-xs text-muted-foreground">{PRIVACIDADE}</DialogDescription>
+            <DialogTitle className="font-display text-2xl font-medium tracking-tight">
+              Seu perfil
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-xs text-muted-foreground">
+              {PRIVACIDADE}
+            </DialogDescription>
           </div>
           <ResumoCamadas className={cn("border-y border-border py-3")} />
-          {hidratado ? <FormularioPerfil className="pb-4" /> : <EsqueletoFormulario />}
+          {hidratado ? (
+            <FormularioPerfil className="pb-4" />
+          ) : (
+            <EsqueletoFormulario />
+          )}
         </SheetContent>
       </Sheet>
     </div>
