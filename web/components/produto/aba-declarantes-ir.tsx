@@ -18,6 +18,7 @@ import { SourcePopover } from "@/components/ui/source-popover";
 import {
   useConcentracao,
   useDistribuicao,
+  useFaixasTopoIrpf,
   usePosicoes,
   type CorpoPosicao,
 } from "@/lib/api/hooks";
@@ -34,6 +35,7 @@ import {
 import { ufPorSigla } from "@/lib/data/ufs";
 import { formatarPercentil, formatarPorcentagem } from "@/lib/format";
 import {
+  blocoLacunasReceita,
   formatarValor,
   fraseFalta,
   frasePosicao,
@@ -49,6 +51,7 @@ import {
 import { perfilParaApi, type PerfilApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
+import { BlocoLacunasReceitaView } from "./bloco-lacunas-receita";
 import { estadoDoErro, juntarCamada, ufsDoRecorte } from "./recorte";
 import {
   GRADE_2COL,
@@ -221,6 +224,22 @@ export function AbaDeclarantesIr() {
   const percentilUsuario = itemCurva?.resultado.disponivel
     ? (itemCurva.resultado.faixa?.[0] ?? itemCurva.resultado.percentil)
     : null;
+  // "O que este número não mostra": renda pessoal anual (mensal × 12) e o percentil do Brasil no IRPF;
+  // na cauda aberta o percentil é o piso (último limiar publicado).
+  const faixasTopo = useFaixasTopoIrpf();
+  const percentilBrasil = itemBrasil?.resultado.disponivel
+    ? (itemBrasil.resultado.faixa?.[0] ?? itemBrasil.resultado.percentil)
+    : null;
+  const blocoLacunas =
+    faixasTopo.data &&
+    perfil.renda_pessoal_mensal !== null &&
+    perfil.renda_pessoal_mensal !== undefined
+      ? blocoLacunasReceita({
+          rendaAnual: perfil.renda_pessoal_mensal * 12,
+          faixasTopo: faixasTopo.data,
+          percentilIrpf: percentilBrasil ?? null,
+        })
+      : null;
   const topo = serieDist?.pontos.filter((p) => p.percentil >= 99) ?? [];
   const faixaUsuario =
     percentilUsuario !== null &&
@@ -422,6 +441,8 @@ export function AbaDeclarantesIr() {
       ) : carregando ? (
         <Skeleton className="h-32 w-full max-w-prose" />
       ) : null}
+
+      {blocoLacunas ? <BlocoLacunasReceitaView bloco={blocoLacunas} /> : null}
 
       <DistributionCurve
         titulo={`${TITULO_CURVA} — ${rotuloCurva}`}

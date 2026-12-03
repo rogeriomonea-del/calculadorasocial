@@ -37,6 +37,8 @@ export interface ResultCardProps {
   frase?: React.ReactNode;
   /** Linha de apoio abaixo da frase (outros recortes da mesma camada). */
   apoio?: React.ReactNode;
+  /** Detalhes da posição (contagem e analogias do topo), logo abaixo da frase. */
+  detalhes?: React.ReactNode;
   universo: React.ReactNode;
   /** null quando não há resultado (camada indisponível): o ano aparece como travessão. */
   ano: number | null;
@@ -189,6 +191,7 @@ export function ResultCard({
   titulo,
   frase,
   apoio,
+  detalhes,
   universo,
   ano,
   fonte,
@@ -319,6 +322,7 @@ export function ResultCard({
                     {apoio}
                   </div>
                 ) : null}
+                {detalhes}
               </div>
             )}
           </div>
@@ -333,10 +337,13 @@ export function ResultCard({
           </div>
           {indisponivelCorpo ??
             (frase ? (
-              <p className="mt-3 text-sm leading-relaxed text-foreground-soft">
-                {frase}
-                {apoio}
-              </p>
+              <>
+                <p className="mt-3 text-sm leading-relaxed text-foreground-soft">
+                  {frase}
+                  {apoio}
+                </p>
+                {detalhes}
+              </>
             ) : null)}
           {alertas}
           {credito}

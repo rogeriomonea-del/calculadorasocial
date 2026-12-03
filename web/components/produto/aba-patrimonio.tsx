@@ -1,6 +1,7 @@
 "use client";
 
 import { UserRound } from "lucide-react";
+import Link from "next/link";
 import { useQueryStates } from "nuqs";
 import * as React from "react";
 
@@ -91,6 +92,11 @@ export function AbaPatrimonio() {
   const fiscal = comAno.data?.camadas.find(
     (c) => c.camada === "br_patrimonio_fiscal",
   );
+  const itemFiscal = fiscal?.resultados[0];
+  const percentilFiscal = itemFiscal?.resultado.disponivel
+    ? (itemFiscal.resultado.faixa?.[0] ?? itemFiscal.resultado.percentil)
+    : null;
+  const fiscalNoTopo = percentilFiscal !== null && percentilFiscal >= 99;
   const eua = semAno.data?.camadas.find((c) => c.camada === "eua_patrimonio");
   const bench = semAno.data?.camadas.find((c) => c.camada === "benchmarks");
   const referencias: CamadaComResultados | undefined = bench
@@ -308,6 +314,19 @@ export function AbaPatrimonio() {
             <Skeleton className="h-48 w-full" />
           ) : null}
         </div>
+        {fiscalNoTopo ? (
+          <p className="max-w-prose border-t border-border pt-3 text-sm leading-relaxed text-foreground-soft">
+            As faixas do topo da Receita são largas: veja o que este número não
+            mostra em{" "}
+            <Link
+              href="/declarantes-ir"
+              className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-0"
+            >
+              Declarantes de IR
+            </Link>
+            .
+          </p>
+        ) : null}
       </section>
 
       {frases.length ? (

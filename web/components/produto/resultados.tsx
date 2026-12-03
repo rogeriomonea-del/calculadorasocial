@@ -12,6 +12,7 @@ import type { components } from "@/lib/api/client";
 import { useMetadados } from "@/lib/api/hooks";
 import {
   formatarValor,
+  fraseContagem,
   frasePosicao,
   type CamadaComResultados,
   type Frase,
@@ -168,6 +169,61 @@ function OutrosRecortes({
 }
 
 /**
+ * Os detalhes da posição, separados em contagem e analogias. No modo "Acima de N" a frase principal
+ * já diz quantas pessoas ficam abaixo (quando a fonte publica o total), então a contagem não se repete.
+ */
+export function detalhesDaPosicao(
+  camada: CamadaComResultados,
+  item: Item,
+  modo: ModoExibicao,
+): { contagem: string | null; analogias: string[] } {
+  const detalhes = frasePosicao(camada, item, modo).detalhes ?? [];
+  const contagemTexto = fraseContagem(camada, item);
+  let contagem = detalhes.find((d) => d === contagemTexto) ?? null;
+  if (modo === "acima" && item.populacao?.abaixo != null) contagem = null;
+  return { contagem, analogias: detalhes.filter((d) => d !== contagemTexto) };
+}
+
+/** Contagem como parágrafo de apoio; analogias do topo numa lista editorial com fios finos. */
+export function DetalhesPosicao({
+  contagem,
+  analogias,
+  className,
+}: {
+  contagem: string | null;
+  analogias: readonly string[];
+  className?: string;
+}) {
+  if (!contagem && !analogias.length) return null;
+  return (
+    <div className={cn("mt-4 grid max-w-prose gap-4", className)}>
+      {contagem ? (
+        <p className="text-base leading-relaxed text-foreground-soft">
+          {contagem}
+        </p>
+      ) : null}
+      {analogias.length ? (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            Para ter a dimensão
+          </p>
+          <ul className="mt-1 divide-y divide-border border-t border-border">
+            {analogias.map((a) => (
+              <li
+                key={a}
+                className="py-2.5 text-base leading-relaxed text-foreground-soft"
+              >
+                {a}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Um resultado por camada: o primeiro item (o recorte principal) dá o número; os demais recortes
  * da camada vêm em frases abaixo. Universo, ano e fonte vão junto.
  */
@@ -203,6 +259,7 @@ export function CartaoCamada({
     item && estado.tipo !== "indisponivel"
       ? frasePosicao(camada, item, modo).texto
       : undefined;
+  const det = item && frase ? detalhesDaPosicao(camada, item, modo) : undefined;
   return (
     <ResultCard
       titulo={titulo ?? camada.titulo}
@@ -212,6 +269,7 @@ export function CartaoCamada({
           <OutrosRecortes camada={camada} itens={outros} modo={modo} />
         ) : undefined
       }
+      detalhes={det ? <DetalhesPosicao {...det} /> : undefined}
       universo={item ? `${camada.universo} · ${item.rotulo}` : camada.universo}
       ano={item?.ano ?? null}
       fonte={item?.fonte ? fonteDe(item.fonte) : undefined}

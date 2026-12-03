@@ -1,0 +1,142 @@
+{
+    "faixas": [
+        {
+            "faixa": "Mais de 320",
+            "limite_inf_sm": 320.0,
+            "limite_sup_sm": null,
+            "limite_inf_brl_ano": 5422080.0,
+            "limite_sup_brl_ano": null,
+            "declarantes": 44776,
+            "participacao": 0.0010743704743529441,
+            "acumulado_desde_o_topo": 0.0010743704743529441,
+            "aberta": true,
+            "suprimido": true,
+            "n_celulas_suprimidas": 1
+        },
+        {
+            "faixa": "De 240 a 320",
+            "limite_inf_sm": 240.0,
+            "limite_sup_sm": 320.0,
+            "limite_inf_brl_ano": 4066560.0,
+            "limite_sup_brl_ano": 5422080.0,
+            "declarantes": 21076,
+            "participacao": 0.0005057046658357747,
+            "acumulado_desde_o_topo": 0.0015800751401887187,
+            "aberta": false,
+            "suprimido": true,
+            "n_celulas_suprimidas": 2
+        },
+        {
+            "faixa": "De 160 a 240",
+            "limite_inf_sm": 160.0,
+            "limite_sup_sm": 240.0,
+            "limite_inf_brl_ano": 2711040.0,
+            "limite_sup_brl_ano": 4066560.0,
+            "declarantes": 46045,
+            "participacao": 0.0011048192891634204,
+            "acumulado_desde_o_topo": 0.002684894429352139,
+            "aberta": false,
+            "suprimido": false,
+            "n_celulas_suprimidas": 0
+        },
+        {
+            "faixa": "De 80 a 160",
+            "limite_inf_sm": 80.0,
+            "limite_sup_sm": 160.0,
+            "limite_inf_brl_ano": 1355520.0,
+            "limite_sup_brl_ano": 2711040.0,
+            "declarantes": 183592,
+            "participacao": 0.004405168485961357,
+            "acumulado_desde_o_topo": 0.007090062915313496,
+            "aberta": false,
+            "suprimido": false,
+            "n_celulas_suprimidas": 0
+        },
+        {
+            "faixa": "De 60 a 80",
+            "limite_inf_sm": 60.0,
+            "limite_sup_sm": 80.0,
+            "limite_inf_brl_ano": 1016640.0,
+            "limite_sup_brl_ano": 1355520.0,
+            "declarantes": 163394,
+            "participacao": 0.003920530848812421,
+            "acumulado_desde_o_topo": 0.011010593764125916,
+            "aberta": false,
+            "suprimido": false,
+            "n_celulas_suprimidas": 0
+        },
+        {
+            "faixa": "De 40 a 60",
+            "limite_inf_sm": 40.0,
+            "limite_sup_sm": 60.0,
+            "limite_inf_brl_ano": 677760.0,
+            "limite_sup_brl_ano": 1016640.0,
+            "declarantes": 408200,
+            "participacao": 0.009794488735726099,
+            "acumulado_desde_o_topo": 0.020805082499852016,
+            "aberta": false,
+            "suprimido": false,
+            "n_celulas_suprimidas": 0
+        },
+        {
+            "faixa": "De 30 a 40",
+            "limite_inf_sm": 30.0,
+            "limite_sup_sm": 40.0,
+            "limite_inf_brl_ano": 508320.0,
+            "limite_sup_brl_ano": 677760.0,
+            "declarantes": 528766,
+            "participacao": 0.012687390080438378,
+            "acumulado_desde_o_topo": 0.033492472580290394,
+            "aberta": false,
+            "suprimido": false,
+            "n_celulas_suprimidas": 0
+        },
+        {
+            "faixa": "De 20 a 30",
+            "limite_inf_sm": 20.0,
+            "limite_sup_sm": 30.0,
+            "limite_inf_brl_ano": 338880.0,
+            "limite_sup_brl_ano": 508320.0,
+            "declarantes": 1220520,
+            "participacao": 0.029285569308496857,
+            "acumulado_desde_o_topo": 0.06277804188878724,
+            "aberta": false,
+            "suprimido": false,
+            "n_celulas_suprimidas": 0
+        }
+    ],
+    "fonte": {
+        "id": "RFB_GN_AC2024_TAB8",
+        "titulo": "Tabela 8 - Resumo das declarações por tipo de formulário, UF e faixa de rendimentos totais em salários mínimos. Valores em R$",
+        "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/estudos/imposto-de-renda/estudos-por-ano/grandes-numeros-do-IRPF-2008-a-2025/grandes-numeros-do-irpf-2025-ano-calendario-2024-tabelas/@@download/file",
+        "ano": 2024
+    },
+    "total_declarantes": 41676499,
+    "salario_minimo": {
+        "valor": 1412.0,
+        "fonte": "Banco Central do Brasil (SGS 1619, salário mínimo, R$/mês)",
+        "ano": 2024
+    },
+    "lacunas": [
+        {
+            "codigo": "faixa_aberta",
+            "texto": "A faixa mais alta (mais de 320 salários mínimos) não tem teto publicado: a Receita não informa até quanto vai o rendimento de quem está nela."
+        },
+        {
+            "codigo": "celulas_suprimidas",
+            "texto": "A Receita suprimiu 3 célula(s) da tabela (por UF e tipo de formulário) para proteger o sigilo. Elas somam 8 declarante(s), a diferença entre o total (41.676.499) e a soma publicada (41.676.491); as faixas aqui contam só o que foi publicado."
+        },
+        {
+            "codigo": "posicao_na_faixa_nao_observada",
+            "texto": "Dentro de cada faixa a posição é interpolada: a fonte só diz quantos declarantes há na faixa, não como se distribuem entre o piso e o teto dela."
+        },
+        {
+            "codigo": "poucos_declarantes",
+            "texto": "A faixa mais alta tem 44.776 declarantes em 41.676.499 (0,11%): cada um pesa 1/44.776 da faixa."
+        },
+        {
+            "codigo": "conversao_brl_inferida",
+            "texto": "Os limites em R$/ano são o salário mínimo mensal x 12 x o limite em salários mínimos. A planilha da Receita não diz que a faixa usa o salário mínimo mensal; a conversão é inferida."
+        }
+    ]
+}
