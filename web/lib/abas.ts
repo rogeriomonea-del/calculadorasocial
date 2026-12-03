@@ -1,5 +1,5 @@
 /**
- * As 10 abas do produto: caminho, título, camadas da API que cada uma mostra e os filtros que usa (a
+ * As 11 abas do produto: caminho, título, camadas da API que cada uma mostra e os filtros que usa (a
  * barra de filtros mostra só esses). "/" é o Resumo.
  */
 
@@ -115,6 +115,15 @@ export const ABAS: readonly Aba[] = [
     // a renda diária vai de menos de US$ 1 a centenas de dólares
     escalaPadrao: "log",
     rotuloAnoPadrao: "Último ano observado",
+  },
+  {
+    slug: "grandes-fortunas",
+    caminho: "/grandes-fortunas",
+    titulo: "Grandes fortunas",
+    resumo: "O seu patrimônio e a sua renda diante dos bilionários do Brasil e do mundo, pela lista da Forbes.",
+    // a lista da Forbes não é uma camada de distribuição: não há percentil nem filtros
+    camadas: [],
+    filtros: [],
   },
   {
     slug: "comparar",

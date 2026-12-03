@@ -55,6 +55,20 @@ export function formatarMoedaCompacta(valor: number, codigo: Moeda = "BRL"): str
   );
 }
 
+/**
+ * Patrimônio de uma grande fortuna em dólares, sempre em bilhões com uma casa (como a lista da Forbes):
+ * 35_900_000_000 → "US$ 35,9 bi"; 1_000_000_000 → "US$ 1,0 bi"; 839e9 → "US$ 839,0 bi". Com `semSimbolo`,
+ * só o número ("35,9"), para colunas cujo cabeçalho já diz "US$ bi". De 1 trilhão em diante: "US$ 20,1 tri".
+ */
+export function formatarBilhoesUsd(valor: number, opcoes: { semSimbolo?: boolean } = {}): string {
+  const um = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  if (!opcoes.semSimbolo && Math.abs(valor) >= 1e12) {
+    return normalizar(`US$ ${formatador(um).format(valor / 1e12)} tri`);
+  }
+  const numero = formatador(um).format(valor / 1e9);
+  return normalizar(opcoes.semSimbolo ? numero : `US$ ${numero} bi`);
+}
+
 /** 1234567 → "1.234.567" (arredonda para o inteiro mais próximo). */
 export function formatarInteiro(valor: number): string {
   return normalizar(formatador({ maximumFractionDigits: 0 }).format(valor));

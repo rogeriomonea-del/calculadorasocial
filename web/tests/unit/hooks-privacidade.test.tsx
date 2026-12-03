@@ -3,7 +3,7 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useDistribuicao, useDistribuicoes, useReferencias } from "@/lib/api/hooks";
+import { useComparacaoFortunas, useDistribuicao, useDistribuicoes, useGrandesFortunas, useReferencias } from "@/lib/api/hooks";
 
 type Chamada = [string, { params?: unknown; body?: unknown }];
 
@@ -50,5 +50,27 @@ describe("o recorte que pode vir do perfil não vai na query", () => {
     await waitFor(() => expect(POST).toHaveBeenCalledTimes(1));
     expect(GET).not.toHaveBeenCalled();
     expect(POST.mock.calls[0]?.[0]).toBe("/api/v1/referencias/{camada}");
+  });
+});
+
+describe("grandes fortunas", () => {
+  it("a lista é um GET sem parâmetros; a comparação leva o perfil só no corpo de um POST", async () => {
+    renderHook(() => useGrandesFortunas(), { wrapper: envoltorio() });
+    await waitFor(() => expect(GET).toHaveBeenCalledTimes(1));
+    expect(GET.mock.calls[0]?.[0]).toBe("/api/v1/grandes-fortunas");
+    expect(JSON.stringify(GET.mock.calls[0]?.[1]?.params ?? {})).toBe("{}");
+
+    const perfil = { bens: 800000, renda_pessoal_mensal: 6000 };
+    renderHook(() => useComparacaoFortunas(perfil), { wrapper: envoltorio() });
+    await waitFor(() => expect(POST).toHaveBeenCalledTimes(1));
+    expect(POST.mock.calls[0]?.[0]).toBe("/api/v1/grandes-fortunas/comparacao");
+    expect(POST.mock.calls[0]?.[1]).toMatchObject({ body: { perfil } });
+    expect(JSON.stringify(POST.mock.calls[0]?.[1]?.params ?? {})).not.toContain("800000");
+  });
+
+  it("com o perfil vazio, não pede nada", async () => {
+    renderHook(() => useComparacaoFortunas({}), { wrapper: envoltorio() });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(POST).not.toHaveBeenCalled();
   });
 });

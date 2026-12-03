@@ -29,6 +29,8 @@ export interface RankingBarsProps extends PropsMoldura {
   formatar?: (valor: number) => string;
   /** Texto da legenda para o item em destaque, ex.: "Sua UF". */
   rotuloDestaque?: string;
+  /** "log": eixo logarítmico (cada passo é 10×), para valores que vão de milhares a centenas de bilhões. */
+  escala?: "linear" | "log";
 }
 
 /** Altura de cada linha: barra de 12 px e respiro. */
@@ -42,14 +44,19 @@ export function GraficoRanking({
   itens,
   formatar,
   rotulo,
+  escala = "linear",
 }: {
   itens: readonly ItemRanking[];
   formatar: (valor: number) => string;
   rotulo: string;
+  escala?: "linear" | "log";
 }) {
   const opcao = React.useCallback(
     ({ compacto, cores }: ContextoOpcao) => {
       const max = Math.max(...itens.map((i) => i.valor ?? 0));
+      const positivos = itens.flatMap((i) => (i.valor !== null && i.valor > 0 ? [i.valor] : []));
+      // no eixo log a barra parte de um mínimo: uma década abaixo do menor valor, para o menor aparecer
+      const minLog = 10 ** (Math.floor(Math.log10(Math.min(...positivos))) - 1);
       return {
         grid: {
           left: 4,
@@ -59,7 +66,10 @@ export function GraficoRanking({
           containLabel: true,
         },
         tooltip: { trigger: "item" },
-        xAxis: { type: "value", show: false, max: max * 1.02 },
+        xAxis:
+          escala === "log" && positivos.length
+            ? { type: "log", logBase: 10, show: false, min: minLog, max: max * 1.02 }
+            : { type: "value", show: false, max: max * 1.02 },
         yAxis: {
           type: "category",
           inverse: true,
@@ -118,7 +128,7 @@ export function GraficoRanking({
         ],
       };
     },
-    [itens, formatar],
+    [itens, formatar, escala],
   );
   return (
     <EChart
@@ -163,6 +173,7 @@ export function RankingBars({
   rotuloValor = "Valor",
   formatar,
   rotuloDestaque = "Destaque",
+  escala,
   estado,
   ...moldura
 }: RankingBarsProps) {
@@ -197,7 +208,12 @@ export function RankingBars({
       }
     >
       {itens?.length ? (
-        <GraficoRanking itens={itens} formatar={fmt} rotulo={descricao} />
+        <GraficoRanking
+          itens={itens}
+          formatar={fmt}
+          rotulo={descricao}
+          escala={escala}
+        />
       ) : null}
     </ChartFrame>
   );

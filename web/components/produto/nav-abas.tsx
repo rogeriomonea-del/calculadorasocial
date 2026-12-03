@@ -8,7 +8,7 @@ import { ABAS, abaDoCaminho } from "@/lib/abas";
 import { cn } from "@/lib/utils";
 
 /**
- * As 10 abas, como links (uma rota por aba): Tab percorre, Enter abre. Os filtros da URL vão junto
+ * As 11 abas, como links (uma rota por aba): Tab percorre, Enter abre. Os filtros da URL vão junto
  * para a aba seguinte. No celular a barra rola na horizontal e mantém a aba atual à vista.
  */
 export function NavAbas({ className }: { className?: string }) {

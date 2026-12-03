@@ -268,3 +268,32 @@ export function useFaixasTopoIrpf(): UseQueryResult<S["FaixasTopo"], ErroApi> {
     ...SEM_RETRY,
   });
 }
+
+/**
+ * A lista de grandes fortunas da Forbes (GET /grandes-fortunas): sem parâmetro e sem dado do perfil;
+ * muda só quando o release muda, então o cache não expira.
+ */
+export function useGrandesFortunas(): UseQueryResult<S["GrandesFortunas"], ErroApi> {
+  return useQuery<S["GrandesFortunas"], ErroApi>({
+    queryKey: ["grandes-fortunas"],
+    queryFn: ({ signal }) => chamar(api.GET("/api/v1/grandes-fortunas", { signal })),
+    staleTime: Number.POSITIVE_INFINITY,
+    ...SEM_RETRY,
+  });
+}
+
+/**
+ * Comparações do perfil com a lista (POST /grandes-fortunas/comparacao). Mesmo padrão de `usePosicao`:
+ * o perfil só vai no corpo, a chave de cache leva o hash dele e nada vai em URL. Desligado com o perfil vazio.
+ */
+export function useComparacaoFortunas(perfil: PerfilApi): UseQueryResult<S["RespostaComparacao"], ErroApi> {
+  const corpo = { perfil };
+  return useQuery<S["RespostaComparacao"], ErroApi>({
+    queryKey: ["grandes-fortunas-comparacao", chaveDoCorpo(corpo)],
+    queryFn: ({ signal }) =>
+      chamar(api.POST("/api/v1/grandes-fortunas/comparacao", { body: corpo as S["PedidoComparacao"], signal })),
+    enabled: Object.keys(perfil).length > 0,
+    placeholderData: keepPreviousData,
+    ...SEM_RETRY,
+  });
+}

@@ -18,7 +18,7 @@ import {
 test.describe("casca em 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
-  test("preencher o perfil e percorrer as 10 abas pelo teclado, sem valores em URL nenhuma", async ({ page }) => {
+  test("preencher o perfil e percorrer as 11 abas pelo teclado, sem valores em URL nenhuma", async ({ page }) => {
     const vigia = vigiarRequisicoes(page);
     await page.goto("/");
     const painel = page.getByRole("complementary", { name: "Seu perfil", exact: true });
@@ -42,7 +42,9 @@ test.describe("casca em 1440", () => {
       await expect(nav.getByRole("link", { name: titulo, exact: true })).toHaveAttribute("aria-current", "page");
       // Todas as abas são páginas reais, com o resumo em texto calculado sobre o perfil.
       await expect(page.getByText("Em construção")).toHaveCount(0);
-      await expect(page.getByRole("main").getByRole("region", { name: "Em resumo" })).toBeVisible({ timeout: 15_000 });
+      // a aba de grandes fortunas não tem "Em resumo": a abertura "Você e as grandes fortunas" é o resumo
+      const resumo = caminho === "/grandes-fortunas" ? "Você e as grandes fortunas" : "Em resumo";
+      await expect(page.getByRole("main").getByRole("region", { name: resumo })).toBeVisible({ timeout: 15_000 });
       // o foco continua na aba aberta, e o próximo Tab vai para a seguinte
       await nav.getByRole("link", { name: titulo, exact: true }).focus();
     }

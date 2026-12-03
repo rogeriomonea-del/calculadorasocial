@@ -97,7 +97,7 @@ describe("filtros na URL", () => {
     expect(anoValido(null, [2023])).toBeNull();
   });
 
-  it("as 10 abas, Resumo em /, caminhos únicos", () => {
+  it("as 11 abas, Resumo em /, caminhos únicos", () => {
     expect(ABAS.map((a) => a.titulo)).toEqual([
       "Resumo",
       "Brasil",
@@ -107,10 +107,11 @@ describe("filtros na URL", () => {
       "Idade e perfil",
       "EUA",
       "Mundo",
+      "Grandes fortunas",
       "Comparar",
       "Metodologia e fontes",
     ]);
     expect(ABAS[0]?.caminho).toBe("/");
-    expect(new Set(ABAS.map((a) => a.caminho)).size).toBe(10);
+    expect(new Set(ABAS.map((a) => a.caminho)).size).toBe(11);
   });
 });

@@ -6,8 +6,8 @@ import { ABAS } from "./apoio";
 
 const COM_DADOS = ABAS.filter(([caminho]) => caminho !== "/metodologia");
 
-test("as 9 abas com dados estão na lista", () => {
-  expect(COM_DADOS).toHaveLength(9);
+test("as 10 abas com dados estão na lista", () => {
+  expect(COM_DADOS).toHaveLength(10);
 });
 
 for (const [caminho, titulo] of COM_DADOS) {

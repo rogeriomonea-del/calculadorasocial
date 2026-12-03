@@ -38,6 +38,7 @@ export const ABAS = [
   ["/idade-e-perfil", "Idade e perfil"],
   ["/eua", "EUA"],
   ["/mundo", "Mundo"],
+  ["/grandes-fortunas", "Grandes fortunas"],
   ["/comparar", "Comparar"],
   ["/metodologia", "Metodologia e fontes"],
 ] as const;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatarBilhoesUsd,
   formatarBRL,
   formatarInteiro,
   formatarInteiroCompacto,
@@ -50,6 +51,25 @@ describe("formatarMoedaCompacta", () => {
     [1_234_567, "USD", "US$ 1,2 mi"],
   ] as const)("%s %s → %s", (valor, moeda, esperado) => {
     expect(formatarMoedaCompacta(valor, moeda)).toBe(s(esperado));
+  });
+});
+
+describe("formatarBilhoesUsd", () => {
+  it.each([
+    [35_900_000_000, "US$ 35,9 bi"],
+    [1_000_000_000, "US$ 1,0 bi"],
+    [839_000_000_000, "US$ 839,0 bi"],
+    [1_234_000_000_000, "US$ 1,2 tri"],
+    [20_050_300_000_000, "US$ 20,1 tri"],
+    [500_000_000, "US$ 0,5 bi"],
+  ])("%s → %s", (valor, esperado) => {
+    expect(formatarBilhoesUsd(valor)).toBe(s(esperado));
+  });
+
+  it("sem símbolo devolve só o número em bilhões, mesmo acima de 1 trilhão", () => {
+    expect(formatarBilhoesUsd(35_900_000_000, { semSimbolo: true })).toBe("35,9");
+    expect(formatarBilhoesUsd(1_000_000_000, { semSimbolo: true })).toBe("1,0");
+    expect(formatarBilhoesUsd(2_000_000_000_000, { semSimbolo: true })).toBe("2.000,0");
   });
 });
 
