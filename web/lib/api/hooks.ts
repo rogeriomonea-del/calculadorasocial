@@ -255,3 +255,16 @@ export function useMetadados<T extends keyof Metadados>(tipo: T): UseQueryResult
     ...SEM_RETRY,
   });
 }
+
+/**
+ * As 8 faixas mais altas de rendimento total do IRPF (Brasil), com as lacunas que a fonte deixa.
+ * GET sem parâmetro e sem dado do perfil; muda só no deploy, então o cache não expira.
+ */
+export function useFaixasTopoIrpf(): UseQueryResult<S["FaixasTopo"], ErroApi> {
+  return useQuery<S["FaixasTopo"], ErroApi>({
+    queryKey: ["irpf", "faixas-topo"],
+    queryFn: ({ signal }) => chamar(api.GET("/api/v1/irpf/faixas-topo", { signal })),
+    staleTime: Number.POSITIVE_INFINITY,
+    ...SEM_RETRY,
+  });
+}

@@ -392,7 +392,7 @@ function textoDistancia(cm: number): string {
 
 /**
  * Analogias para quem está no 1% do topo, todas calculadas só da fatia acima `f = (100 − p)/100`:
- * cidade de 100 mil habitantes, estádio de 70 mil lugares, fila de 1 km, razão atrás/à frente e
+ * cidade de 100 mil habitantes (domicílios, nos universos de famílias), estádio de 70 mil lugares, fila de 1 km, razão atrás/à frente e
  * "quantas pessoas ao acaso até achar uma à frente". 1 analogia de P99 a <P99,5, 2 até <P99,9, 3 de
  * P99,9 em diante; qual delas, pela camada e pela faixa (determinístico). Cauda aberta (só se sabe
  * "acima de Pxx"): a fatia é no máximo `(100 − Pxx)/100`, então toda frase diz "no máximo"/"pelo menos",
@@ -424,16 +424,21 @@ export function analogiasDoTopo(camada: CamadaResultado, item: Item): string[] {
   const m = aberta ? cima : perto; // para o que é proporcional à fatia
   const w = aberta ? baixo : perto; // para o que é inverso dela
   const G = `${d.grupo}${parenteses(d.recorte, item.ano)}`;
+  // universos de famílias (camadas eua_*): "família(s)"/"domicílios", nunca "pessoa"/"habitantes"
+  const familias = camada.camada.startsWith("eua_");
+  const morador = familias ? "domicílios" : "habitantes";
+  const unidade = familias ? "família" : "pessoa";
+  const unidades = familias ? "famílias" : "pessoas";
   const cidade = () =>
-    `Se ${G} fossem uma cidade hipotética de 100 mil habitantes, ${aberta ? "" : "só "}${limite} ${formatarInteiro(doisAlgarismos(f * 1e5, m))} estariam à sua frente.`;
+    `Se ${G} fossem uma cidade hipotética de 100 mil ${morador}, ${aberta ? "" : "só "}${limite} ${formatarInteiro(doisAlgarismos(f * 1e5, m))} estariam à sua frente.`;
   const estadio = () =>
     `Se ${G} lotassem um estádio hipotético de 70 mil lugares, quem estaria à sua frente caberia em ${limite} ${formatarInteiro(doisAlgarismos(f * 7e4, m))} cadeiras.`;
   const fila = () =>
     `Se ${G} formassem uma fila de 1 quilômetro, você estaria a ${limite} ${textoDistancia(doisAlgarismos(f * 1e5, m))} da ponta.`;
   const razao = () =>
-    `Entre ${G}, para cada pessoa à sua frente há ${limiteInf} ${formatarInteiro(doisAlgarismos((1 - f) / f, w))} atrás.`;
+    `Entre ${G}, para cada ${unidade} à sua frente há ${limiteInf} ${formatarInteiro(doisAlgarismos((1 - f) / f, w))} atrás.`;
   const sala = () =>
-    `Entre ${G}, seria preciso reunir ${limiteInf} ${formatarInteiro(doisAlgarismos(1 / f, w))} pessoas ao acaso para esperar encontrar uma à sua frente.`;
+    `Entre ${G}, seria preciso reunir ${limiteInf} ${formatarInteiro(doisAlgarismos(1 / f, w))} ${unidades} ao acaso para esperar encontrar uma à sua frente.`;
   const repertorio = [cidade, estadio, fila, razao, sala];
   const indice = Math.max(0, ORDEM_CAMADAS.indexOf(camada.camada));
   const quantas = faixa + 1;
@@ -1418,3 +1423,5 @@ export function resumoComparacao(
   });
   return frases;
 }
+
+export * from "./lacunas-receita";

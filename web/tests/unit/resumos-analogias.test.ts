@@ -80,7 +80,15 @@ function dois(x: number, modo: "perto" | "cima" | "baixo"): number {
 const br = (n: number) => n.toLocaleString("pt-BR");
 
 /** As cinco frases na ordem do repertório, a partir da fatia f (ponto) ou do teto da fatia (cauda). */
-function esperadas(G: string, f: number, aberta: boolean): string[] {
+function esperadas(
+  G: string,
+  f: number,
+  aberta: boolean,
+  familias = false,
+): string[] {
+  const morador = familias ? "domicílios" : "habitantes";
+  const un = familias ? "família" : "pessoa";
+  const uns = familias ? "famílias" : "pessoas";
   const m = aberta ? "cima" : "perto";
   const w = aberta ? "baixo" : "perto";
   const lim = aberta ? "no máximo" : "cerca de";
@@ -91,11 +99,11 @@ function esperadas(G: string, f: number, aberta: boolean): string[] {
       ? `${cm / 100} ${cm === 100 ? "metro" : "metros"}`
       : `${br(cm)} centímetros`;
   return [
-    `Se ${G} fossem uma cidade hipotética de 100 mil habitantes, ${aberta ? "" : "só "}${lim} ${br(dois(f * 1e5, m))} estariam à sua frente.`,
+    `Se ${G} fossem uma cidade hipotética de 100 mil ${morador}, ${aberta ? "" : "só "}${lim} ${br(dois(f * 1e5, m))} estariam à sua frente.`,
     `Se ${G} lotassem um estádio hipotético de 70 mil lugares, quem estaria à sua frente caberia em ${lim} ${br(dois(f * 7e4, m))} cadeiras.`,
     `Se ${G} formassem uma fila de 1 quilômetro, você estaria a ${lim} ${dist} da ponta.`,
-    `Entre ${G}, para cada pessoa à sua frente há ${inf} ${br(dois((1 - f) / f, w))} atrás.`,
-    `Entre ${G}, seria preciso reunir ${inf} ${br(dois(1 / f, w))} pessoas ao acaso para esperar encontrar uma à sua frente.`,
+    `Entre ${G}, para cada ${un} à sua frente há ${inf} ${br(dois((1 - f) / f, w))} atrás.`,
+    `Entre ${G}, seria preciso reunir ${inf} ${br(dois(1 / f, w))} ${uns} ao acaso para esperar encontrar uma à sua frente.`,
   ];
 }
 
@@ -264,8 +272,59 @@ describe("analogiasDoTopo — pontos de P99 em diante", () => {
     );
     const f = (100 - 99.596998599554) / 100;
     expect(analogiasDoTopo(c, item)).toEqual(
-      escolhidas(6, 1, esperadas("as famílias americanas (2025)", f, false)),
+      escolhidas(
+        6,
+        1,
+        esperadas("as famílias americanas (2025)", f, false, true),
+      ),
     );
+  });
+});
+
+describe("analogiasDoTopo — universos de famílias (eua_*)", () => {
+  it.each([99.2, 99.7, 99.95])(
+    "P%s: família(s)/domicílios, nunca pessoa/habitantes",
+    (p) => {
+      const { c, item } = perfil(
+        "eua_patrimonio",
+        "todas as famílias",
+        2025,
+        { percentil: p },
+        134_963_690,
+      );
+      const f = (100 - p) / 100;
+      const frases = analogiasDoTopo(c, item);
+      expect(frases).toEqual(
+        escolhidas(
+          6,
+          p >= 99.9 ? 2 : p >= 99.5 ? 1 : 0,
+          esperadas("as famílias americanas (2025)", f, false, true),
+        ),
+      );
+      expect(frases.join(" ")).not.toMatch(/pessoa|habitantes/);
+    },
+  );
+
+  it("as cinco frases de eua_renda, todas sem pessoa/habitantes", () => {
+    const { c, item } = perfil(
+      "eua_renda",
+      "Estados Unidos",
+      2025,
+      { percentil: 99.95 },
+      null,
+    );
+    const todas = esperadas(
+      "os domicílios americanos (2025)",
+      0.0005,
+      false,
+      true,
+    );
+    expect(todas.join(" ")).not.toMatch(/pessoa|habitantes/);
+    expect(todas.join(" ")).toMatch(/domicílios/);
+    expect(todas.join(" ")).toMatch(/famílias ao acaso/);
+    const frases = analogiasDoTopo(c, item);
+    expect(frases).toHaveLength(3);
+    for (const x of frases) expect(todas).toContain(x);
   });
 });
 
