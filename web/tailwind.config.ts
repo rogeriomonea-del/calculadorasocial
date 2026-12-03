@@ -49,7 +49,8 @@ const config: Config = {
         sequential: numerados("sequential"),
       },
       fontFamily: {
-        sans: ["var(--font-inter)", ...fontFamily.sans],
+        sans: ["var(--font-texto)", ...fontFamily.sans],
+        display: ["var(--font-display)", ...fontFamily.serif],
       },
       ringOffsetColor: { DEFAULT: "rgb(var(--background))" },
       transitionDuration: { DEFAULT: "150ms" },

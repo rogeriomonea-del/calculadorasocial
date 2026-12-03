@@ -443,7 +443,7 @@ export default function PaginaDesign() {
           >
             <Contraste />
           </Secao>
-          <Secao id="tipografia" numero="03" titulo="Tipografia" descricao="Inter em três pesos. Escala de nove passos; títulos com tracking apertado.">
+          <Secao id="tipografia" numero="03" titulo="Tipografia" descricao="Source Sans 3 no texto e Fraunces nos títulos; algarismos tabulares em todo número. Escala de nove passos.">
             <Tipografia />
           </Secao>
           <Secao id="numeros" numero="04" titulo="Números" descricao="Formatação pt-BR de lib/format: moeda, compactos, inteiros e percentis.">

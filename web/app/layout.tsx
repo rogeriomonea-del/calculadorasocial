@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { SiteHeader } from "@/components/layout/site-header";
@@ -9,7 +9,23 @@ import { tokenCor } from "@/lib/design/tokens";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+/*
+ * Fontes auto-hospedadas (pacotes @fontsource-variable, sem Google Fonts no build), só o subconjunto
+ * latino e o eixo de peso. Source Sans 3 é o texto; Fraunces é a serifada de display (títulos e o
+ * número-herói). As duas aparecem acima da dobra, por isso ambas têm pré-carga.
+ */
+const texto = localFont({
+  src: "../node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2",
+  weight: "200 900",
+  display: "swap",
+  variable: "--font-texto",
+});
+const display = localFont({
+  src: "../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-display",
+});
 
 export const metadata: Metadata = {
   title: { default: "Calculadora social", template: "%s · Calculadora social" },
@@ -23,7 +39,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={inter.variable}>
+    <html lang="pt-BR" className={`${texto.variable} ${display.variable}`}>
       <body className="min-h-dvh">
         <a
           href="#conteudo"

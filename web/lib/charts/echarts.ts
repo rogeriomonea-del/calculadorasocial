@@ -25,7 +25,7 @@ echarts.use([
 
 let temaRegistrado = false;
 
-/** Família real da Inter gerada pelo next/font (o canvas não lê `var(--font-inter)`). */
+/** Família real do texto gerada pelo next/font (o canvas não lê `var(--font-texto)`). */
 function fonteDoDocumento(): string {
   if (typeof document === "undefined") return FONTE_PADRAO;
   const familia = getComputedStyle(document.body).fontFamily;

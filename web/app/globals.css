@@ -72,6 +72,8 @@
 
   body {
     @apply bg-background font-sans text-foreground-soft antialiased;
+    /* Todo número alinha em coluna: algarismos tabulares no documento inteiro. */
+    font-variant-numeric: tabular-nums;
   }
 
   h1,
@@ -79,6 +81,13 @@
   h3,
   h4 {
     @apply text-foreground;
+  }
+
+  /* Títulos de página e de seção na serifada de display; h3/h4 ficam no texto (rótulos de cartão). */
+  h1,
+  h2 {
+    @apply font-display;
+    font-optical-sizing: auto;
   }
 
   ::selection {

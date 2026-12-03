@@ -50,7 +50,7 @@ export const CORES = {
   tooltipFundo: cor("surface-raised"),
 } as const;
 
-export const FONTE_PADRAO = "Inter, ui-sans-serif, system-ui, sans-serif";
+export const FONTE_PADRAO = "'Source Sans 3', ui-sans-serif, system-ui, sans-serif";
 
 const PX_POR_REM = 16;
 const px = (rem: string) => Number.parseFloat(rem) * PX_POR_REM;

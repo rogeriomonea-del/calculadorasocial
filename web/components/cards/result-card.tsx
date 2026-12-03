@@ -43,11 +43,12 @@ export interface ResultCardProps {
   className?: string;
 }
 
-const PERCENTIL = "font-semibold tracking-tight tabular-nums text-foreground";
-const AUXILIAR = "text-base font-medium tracking-normal text-muted-foreground";
+// O percentil é o número-herói: serifada de display, peso médio, algarismos tabulares.
+const PERCENTIL = "font-display font-medium tracking-tight tabular-nums leading-none text-foreground";
+const AUXILIAR = "font-sans text-base font-medium tracking-normal text-muted-foreground";
 
 function Numero({ estado, destaque }: { estado: EstadoResultado; destaque: boolean }) {
-  const tamanho = destaque ? "text-4xl" : "text-3xl";
+  const tamanho = destaque ? "text-[3rem] sm:text-[4.5rem]" : "text-3xl";
   switch (estado.tipo) {
     case "normal":
     case "erro-parcial":
