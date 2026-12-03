@@ -163,13 +163,18 @@ describe("modos de exibição", () => {
       texto:
         "Você está à frente de 171 milhões de pessoas em renda domiciliar per capita, de um total de 212,6 milhões entre os residentes (Brasil, 2025).",
       avisos: ["Total de pessoas: contagem da PNAD Contínua 2025."],
+      // acima: total × (100 − percentil) / 100, ao 0,1 milhão; abaixo: o `abaixo` da API
+      detalhes: [
+        `Cerca de ${(Math.round((pop.total * (100 - brasil.resultado.percentil!)) / 100 / 1e5) / 10).toLocaleString("pt-BR")} milhões ` +
+          "dos 212,6 milhões de residentes (Brasil, 2025) têm renda domiciliar per capita maior que a sua; cerca de 171 milhões têm menor.",
+      ],
     });
   });
 
   it("acima de N pessoas: sem percentil pontual (cauda aberta), vale a frase do percentil", () => {
     const topo = { ...brasil, resultado: { ...brasil.resultado, percentil: null, cauda_aberta: true, faixa: [99, 100] as [number, number] } };
     const pop = { total: 1000, unidade: "pessoas", fonte: brasil.fonte!, n_amostra: null, nota: null, abaixo: null };
-    expect(frasePosicao(pc, { ...topo, populacao: pop }, "acima")).toEqual(frasePosicao(pc, topo, "percentil"));
+    expect(frasePosicao(pc, { ...topo, populacao: pop }, "acima")).toEqual(frasePosicao(pc, { ...topo, populacao: pop }, "percentil"));
   });
 });
 

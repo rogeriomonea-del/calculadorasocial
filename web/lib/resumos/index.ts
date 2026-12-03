@@ -13,7 +13,7 @@
 
 import type { components } from "@/lib/api/client";
 import { emUf } from "@/lib/data/ufs";
-import { formatarContagem, formatarPercentil, formatarPessoas, formatarPorcentagemPosicao, formatarPosicao, NBSP } from "@/lib/format";
+import { formatarContagem, formatarInteiro, formatarPercentil, formatarPessoas, formatarPorcentagemPosicao, formatarPosicao, NBSP } from "@/lib/format";
 import { rotuloFaixa, type ModoExibicao } from "@/lib/state/filtros";
 
 type S = components["schemas"];
@@ -28,6 +28,12 @@ export interface Frase {
   texto: string;
   /** Ressalvas da camada e do resultado, para mostrar junto da frase. */
   avisos: string[];
+  /**
+   * Frases que detalham a posição, em ordem, para mostrar logo depois de `texto`: quantas pessoas do
+   * universo ficam acima e abaixo e, no topo (P99 ou acima), as comparações calculadas. Ausente quando
+   * não há o que detalhar.
+   */
+  detalhes?: string[];
 }
 
 /** Como falar de cada camada: o que é medido e com quem se compara. */
@@ -188,8 +194,111 @@ function indisponivel(camada: CamadaResultado, motivo: string | null, item?: Ite
   };
 }
 
-/** Frase da posição de um item de uma camada, no modo de exibição pedido. */
+/**
+ * Frase da posição de um item de uma camada, no modo de exibição pedido. Com o tamanho do universo,
+ * `detalhes` traz a contagem de quem fica acima e abaixo (`fraseContagem`).
+ */
 export function frasePosicao(camada: CamadaResultado, item: Item, modo: ModoExibicao): Frase {
+  const frase = frasePosicaoSo(camada, item, modo);
+  if (frase.tipo === "indisponivel" || frase.tipo === "referencia") return frase;
+  const contagem = fraseContagem(camada, item);
+  return contagem ? { ...frase, detalhes: [contagem] } : frase;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Contagens: quantas pessoas do universo ficam acima e abaixo                                 */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * O passo de arredondamento de uma contagem: o que o percentil mostrado sustenta. A posição pontual é
+ * interpolada e mostrada com 1 casa abaixo de P99 e 2 a partir dele (`formatarPosicao`); um passo dessa
+ * casa no percentil vale `total × 10^−casas / 100` pessoas, e a contagem é arredondada à potência de 10
+ * logo abaixo disso (nunca menos que 1).
+ */
+export function passoDaContagem(total: number, percentil: number): number {
+  const casas = percentil >= 99 ? 2 : 1;
+  const resolucao = (total * 10 ** -casas) / 100;
+  return resolucao < 1 ? 1 : 10 ** Math.floor(Math.log10(resolucao));
+}
+
+type Arredondamento = "perto" | "cima" | "baixo";
+
+/**
+ * Uma contagem arredondada a `passo` (ou a 0,1 milhão/bilhão, quando escrita por extenso): "80.000",
+ * "41,6 milhões". "cima"/"baixo" arredondam para o lado que mantém verdadeiro um "no máximo"/"pelo menos".
+ */
+function textoContagem(valor: number, passo: number, modo: Arredondamento): string {
+  const unidade = valor >= 1e9 ? 1e8 : valor >= 1e6 ? 1e5 : passo;
+  const f = modo === "cima" ? Math.ceil : modo === "baixo" ? Math.floor : Math.round;
+  const n = f(valor / Math.max(unidade, passo)) * Math.max(unidade, passo);
+  return n >= 1e6 ? formatarPessoas(n) : formatarInteiro(n);
+}
+
+/** "renda pessoal anual maior que a sua", "mais bens e direitos que você"… pelo gênero da medida. */
+function comparativo(d: Descricao, maior: boolean): string {
+  if (d.plural) return `${maior ? "mais" : "menos"} ${d.medida} que você`;
+  const artigo = /^patrimônio/.test(d.medida) ? "o seu" : "a sua";
+  return `${d.medida} ${maior ? "maior" : "menor"} que ${artigo}`;
+}
+
+/**
+ * "Cerca de 80.000 dos 41,7 milhões de declarantes de IRPF (Brasil, 2024) têm renda pessoal anual maior
+ * que a sua; cerca de 41,6 milhões têm menor." A conta é percentil × universo, arredondada a
+ * `passoDaContagem`. Cauda aberta: só o que se sabe ("no máximo N acima", a fatia acima do último
+ * limiar publicado); faixa (platô): de quanto a quanto; cauda inferior: "no máximo N abaixo".
+ * Null sem o tamanho do universo ou sem posição.
+ */
+export function fraseContagem(camada: CamadaResultado, item: Item): string | null {
+  const r = item.resultado;
+  const pop = item.populacao;
+  const d = descrever(camada.camada, item);
+  if (!camada.disponivel || !r.disponivel || !pop || !d || pop.total <= 0) return null;
+  if (r.percentil === null && !r.cauda_aberta && !r.cauda_inferior) return null;
+  const [inicio, fim] = r.faixa ?? [r.percentil ?? 0, r.percentil ?? 0];
+  const total = pop.total;
+  const passo = passoDaContagem(total, fim);
+  const universo = `${universoDe(total, d.grupo)}${parenteses(d.recorte, item.ano)}`;
+  const maior = comparativo(d, true);
+  const acimaDe = (p: number) => (total * (100 - p)) / 100;
+  const abaixoDe = (p: number) => (total * p) / 100;
+
+  if (r.cauda_aberta) {
+    return (
+      `No máximo ${textoContagem(acimaDe(inicio), passo, "cima")} ${universo} têm ${maior}: ` +
+      `é a fatia acima do ${formatarPercentil(inicio)}, o último limiar publicado, e a fonte não diz quantos dela ficam à sua frente. ` +
+      `Pelo menos ${textoContagem(abaixoDe(inicio), passo, "baixo")} têm ${d.plural ? "menos" : "menor"}.`
+    );
+  }
+  if (r.cauda_inferior) {
+    return (
+      `No máximo ${textoContagem(abaixoDe(fim), passo, "cima")} ${universo} têm ${comparativo(d, false)}: ` +
+      `abaixo do ${formatarPercentil(fim)}, o primeiro limiar publicado, a fonte não detalha a posição.`
+    );
+  }
+  if (inicio !== fim) {
+    return (
+      `Entre ${textoContagem(acimaDe(fim), passo, "baixo")} e ${textoContagem(acimaDe(inicio), passo, "cima")} ${universo} têm ${maior}: ` +
+      `vários limiares publicados têm o mesmo valor.`
+    );
+  }
+  const p = r.percentil ?? inicio;
+  const acima = acimaDe(p);
+  const abaixo = pop.abaixo ?? abaixoDe(p);
+  const textoAcima =
+    Math.round(acima / passo) === 0 ? `Menos de ${textoContagem(passo, passo, "perto")}` : `Cerca de ${textoContagem(acima, passo, "perto")}`;
+  return `${textoAcima} ${universo} têm ${maior}; cerca de ${textoContagem(abaixo, passo, "perto")} têm ${d.plural ? "menos" : "menor"}.`;
+}
+
+/** "dos 41,7 milhões de declarantes de IRPF", "das 832 famílias americanas…": o total com o grupo, sem o artigo do grupo. */
+function universoDe(total: number, grupo: string): string {
+  const nome = grupo.replace(/^(?:todos os|todas as|os|as) /, "");
+  const n = formatarPessoas(total);
+  const porExtenso = /(?:milh|bilh)(?:ão|ões)$/.test(n);
+  const artigo = porExtenso || !/^(?:as|todas as) /.test(grupo) ? "dos" : "das";
+  return `${artigo} ${n} ${porExtenso ? "de " : ""}${nome}`;
+}
+
+function frasePosicaoSo(camada: CamadaResultado, item: Item, modo: ModoExibicao): Frase {
   if (!camada.disponivel) return indisponivel(camada, camada.motivo);
   const r = item.resultado;
   if (!r.disponivel) return indisponivel(camada, r.motivo, item);
