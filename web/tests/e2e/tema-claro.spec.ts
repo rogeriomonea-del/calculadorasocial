@@ -31,7 +31,7 @@ for (const vp of [
       await botao.click();
       await botao.click();
       await expect(page.locator("html")).toHaveAttribute("data-tema", "escuro");
-      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 26, 31)");
+      await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 26, 31)");
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-tema", "escuro");
       await expect(page.getByRole("button", { name: "Tema: escuro. Mudar para sistema" })).toBeVisible();
