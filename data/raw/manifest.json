@@ -13,6 +13,13 @@
   "sha256": "fb16d47ddfd439a20e31af3e5a176ccdf4717cbd952255dfcaa097e289cb64d9",
   "url": "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Dados/PNADC_2025_visita1_20260923.zip"
  },
+ "bcb_sgs_1619_2024.json": {
+  "baixado_em": "2026-12-03T00:51:41+00:00",
+  "bytes": 481,
+  "fonte_id": "BCB_SGS",
+  "sha256": "eb8b74ec90506d6efce75cf07c92bd5f96777f6a753f77f1bc465ecfd0b79472",
+  "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados?formato=json&dataInicial=01/01/2024&dataFinal=31/12/2024"
+ },
  "bcb_sgs_1_2025.json": {
   "baixado_em": "2026-12-01T17:28:51+00:00",
   "bytes": 9829,

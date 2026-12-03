@@ -1,0 +1,238 @@
+{
+  "fontes": {
+    "GlobalDist1000bins_1990_2026_20260922_2021_01_02_PROD.csv": {
+      "baixado_em": "2026-12-01T17:24:55+00:00",
+      "sha256": "ae81b63759af928b9ccc391ccddf8fb757a69fd9077a61ef77a56d6280f07e7b",
+      "url": "https://datacatalogfiles.worldbank.org/ddh-published/0064304/DR0094423/GlobalDist1000bins_1990_2026_20260922_2021_01_02_PROD.csv"
+    },
+    "PNADC_2025_visita1_20260923.zip": {
+      "baixado_em": "2026-12-01T17:31:26+00:00",
+      "sha256": "fb16d47ddfd439a20e31af3e5a176ccdf4717cbd952255dfcaa097e289cb64d9",
+      "url": "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Dados/PNADC_2025_visita1_20260923.zip"
+    },
+    "bcb_sgs_1619_2024.json": {
+      "baixado_em": "2026-12-03T00:51:41+00:00",
+      "sha256": "eb8b74ec90506d6efce75cf07c92bd5f96777f6a753f77f1bc465ecfd0b79472",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados?formato=json&dataInicial=01/01/2024&dataFinal=31/12/2024"
+    },
+    "bcb_sgs_1_2025.json": {
+      "baixado_em": "2026-12-01T17:28:51+00:00",
+      "sha256": "b785dec8c762496b6351ab6e72a42d6ea7ba8b47b8fbe94ad98242f4c352fcd9",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados?formato=json&dataInicial=01/01/2025&dataFinal=31/12/2025"
+    },
+    "bcb_sgs_3694.json": {
+      "baixado_em": "2026-12-01T17:28:51+00:00",
+      "sha256": "b9aeb5622c075f8b221e9b47d5685aeb48dc33db0a70c139b5e2576a80c35e58",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.3694/dados?formato=json"
+    },
+    "bcb_sgs_433.json": {
+      "baixado_em": "2026-12-01T17:28:50+00:00",
+      "sha256": "e70be485d0c0223220dbae585619cc9d57ade3dcb438d33e9448d284e88783d3",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json"
+    },
+    "census_t6.xlsx": {
+      "baixado_em": "2026-12-01T17:21:10+00:00",
+      "sha256": "83cdac3db8ea364d490d2a6f219929cafb9e8bc638e45ad8a210d7bbbb1a6256",
+      "url": "https://www2.census.gov/programs-surveys/demo/tables/p60/289/table6.xlsx"
+    },
+    "deflator_PNADC_2025.xls": {
+      "baixado_em": "2026-12-01T17:31:27+00:00",
+      "sha256": "09f884279e71fd91f6605f86ab1cc43ff04a3785caded48ea3d6a6c172ce9d8c",
+      "url": "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Documentacao_Geral/deflator_PNADC_2025.xls"
+    },
+    "dicionario_PNADC_microdados_2025_visita1_20260923.xls": {
+      "baixado_em": "2026-12-01T17:31:26+00:00",
+      "sha256": "fcc3070313cd3218fa4b004e8197598d453601cc5c1cfbc855438c60c49005f7",
+      "url": "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Documentacao/dicionario_PNADC_microdados_2025_visita1_20260923.xls"
+    },
+    "distribuicoes.csv": {
+      "caminho": "distribuicoes.csv",
+      "sha256": "ee4884777cde2fcf8c5733bd4f9026d9f5864dbe6fc6ba1cd0bb1a9c84291eda"
+    },
+    "distribuicoes_extraidas_pdf.csv": {
+      "caminho": "distribuicoes_extraidas_pdf.csv",
+      "sha256": "2e775239fc24933cce02486af251b5025cf2008ab811f31263eb93150ff810d0"
+    },
+    "ibge_localidades_estados.json": {
+      "baixado_em": "2026-12-01T17:40:10+00:00",
+      "sha256": "7ca1368dea3af83cba1af84ae8a7e88f1173c97586831d086cc8b3c1ba9c6596",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados"
+    },
+    "ibge_malha_br_uf.geojson": {
+      "baixado_em": "2026-12-01T17:40:11+00:00",
+      "sha256": "07c671aa87aa1ab296c446de6294df9827112782537b996c0a160284907e7c0f",
+      "url": "https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=UF"
+    },
+    "input_PNADC_2025_visita1_20260923.txt": {
+      "baixado_em": "2026-12-01T17:31:26+00:00",
+      "sha256": "72d5f6b7ca44e4982ac928aaaebfff97a55f386e0bab2d18a6c7b90e9283d153",
+      "url": "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Documentacao/input_PNADC_2025_visita1_20260923.txt"
+    },
+    "ne_110m_admin_0_countries.geojson": {
+      "baixado_em": "2026-12-01T17:40:11+00:00",
+      "sha256": "6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"
+    },
+    "pip_grp_wld_20260922_2021_01_02_PROD.json": {
+      "baixado_em": "2026-12-01T17:30:02+00:00",
+      "sha256": "ca1acc5ef82a14efe017b362a984c1744de719ca4bd29f4291673653ae7af235",
+      "url": "https://api.worldbank.org/pip/v1/pip-grp?country=WLD&year=all&povline=3&group_by=wb&version=20260922_2021_01_02_PROD&format=json"
+    },
+    "pip_world_100bin.csv": {
+      "baixado_em": "2026-12-01T17:21:12+00:00",
+      "sha256": "6d35e14b8cbbb3effe53d52127d874d593eb0960810841368a9f6e83ce3943d1",
+      "url": "https://datacatalogfiles.worldbank.org/ddh-published/0063646/DR0090357/world_100bin.csv"
+    },
+    "rfb_bens_t3.xlsx": {
+      "baixado_em": "2026-12-01T17:21:45+00:00",
+      "sha256": "578eb7006433ca7c80d9a4d85dcf1026de47700fa87afa66896972ad145ba7c2",
+      "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/estudos/distribuicao-da-renda/distribuicao-dos-bens-e-direitos-por-centis-de-2006-a-2021/distribuicao-de-bens-e-direitos-3.xlsx/@@download/file"
+    },
+    "rfb_centis_br_ac2024.xlsx": {
+      "baixado_em": "2026-12-01T17:18:03+00:00",
+      "sha256": "c0ab867b13865b350e98220a69bb63b2e4a106827fc3c73286822112b9ae07d3",
+      "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/estudos/distribuicao-da-renda/distribuicao-de-renda-por-centis-estudo-ampliado-2017-a-2023/2024/centis-br-ac2024.xlsx/@@download/file"
+    },
+    "rfb_centis_rb4_uf_ac2024.xlsx": {
+      "baixado_em": "2026-12-01T17:19:39+00:00",
+      "sha256": "7347df93a59f6fb999d39e6c673daf27a6a5b1c316206efa491f502dc55a576c",
+      "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/estudos/distribuicao-da-renda/distribuicao-de-renda-por-centis-estudo-ampliado-2017-a-2023/2024/centis-rb4-ufv-ac2024.xlsx/@@download/file"
+    },
+    "rfb_grandes_numeros_ac2024.xlsx": {
+      "baixado_em": "2026-12-01T17:40:34+00:00",
+      "sha256": "11c257affb3d00dce5de63baae86924213e2ffe0a36a76176c697358b5098334",
+      "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/estudos/imposto-de-renda/estudos-por-ano/grandes-numeros-do-IRPF-2008-a-2025/grandes-numeros-do-irpf-2025-ano-calendario-2024-tabelas/@@download/file"
+    },
+    "scfp2025excel.zip": {
+      "baixado_em": "2026-12-01T17:37:14+00:00",
+      "sha256": "183d1ecb39c83bd3c5bd7d69ee28ae2f96a23c2d8311650126c3c3bdbc126fb8",
+      "url": "https://www.federalreserve.gov/econres/files/scfp2025excel.zip"
+    },
+    "sidra7438.json": {
+      "baixado_em": "2026-12-01T17:21:09+00:00",
+      "sha256": "f06a54c2ea135cc901b4f2e51db994f5ea7f414baa3754ca463c13edabcdab74",
+      "url": "https://apisidra.ibge.gov.br/values/t/7438/n1/all/n3/all/v/10769/p/all/c1019/all"
+    },
+    "sidra7526.json": {
+      "baixado_em": "2026-12-01T17:21:12+00:00",
+      "sha256": "6a175880068137d5dd90c89f9faeeefbe28c3eb173185d9b15147b30a5b8162d",
+      "url": "https://apisidra.ibge.gov.br/values/t/7526/n1/all/n3/all/v/10838/p/all/c1019/all"
+    },
+    "spe_2025_relatorio_distribuicao_renda_irpf2023.pdf": {
+      "baixado_em": "2026-12-01T17:46:25+00:00",
+      "sha256": "c784bf225b0ddc038cbe20369ff6c31199c78bcfa582773d4c66922530d770b7",
+      "url": "https://www.gov.br/fazenda/pt-br/central-de-conteudo/publicacoes/conjuntura-economica/estudos-economicos/2025/relatorio-distribuicao-renda-2025.pdf/@@download/file"
+    },
+    "wb_pa_nus_prvt_pp.json": {
+      "baixado_em": "2026-12-01T17:28:51+00:00",
+      "sha256": "f742371de2f5067e1bbfdbddc1aa18b36a5f5e957001f75b15d6b6e4c7bc8ca3",
+      "url": "https://api.worldbank.org/v2/country/BRA;USA/indicator/PA.NUS.PRVT.PP?format=json&per_page=500"
+    }
+  },
+  "gerado_em": "2026-12-03T00:53:49+00:00",
+  "linhas_por_dataset_id": {
+    "BCB_SGS_3694": 83,
+    "BCB_SGS_433": 609,
+    "BCB_SGS_433_IPCA": 9,
+    "CENSUS_P60_289_T6": 590,
+    "CONV_IPCA_BR": 7,
+    "FED_SCF_2025_INC_AGE": 12,
+    "FED_SCF_2025_INC_CUT": 6,
+    "FED_SCF_2025_MICRO_INC": 743,
+    "FED_SCF_2025_MICRO_NW": 722,
+    "FED_SCF_2025_NW_AGE": 12,
+    "FED_SCF_2025_NW_ALL": 1,
+    "FED_SCF_2025_NW_CUT": 4,
+    "IBGE_LOCALIDADES_UF": 27,
+    "IBGE_PNADC_2025_PESSOAL": 67200,
+    "IBGE_PNADC_2025_RDPC": 67200,
+    "IBGE_SIDRA_7438": 4704,
+    "IBGE_SIDRA_7526": 4704,
+    "RFB_BENS_CENTIS_T3": 9616,
+    "RFB_CENTIS_AC2024_RB1": 720,
+    "RFB_CENTIS_AC2024_RB10": 720,
+    "RFB_CENTIS_AC2024_RB2": 720,
+    "RFB_CENTIS_AC2024_RB3": 720,
+    "RFB_CENTIS_AC2024_RB4": 960,
+    "RFB_CENTIS_AC2024_RB4_UF": 10080,
+    "RFB_CENTIS_AC2024_RB5": 720,
+    "RFB_CENTIS_AC2024_RB6": 720,
+    "RFB_CENTIS_AC2024_RB7": 720,
+    "RFB_CENTIS_AC2024_RB8": 720,
+    "RFB_CENTIS_AC2024_RB9": 720,
+    "RFB_CENTIS_AC2024_RTB": 720,
+    "RFB_GN_AC2024_TAB11": 174,
+    "RFB_GN_AC2024_TAB3": 3930,
+    "RFB_GN_AC2024_TAB8": 969,
+    "SPE_2025_COMB_2023": 10,
+    "SPE_2025_IRPF2023": 13,
+    "SPE_2025_T2_GENERO": 10,
+    "SPE_2025_T3_RACA": 26,
+    "WB_PIP_1000BIN_2021PPP": 45029,
+    "WB_PIP_PERCENTILES_2021PPP": 10098,
+    "WB_WDI_PA_NUS_PRVT_PP": 132
+  },
+  "tabelas": {
+    "benchmarks_irpf.parquet": {
+      "linhas": 4104,
+      "sha256": "4c26cc57520f47c23722d2e25f3b0cb426d4417da9fa5b8e040a726e4d02d981"
+    },
+    "cambio.parquet": {
+      "linhas": 83,
+      "sha256": "cffde0cb170fa40fb7caf3a9c9af1276db76e6fc7612b466644d194f71ca9338"
+    },
+    "distribuicoes.parquet": {
+      "linhas": 177795,
+      "sha256": "2056b4f0e43a5bf55248b5f33517bbbf06cc00ffbb6e96bd079df65d1ab54656"
+    },
+    "faixas_irpf.parquet": {
+      "linhas": 969,
+      "sha256": "09d95a63958870fcde261e3f9c983ebbba5b2b834d042f5cebf1efa12d37ed71"
+    },
+    "ipca_anual.parquet": {
+      "linhas": 47,
+      "sha256": "0fd1ad155560bf4dba653003c5ad23be58cc179904c57e6a174266be1a455627"
+    },
+    "ipca_indice.parquet": {
+      "linhas": 562,
+      "sha256": "7306558ce420babeb145fa973a9d2a16398272e69f6f468a0efb03210617fde4"
+    },
+    "malhas/br_ufs.geojson": {
+      "linhas": 27,
+      "sha256": "8fa2946b1beed437e2405372ebea16757fbfee608179e3d47ec8d9e5460f26c6"
+    },
+    "malhas/mundo.geojson": {
+      "linhas": 177,
+      "sha256": "c6c2451657f5709fef23a7e8e3a01c52f75db4b37fe035350ddd7c03f22b849e"
+    },
+    "mundo_cdf.parquet": {
+      "linhas": 36963,
+      "sha256": "6f606add19b1a319c576eed4c06aa7c3539b0f9dbce61f885415544766e95a88"
+    },
+    "mundo_paises.parquet": {
+      "linhas": 8066,
+      "sha256": "f2013a7e3b1b029d5b5aeb6b00474394877d919a462f1959f9c3fe09d7e950d4"
+    },
+    "pnadc_celulas.parquet": {
+      "linhas": 1344,
+      "sha256": "bf7086e021ae328acf1bd3bfafd7b8435fe6fbc08dd7833a72306f5c9455b80f"
+    },
+    "ppc.parquet": {
+      "linhas": 132,
+      "sha256": "976a07208fbc2819452a3ea278bc1aa0d79a969518b376d187d4d9db3f8faf52"
+    },
+    "scf_celulas.parquet": {
+      "linhas": 84,
+      "sha256": "eec576b408f1ed9052daa4356c19f408759f17e4f5bf9befaba673075f265260"
+    },
+    "sidra_7526.parquet": {
+      "linhas": 4704,
+      "sha256": "4e1084cffa9e1ab93af58995924033f5381cc0e6dfae7e929c6c599ab534bbd9"
+    },
+    "ufs.parquet": {
+      "linhas": 27,
+      "sha256": "bbf322eace7061600c6749c2c8aab8865a1ff6d0e9d12823d758470facf417ff"
+    }
+  },
+  "versao": "2026-12-03"
+}

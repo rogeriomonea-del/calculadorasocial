@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import openpyxl  # type: ignore[import-untyped]
@@ -9,6 +10,7 @@ import pandas as pd
 import pytest
 
 from calc_data import registry
+from calc_data.erros import LayoutInesperado
 from calc_data.paths import raw_dir
 from calc_data.sources import rfb_gn_faixas as fx
 from calc_data.sources import rfb_grandes_numeros as gn
@@ -104,7 +106,30 @@ def test_faixa_mais_alta_e_aberta(tabela: pd.DataFrame) -> None:
     aberta = br[br["aberta"]]
     assert list(aberta["faixa"]) == ["Mais de 320"]
     assert aberta["limite_sup_sm"].isna().all()
-    assert br["limite_inf_brl_ano"].isna().all() and br["limite_sup_brl_ano"].isna().all()
+    assert br.loc[br["aberta"], "limite_sup_brl_ano"].isna().all()
+    assert br.loc[~br["aberta"], "limite_sup_brl_ano"].notna().all()
+
+
+def test_limites_em_reais_por_salario_minimo_do_bcb(tabela: pd.DataFrame) -> None:
+    bruto_sgs = json.loads((XLSX.parent / fx.ARQ_SM.nome).read_text(encoding="utf-8"))
+    sm = float(bruto_sgs[0]["valor"])
+    assert {float(i["valor"]) for i in bruto_sgs} == {sm} and len(bruto_sgs) == 12
+    assert set(tabela["salario_minimo_brl_mes"]) == {sm}
+    assert tabela["limite_brl_aproximado"].all()
+    assert tabela["texto_cabecalho_faixa"].str.contains("salários mínimos").all()
+    br = tabela[tabela["recorte_geo"] == gn.BRASIL].set_index("faixa")
+    assert br.loc["De 80 a 160", "limite_inf_brl_ano"] == pytest.approx(80 * sm * 12)
+    assert br.loc["De 80 a 160", "limite_sup_brl_ano"] == pytest.approx(160 * sm * 12)
+    assert br.loc["Até 1/2", "limite_inf_brl_ano"] == 0
+    assert br.loc["Mais de 320", "limite_inf_brl_ano"] == pytest.approx(320 * sm * 12)
+
+
+def test_salario_minimo_nao_unico_falha(tmp_path: Path) -> None:
+    itens = [{"data": f"01/{m:02d}/2024", "valor": "1412.00" if m < 7 else "1500.00"} for m in range(1, 13)]
+    p = tmp_path / "sm.json"
+    p.write_text(json.dumps(itens), encoding="utf-8")
+    with pytest.raises(LayoutInesperado):
+        fx.ler_salario_minimo(p)
 
 
 def test_validar_aceita_extracao(staging: Path) -> None:

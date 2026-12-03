@@ -12,9 +12,12 @@ não serve para contar quem está em cada faixa.
   faixa fica desconhecido; nunca se reconstrói a célula suprimida).
 
 Limites da faixa: em salários mínimos, como no rótulo publicado ("Até 1/2", "De 80 a 160", "Mais de
-320"; esta última aberta, sem teto). A planilha não informa o valor do salário mínimo nem como a
-renda anual foi convertida, e o release não tem esse valor; por isso os limites em R$/ano ficam
-nulos (`limite_*_brl_ano`) com nota, em vez de um valor de memória.
+320"; esta última aberta, sem teto). Em R$/ano (`limite_*_brl_ano`): salário mínimo mensal de 2024 da
+SGS 1619 do Banco Central x 12 x limite em salários mínimos. O cabeçalho da Tab8 diz só "faixa de
+rendimentos totais em salários mínimos" (guardado em `texto_cabecalho_faixa`); não diz que o salário
+mínimo é o mensal. Por isso a conversão é inferida e as linhas levam `limite_brl_aproximado = True`.
+Regra do salário mínimo: o valor que vigorou em 2024; se a série tiver mais de um valor em 2024 a
+extração falha (a regra de qual vale precisaria de decisão).
 
 Conferência (`validar`): por tipo de formulário e UF, a soma das faixas da Tab8 fecha com a Tab11
 (contagem e somas); onde há célula "x", a soma publicada fica abaixo da Tab11 por pelo menos uma
@@ -23,6 +26,8 @@ pessoa por célula suprimida. A Tab8 não tem linha de total: o total é a Tab11
 
 from __future__ import annotations
 
+import json
+import re
 from collections import defaultdict
 from collections.abc import Sequence
 from fractions import Fraction
@@ -35,7 +40,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from calc_data.erros import LayoutInesperado
-from calc_data.fonte import Falha, Fonte
+from calc_data.fonte import Arquivo, Falha, Fonte
 from calc_data.log import evento
 from calc_data.sources import rfb_grandes_numeros as gn
 
@@ -43,6 +48,7 @@ ID = "rfb_gn_faixas"
 TABELA = "faixas_irpf"
 DATASET = "RFB_GN_AC2024_TAB8"
 TOTAL = "total"
+MESES = 12
 TOL_SOMA = 1.0  # R$
 FAIXA = "faixa_de_rendim_tributavel_mais_trib_exclusiva_mais_isentos_em_sal_minimos"
 FAIXAS_SM: tuple[str, ...] = (
@@ -51,10 +57,20 @@ FAIXAS_SM: tuple[str, ...] = (
     "De 240 a 320", "Mais de 320",
 )  # fmt: skip
 SOMAS: tuple[str, ...] = (*gn.VARIAVEIS,)
-NOTA_SM = (
-    "limites em salários mínimos como publicados; a planilha não informa o valor do salário mínimo "
-    "nem a conversão da renda anual, e o release não o tem: limites em R$/ano nulos"
+SGS_SM = 1619
+ARQ_SM = Arquivo(
+    "bcb_sgs_1619_2024.json",
+    f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{SGS_SM}/dados?formato=json"
+    "&dataInicial=01/01/2024&dataFinal=31/12/2024",
+    "BCB_SGS",
 )
+FONTE_SM = f"Banco Central do Brasil (SGS {SGS_SM}, salário mínimo, R$/mês)"
+NOTA_SM = (
+    "limites em salários mínimos como publicados; limite em R$/ano = salário mínimo mensal de 2024 "
+    f"(SGS {SGS_SM}) x 12 x limite em salários mínimos: conversão por SM mensal x 12, inferida "
+    "(o cabeçalho da Tab8 não diz que o salário mínimo é o mensal)"
+)
+DATA_SGS = re.compile(r"^(\d{2})/(\d{2})/(\d{4})$")
 
 TAB8 = gn.Aba(
     "Tab8",
@@ -72,7 +88,9 @@ TAB8 = gn.Aba(
 
 COLUNAS: tuple[str, ...] = (
     "dataset_id", "ano_ref", "fonte", "url", "localizacao", "pais", "recorte_geo", "tipo_formulario",
-    "faixa", "ordem", "limite_inf_sm", "limite_sup_sm", "aberta", "limite_inf_brl_ano", "limite_sup_brl_ano",
+    "faixa", "ordem", "limite_inf_sm", "limite_sup_sm", "aberta",
+    "salario_minimo_brl_mes", "salario_minimo_fonte",
+    "limite_inf_brl_ano", "limite_sup_brl_ano", "limite_brl_aproximado", "texto_cabecalho_faixa",
     "n_declarantes", "suprimido", "n_celulas_suprimidas", *SOMAS, "moeda", "base_preco", "notas",
 )  # fmt: skip
 
@@ -89,6 +107,32 @@ def limites(rotulo: str) -> tuple[float, float | None]:
     raise LayoutInesperado(f"rótulo de faixa não reconhecido: {rotulo!r}")
 
 
+def ler_salario_minimo(caminho: Path) -> float:
+    """SGS 1619 de 2024: 12 itens mensais (dia 01, jan a dez/2024) com o mesmo valor -> R$/mês."""
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise LayoutInesperado(f"{caminho.name}: esperado JSON, veio texto inválido ({e})") from e
+    if not isinstance(dados, list) or len(dados) != 12:
+        raise LayoutInesperado(f"SGS {SGS_SM}: esperados 12 itens mensais de 2024, veio {str(dados)[:80]}")
+    valores = set()
+    for mes, item in enumerate(dados, start=1):
+        if not isinstance(item, dict) or sorted(item) != ["data", "valor"]:
+            raise LayoutInesperado(f"SGS {SGS_SM} item {mes}: esperadas as chaves data e valor")
+        m = DATA_SGS.match(str(item["data"]))
+        if m is None or m.groups() != ("01", f"{mes:02d}", "2024"):
+            raise LayoutInesperado(
+                f"SGS {SGS_SM} item {mes}: data {item['data']!r}, esperado 01/{mes:02d}/2024"
+            )
+        try:
+            valores.add(float(item["valor"]))
+        except ValueError as e:
+            raise LayoutInesperado(f"SGS {SGS_SM} item {mes}: valor {item['valor']!r} não numérico") from e
+    if len(valores) != 1 or min(valores) <= 0:
+        raise LayoutInesperado(f"SGS {SGS_SM}: o salário mínimo não é único em 2024: {sorted(valores)}")
+    return valores.pop()
+
+
 def _linha(
     recorte: str,
     formulario: str,
@@ -98,6 +142,7 @@ def _linha(
     somas: dict[str, float],
     loc: str,
     nota: str,
+    sm: float,
 ) -> dict[str, Any]:
     inf_sm, sup_sm = limites(faixa)
     return {
@@ -114,8 +159,12 @@ def _linha(
         "limite_inf_sm": inf_sm,
         "limite_sup_sm": sup_sm,
         "aberta": sup_sm is None,
-        "limite_inf_brl_ano": None,
-        "limite_sup_brl_ano": None,
+        "salario_minimo_brl_mes": sm,
+        "salario_minimo_fonte": FONTE_SM,
+        "limite_inf_brl_ano": inf_sm * sm * MESES,
+        "limite_sup_brl_ano": None if sup_sm is None else sup_sm * sm * MESES,
+        "limite_brl_aproximado": True,
+        "texto_cabecalho_faixa": TAB8.titulo,
         "n_declarantes": n,
         "suprimido": sup > 0,
         "n_celulas_suprimidas": sup,
@@ -126,7 +175,7 @@ def _linha(
     }
 
 
-def faixas(tab8: Sequence[gn.Registro]) -> pd.DataFrame:
+def faixas(tab8: Sequence[gn.Registro], sm: float) -> pd.DataFrame:
     linhas: list[dict[str, Any]] = []
     por_faixa: dict[str, list[gn.Registro]] = defaultdict(list)
     for r in tab8:
@@ -135,7 +184,7 @@ def faixas(tab8: Sequence[gn.Registro]) -> pd.DataFrame:
         nota = NOTA_SM if r.n is not None else f"contagem suprimida na fonte ('{gn.SIGILO}'); {NOTA_SM}"
         loc = f"{TAB8.nome}!A{r.linha}:BC{r.linha}"
         linhas.append(
-            _linha(c["uf"], c["tipo_formulario"], c[FAIXA], r.n, int(r.n is None), somas, loc, nota)
+            _linha(c["uf"], c["tipo_formulario"], c[FAIXA], r.n, int(r.n is None), somas, loc, nota, sm)
         )
         por_faixa[c[FAIXA]].append(r)
     for faixa in FAIXAS_SM:
@@ -155,23 +204,28 @@ def faixas(tab8: Sequence[gn.Registro]) -> pd.DataFrame:
                 "n_declarantes soma só as publicadas"
             )
         linhas.append(
-            _linha(gn.BRASIL, TOTAL, faixa, n, sup, somas, f"{TAB8.nome}!({celulas})", f"{nota}; {NOTA_SM}")
+            _linha(
+                gn.BRASIL, TOTAL, faixa, n, sup, somas, f"{TAB8.nome}!({celulas})", f"{nota}; {NOTA_SM}", sm
+            )
         )
     t = pd.DataFrame(linhas, columns=list(COLUNAS))
     t["n_declarantes"] = t["n_declarantes"].astype("Int64")
-    for col in ("limite_sup_sm", "limite_inf_brl_ano", "limite_sup_brl_ano"):
+    for col in ("limite_sup_sm", "limite_sup_brl_ano"):
         t[col] = t[col].astype("float64")
     return t
 
 
-def extrair_de(caminho: Path, staging_dir: Path, linhas_tab8: int = TAB8.linhas) -> list[str]:
+def extrair_de(
+    caminho: Path, staging_dir: Path, linhas_tab8: int = TAB8.linhas, caminho_sm: Path | None = None
+) -> list[str]:
+    sm = ler_salario_minimo(caminho_sm or caminho.parent / ARQ_SM.nome)
     livro = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
     try:
         tab8 = gn.ler_aba(livro, TAB8, linhas_tab8)
     finally:
         livro.close()
     evento("gn_tab8_lida", linhas=len(tab8), contagem_suprimida=sum(1 for r in tab8 if r.n is None))
-    t = faixas(tab8)
+    t = faixas(tab8, sm)
     staging_dir.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pandas(t, preserve_index=False), staging_dir / f"{TABELA}.parquet")
     evento("tabela_gravada", fonte=ID, tabela=TABELA, linhas=len(t))
@@ -180,6 +234,20 @@ def extrair_de(caminho: Path, staging_dir: Path, linhas_tab8: int = TAB8.linhas)
 
 def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:
     return extrair_de(raw_dir / gn.ARQUIVO.nome, staging_dir)
+
+
+def _limites_brl(br: pd.DataFrame) -> list[Falha]:
+    """Limites em R$/ano = limite em SM x salário mínimo mensal x 12, em cada faixa Brasil."""
+    falhas = []
+    for rotulo, r in br.iterrows():
+        li, ls = limites(str(rotulo))
+        sm = float(r["salario_minimo_brl_mes"])
+        esperado = (li * sm * MESES, None if ls is None else ls * sm * MESES)
+        topo = None if pd.isna(r["limite_sup_brl_ano"]) else float(r["limite_sup_brl_ano"])
+        obtido = (float(r["limite_inf_brl_ano"]), topo)
+        if obtido != esperado:
+            falhas.append(Falha("faixas_brl", str(rotulo), f"limites R$ {obtido}; esperado {esperado}"))
+    return falhas
 
 
 def _brasil(t: pd.DataFrame) -> list[Falha]:
@@ -209,6 +277,8 @@ def _brasil(t: pd.DataFrame) -> list[Falha]:
         for v in SOMAS:
             if abs(float(g[v].sum()) - float(b[v])) > TOL_SOMA:
                 falhas.append(Falha("faixas_brasil", f"{faixa}|{v}", f"Brasil {b[v]}; células {g[v].sum()}"))
+    if set(br.index) == set(FAIXAS_SM):
+        falhas += _limites_brl(br)
     if set(br.index) != set(FAIXAS_SM):
         falhas.append(
             Falha("faixas_brasil", TABELA, f"faixas Brasil {sorted(br.index)} != {sorted(FAIXAS_SM)}")
@@ -254,4 +324,4 @@ def validar(diretorio: Path) -> list[Falha]:
     return falhas
 
 
-FONTE = Fonte(id=ID, arquivos=(gn.ARQUIVO,), extrair=extrair, validar=validar)
+FONTE = Fonte(id=ID, arquivos=(gn.ARQUIVO, ARQ_SM), extrair=extrair, validar=validar)
