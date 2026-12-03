@@ -8,7 +8,10 @@ import { ErrorState } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { abaDoCaminho } from "@/lib/abas";
 import { useMetadados } from "@/lib/api/hooks";
-import { PerfilProvider, usePosicaoDoPerfil } from "@/lib/state/perfil-contexto";
+import {
+  PerfilProvider,
+  usePosicaoDoPerfil,
+} from "@/lib/state/perfil-contexto";
 import { CONSULTA_DESKTOP, useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 
@@ -26,10 +29,13 @@ function useApiFora() {
   const cliente = useQueryClient();
   const meta = useMetadados("camadas");
   const posicao = usePosicaoDoPerfil();
-  const fora = !!meta.error?.apiFora || (!posicao.vazio && !!posicao.error?.apiFora);
+  const fora =
+    !!meta.error?.apiFora || (!posicao.vazio && !!posicao.error?.apiFora);
   const tentando = meta.isFetching || posicao.isFetching;
   const tentarDeNovo = React.useCallback(() => {
-    void cliente.refetchQueries({ predicate: (q) => q.state.status === "error" });
+    void cliente.refetchQueries({
+      predicate: (q) => q.state.status === "error",
+    });
   }, [cliente]);
   return { fora, tentando, tentarDeNovo };
 }
@@ -90,7 +96,10 @@ function Conteudo({ children }: { children: React.ReactNode }) {
       {/* `top-14` fica também em `static` (lá não tem efeito): é dele que a medição lê o topo. */}
       <div
         ref={barra}
-        className={cn(fixa ? "sticky" : "static", "top-14 z-20 border-b border-border bg-background px-4 sm:px-6 lg:px-8")}
+        className={cn(
+          fixa ? "sticky" : "static",
+          "top-14 z-20 border-b border-border bg-background px-4 sm:px-6 lg:px-8",
+        )}
       >
         <React.Suspense fallback={<Skeleton className="my-1.5 h-8 w-full" />}>
           <NavAbas className="-mx-4 border-b-0 sm:-mx-6 lg:-mx-8 lg:px-4" />
@@ -102,7 +111,11 @@ function Conteudo({ children }: { children: React.ReactNode }) {
           </div>
         </React.Suspense>
       </div>
-      <main id="conteudo" tabIndex={-1} className="px-4 pb-28 pt-8 outline-none sm:px-6 lg:px-8 lg:pb-16">
+      <main
+        id="conteudo"
+        tabIndex={-1}
+        className="px-4 pb-28 pt-8 outline-none sm:px-6 lg:px-8 lg:pb-16"
+      >
         <AnuncioPosicao />
         {fora ? (
           <div role="alert">

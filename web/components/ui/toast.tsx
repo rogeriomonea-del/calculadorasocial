@@ -35,7 +35,12 @@ const iconeVariants = cva("mt-0.5 size-4 shrink-0", {
   defaultVariants: { tom: "info" },
 });
 
-const ICONES = { info: Info, sucesso: CircleCheck, aviso: TriangleAlert, erro: CircleAlert } as const;
+const ICONES = {
+  info: Info,
+  sucesso: CircleCheck,
+  aviso: TriangleAlert,
+  erro: CircleAlert,
+} as const;
 
 export interface ToastCardProps extends VariantProps<typeof iconeVariants> {
   titulo: React.ReactNode;
@@ -46,7 +51,14 @@ export interface ToastCardProps extends VariantProps<typeof iconeVariants> {
 }
 
 /** O cartão da notificação. Usado pelo `notificar()` e, estático, na página /_design. */
-export function ToastCard({ tom = "info", titulo, descricao, acao, onFechar, className }: ToastCardProps) {
+export function ToastCard({
+  tom = "info",
+  titulo,
+  descricao,
+  acao,
+  onFechar,
+  className,
+}: ToastCardProps) {
   const Icone = ICONES[tom ?? "info"];
   return (
     <div
@@ -58,15 +70,28 @@ export function ToastCard({ tom = "info", titulo, descricao, acao, onFechar, cla
       <Icone aria-hidden="true" className={iconeVariants({ tom })} />
       <div className="min-w-0 flex-1 py-0.5">
         <p className="font-medium text-foreground">{titulo}</p>
-        {descricao ? <p className="mt-0.5 text-muted-foreground">{descricao}</p> : null}
+        {descricao ? (
+          <p className="mt-0.5 text-muted-foreground">{descricao}</p>
+        ) : null}
         {acao ? (
-          <Button variant="outline" size="sm" className="mt-2.5" onClick={acao.onClick}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-2.5"
+            onClick={acao.onClick}
+          >
             {acao.rotulo}
           </Button>
         ) : null}
       </div>
       {onFechar ? (
-        <Button variant="ghost" size="icon" className="-my-1 sm:size-8" aria-label="Fechar notificação" onClick={onFechar}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-my-1 sm:size-8"
+          aria-label="Fechar notificação"
+          onClick={onFechar}
+        >
           <X />
         </Button>
       ) : null}
@@ -74,7 +99,10 @@ export function ToastCard({ tom = "info", titulo, descricao, acao, onFechar, cla
   );
 }
 
-export interface NotificarOpcoes extends Omit<ToastCardProps, "onFechar" | "className"> {
+export interface NotificarOpcoes extends Omit<
+  ToastCardProps,
+  "onFechar" | "className"
+> {
   duracao?: number;
 }
 
@@ -85,5 +113,8 @@ export interface NotificarOpcoes extends Omit<ToastCardProps, "onFechar" | "clas
 export function notificar({ duracao, ...props }: NotificarOpcoes) {
   const fica = props.tom === "erro" || props.acao !== undefined;
   const duration = duracao ?? (fica ? Number.POSITIVE_INFINITY : 5000);
-  return toast.custom((id) => <ToastCard {...props} onFechar={() => toast.dismiss(id)} />, { duration });
+  return toast.custom(
+    (id) => <ToastCard {...props} onFechar={() => toast.dismiss(id)} />,
+    { duration },
+  );
 }

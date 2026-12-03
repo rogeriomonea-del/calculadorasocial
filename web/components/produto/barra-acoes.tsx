@@ -5,7 +5,14 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/overlays";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/overlays";
 import { notificar } from "@/components/ui/toast";
 import { CAMADAS } from "@/lib/abas";
 import { linhasDoPerfil, montarRelatorio } from "@/lib/relatorio/conteudo";
@@ -47,18 +54,29 @@ function Compartilhar() {
       notificar({
         tom: "sucesso",
         titulo: "Link copiado",
-        descricao: incluir ? "Com os seus valores: quem abrir o link verá o seu perfil." : "Só a aba e os filtros, sem os seus valores.",
+        descricao: incluir
+          ? "Com os seus valores: quem abrir o link verá o seu perfil."
+          : "Só a aba e os filtros, sem os seus valores.",
       });
     } catch {
       campo.current?.select();
-      notificar({ tom: "aviso", titulo: "Não foi possível copiar", descricao: "O link está selecionado no campo: copie com Ctrl+C." });
+      notificar({
+        tom: "aviso",
+        titulo: "Não foi possível copiar",
+        descricao: "O link está selecionado no campo: copie com Ctrl+C.",
+      });
     }
   }
 
   return (
     <Dialog open={aberto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="max-sm:size-11 max-sm:px-0" aria-label="Compartilhar">
+        <Button
+          variant="outline"
+          size="sm"
+          className="max-sm:size-11 max-sm:px-0"
+          aria-label="Compartilhar"
+        >
           <Share2 />
           <span className="hidden sm:inline">Compartilhar</span>
         </Button>
@@ -66,16 +84,32 @@ function Compartilhar() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Compartilhar esta página</DialogTitle>
-          <DialogDescription>O link leva a aba e os filtros. Os valores do seu perfil só entram se você marcar a caixa abaixo.</DialogDescription>
+          <DialogDescription>
+            O link leva a aba e os filtros. Os valores do seu perfil só entram
+            se você marcar a caixa abaixo.
+          </DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
-          <label htmlFor={`${idCaixa}-link`} className="text-sm font-medium text-foreground">
+          <label
+            htmlFor={`${idCaixa}-link`}
+            className="text-sm font-medium text-foreground"
+          >
             Link
           </label>
-          <Input id={`${idCaixa}-link`} ref={campo} readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
+          <Input
+            id={`${idCaixa}-link`}
+            ref={campo}
+            readOnly
+            value={link}
+            onFocus={(e) => e.currentTarget.select()}
+            className="font-mono text-xs"
+          />
         </div>
         <div className="grid gap-2">
-          <label htmlFor={idCaixa} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-foreground sm:min-h-8">
+          <label
+            htmlFor={idCaixa}
+            className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-foreground sm:min-h-8"
+          >
             <input
               id={idCaixa}
               type="checkbox"
@@ -87,7 +121,10 @@ function Compartilhar() {
             />
             Incluir meus valores
           </label>
-          <div id={idIncluido} className="grid gap-1.5 text-xs text-muted-foreground">
+          <div
+            id={idIncluido}
+            className="grid gap-1.5 text-xs text-muted-foreground"
+          >
             {semValores ? (
               <p>O perfil está vazio: não há valores para incluir.</p>
             ) : (
@@ -99,11 +136,15 @@ function Compartilhar() {
                       {l.rotulo}: {l.valor}
                     </li>
                   ))}
-                  {cenariosSaoPadrao(cenarios) ? null : <li>os cenários da aba Comparar</li>}
+                  {cenariosSaoPadrao(cenarios) ? null : (
+                    <li>os cenários da aba Comparar</li>
+                  )}
                 </ul>
                 <p>
-                  Os valores vão depois do “#” do link: o navegador não os envia a servidor nenhum, e a página os passa para o perfil
-                  e os apaga da barra de endereço ao abrir. Quem tiver o link verá esses valores.
+                  Os valores vão depois do “#” do link: o navegador não os envia
+                  a servidor nenhum, e a página os passa para o perfil e os
+                  apaga da barra de endereço ao abrir. Quem tiver o link verá
+                  esses valores.
                 </p>
               </>
             )}
@@ -127,8 +168,12 @@ function ExportarPdf() {
     if (posicao.vazio || !posicao.data) {
       notificar({
         tom: "aviso",
-        titulo: posicao.vazio ? "Preencha o perfil para gerar o relatório" : "A sua posição ainda está sendo calculada",
-        descricao: posicao.vazio ? "O relatório traz a sua posição em cada camada." : "Tente de novo em instantes.",
+        titulo: posicao.vazio
+          ? "Preencha o perfil para gerar o relatório"
+          : "A sua posição ainda está sendo calculada",
+        descricao: posicao.vazio
+          ? "O relatório traz a sua posição em cada camada."
+          : "Tente de novo em instantes.",
       });
       return;
     }
@@ -137,12 +182,26 @@ function ExportarPdf() {
       // carregado só agora: o jsPDF não pesa o carregamento inicial da página
       const { baixarPdf } = await import("@/lib/relatorio/pdf");
       const camadas = [...(posicao.data.camadas as CamadaComResultados[])].sort(
-        (a, b) => CAMADAS.indexOf(a.camada as never) - CAMADAS.indexOf(b.camada as never),
+        (a, b) =>
+          CAMADAS.indexOf(a.camada as never) -
+          CAMADAS.indexOf(b.camada as never),
       );
-      baixarPdf(montarRelatorio(camadas, perfil, posicao.data.release, new Date()), "calculadora-social-relatorio.pdf");
-      notificar({ tom: "sucesso", titulo: "Relatório gerado", descricao: "O PDF foi gerado no seu navegador, sem enviar os seus valores." });
+      baixarPdf(
+        montarRelatorio(camadas, perfil, posicao.data.release, new Date()),
+        "calculadora-social-relatorio.pdf",
+      );
+      notificar({
+        tom: "sucesso",
+        titulo: "Relatório gerado",
+        descricao:
+          "O PDF foi gerado no seu navegador, sem enviar os seus valores.",
+      });
     } catch (e) {
-      notificar({ tom: "erro", titulo: "Não foi possível gerar o PDF", descricao: e instanceof Error ? e.message : undefined });
+      notificar({
+        tom: "erro",
+        titulo: "Não foi possível gerar o PDF",
+        descricao: e instanceof Error ? e.message : undefined,
+      });
     } finally {
       setGerando(false);
     }
@@ -154,7 +213,9 @@ function ExportarPdf() {
       size="sm"
       className="max-sm:size-11 max-sm:px-0"
       aria-label="Exportar PDF"
-      title={posicao.vazio ? "Preencha o perfil para gerar o relatório" : undefined}
+      title={
+        posicao.vazio ? "Preencha o perfil para gerar o relatório" : undefined
+      }
       disabled={posicao.vazio}
       carregando={gerando}
       onClick={() => void exportar()}

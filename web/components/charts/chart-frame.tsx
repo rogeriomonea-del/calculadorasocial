@@ -5,10 +5,22 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/overlays";
-import { SegmentedControl, type OpcaoSegmento } from "@/components/ui/segmented-control";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/overlays";
+import {
+  SegmentedControl,
+  type OpcaoSegmento,
+} from "@/components/ui/segmented-control";
 import { SkeletonGrafico, type FormaSkeleton } from "@/components/ui/skeleton";
-import { baixar, baixarCsv, nomeArquivo, type TabelaDados } from "@/lib/charts/csv";
+import {
+  baixar,
+  baixarCsv,
+  nomeArquivo,
+  type TabelaDados,
+} from "@/lib/charts/csv";
 import { cn } from "@/lib/utils";
 
 import { ProvedorExportacao, type ExportadorPng } from "./exportacao";
@@ -43,7 +55,9 @@ export interface ModoVisualizacao<V extends string> {
   onValorChange: (valor: V) => void;
 }
 
-export interface ChartFrameProps<V extends string = string> extends PropsMoldura {
+export interface ChartFrameProps<
+  V extends string = string,
+> extends PropsMoldura {
   forma: FormaSkeleton;
   /** Altura reservada (px) para o esqueleto: sem salto de layout quando o gráfico chega. */
   altura: number;
@@ -57,7 +71,8 @@ export interface ChartFrameProps<V extends string = string> extends PropsMoldura
 
 /** Hachura a 45° em CSS, a mesma do canvas (traço de `input` sobre `muted`). */
 export const HACHURA_CSS: React.CSSProperties = {
-  backgroundImage: "repeating-linear-gradient(-45deg, rgb(var(--input)) 0 1px, transparent 1px 5px)",
+  backgroundImage:
+    "repeating-linear-gradient(-45deg, rgb(var(--input)) 0 1px, transparent 1px 5px)",
 };
 
 function Amostra({ item }: { item: ItemLegenda }) {
@@ -74,19 +89,47 @@ function Amostra({ item }: { item: ItemLegenda }) {
         </span>
       );
     case "hachura":
-      return <span className="size-3 rounded-sm bg-muted" style={HACHURA_CSS} />;
+      return (
+        <span className="size-3 rounded-sm bg-muted" style={HACHURA_CSS} />
+      );
     case "area":
-      return <span className="size-3 rounded-sm border" style={{ backgroundColor: item.cor, borderColor: item.cor, opacity: 0.45 }} />;
+      return (
+        <span
+          className="size-3 rounded-sm border"
+          style={{
+            backgroundColor: item.cor,
+            borderColor: item.cor,
+            opacity: 0.45,
+          }}
+        />
+      );
     case "ponto":
-      return <span className="size-2.5 rounded-full ring-2 ring-surface" style={estilo} />;
+      return (
+        <span
+          className="size-2.5 rounded-full ring-2 ring-surface"
+          style={estilo}
+        />
+      );
     default:
       return <span className="size-3 rounded-sm" style={estilo} />;
   }
 }
 
-export function Legenda({ itens, className }: { itens: readonly ItemLegenda[]; className?: string }) {
+export function Legenda({
+  itens,
+  className,
+}: {
+  itens: readonly ItemLegenda[];
+  className?: string;
+}) {
   return (
-    <ul className={cn("flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground", className)} aria-label="Legenda">
+    <ul
+      className={cn(
+        "flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground",
+        className,
+      )}
+      aria-label="Legenda"
+    >
       {itens.map((item) => (
         <li key={item.rotulo} className="flex items-center gap-1.5">
           <span aria-hidden="true" className="flex h-3 items-center">
@@ -99,11 +142,25 @@ export function Legenda({ itens, className }: { itens: readonly ItemLegenda[]; c
   );
 }
 
-function TabelaAlternativa({ dados, titulo, id, visivel }: { dados: TabelaDados; titulo: string; id: string; visivel: boolean }) {
+function TabelaAlternativa({
+  dados,
+  titulo,
+  id,
+  visivel,
+}: {
+  dados: TabelaDados;
+  titulo: string;
+  id: string;
+  visivel: boolean;
+}) {
   return (
     <div
       id={id}
-      className={cn(visivel ? "mt-4 max-h-80 overflow-auto rounded-lg border border-border" : "sr-only")}
+      className={cn(
+        visivel
+          ? "mt-4 max-h-80 overflow-auto rounded-lg border border-border"
+          : "sr-only",
+      )}
       // Só vira região (com nome e foco, por rolar) quando aberta; oculta, é só a tabela para
       // leitor de tela, sem somar landmarks repetidos à página.
       tabIndex={visivel ? 0 : undefined}
@@ -115,7 +172,14 @@ function TabelaAlternativa({ dados, titulo, id, visivel }: { dados: TabelaDados;
         <thead className="sticky top-0 bg-surface-raised">
           <tr>
             {dados.colunas.map((c) => (
-              <th key={c.chave} scope="col" className={cn("px-3 py-2 font-medium text-foreground", c.numerica && "text-right")}>
+              <th
+                key={c.chave}
+                scope="col"
+                className={cn(
+                  "px-3 py-2 font-medium text-foreground",
+                  c.numerica && "text-right",
+                )}
+              >
                 {c.rotulo}
               </th>
             ))}
@@ -126,9 +190,19 @@ function TabelaAlternativa({ dados, titulo, id, visivel }: { dados: TabelaDados;
             <tr key={i} className="border-t border-border">
               {dados.colunas.map((c) => {
                 const v = linha[c.chave] ?? null;
-                const texto = c.formatar ? c.formatar(v) : v === null ? "—" : String(v);
+                const texto = c.formatar
+                  ? c.formatar(v)
+                  : v === null
+                    ? "—"
+                    : String(v);
                 return (
-                  <td key={c.chave} className={cn("px-3 py-1.5 text-foreground-soft", c.numerica && "text-right tabular-nums")}>
+                  <td
+                    key={c.chave}
+                    className={cn(
+                      "px-3 py-1.5 text-foreground-soft",
+                      c.numerica && "text-right tabular-nums",
+                    )}
+                  >
                     {texto}
                   </td>
                 );
@@ -197,13 +271,24 @@ export function ChartFrame<V extends string = string>({
 
   return (
     // Figura aberta sobre o fundo da página: filete no topo, sem caixa, raio nem fundo próprio.
-    <figure aria-labelledby={`${id}-titulo`} className={cn("flex min-w-0 flex-col border-t border-border pt-5 [container-type:inline-size]", className)}>
+    <figure
+      aria-labelledby={`${id}-titulo`}
+      className={cn(
+        "flex min-w-0 flex-col border-t border-border pt-5 [container-type:inline-size]",
+        className,
+      )}
+    >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <figcaption className="min-w-0 max-w-prose">
-          <h3 id={`${id}-titulo`} className="text-base font-semibold tracking-tight text-foreground">
+          <h3
+            id={`${id}-titulo`}
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
             {titulo}
           </h3>
-          {subtitulo ? <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo}</p> : null}
+          {subtitulo ? (
+            <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo}</p>
+          ) : null}
         </figcaption>
         {comAcoes ? (
           // Sempre à direita do título; -mr-2 alinha o ícone do botão fantasma à borda do gráfico.
@@ -220,24 +305,49 @@ export function ChartFrame<V extends string = string>({
               onClick={() => setVerDados((v) => !v)}
             >
               <Table2 aria-hidden="true" />
-              <span className="[@container(max-width:30rem)]:sr-only">{verDados ? "Ocultar dados" : "Ver dados"}</span>
+              <span className="[@container(max-width:30rem)]:sr-only">
+                {verDados ? "Ocultar dados" : "Ver dados"}
+              </span>
             </Button>
             <Popover open={aberto} onOpenChange={setAberto}>
               <PopoverTrigger asChild>
-                <Button variant="ghost" size="sm" className="[@container(max-width:30rem)]:w-11 [@container(max-width:30rem)]:px-0" disabled={!pronto}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="[@container(max-width:30rem)]:w-11 [@container(max-width:30rem)]:px-0"
+                  disabled={!pronto}
+                >
                   <Download aria-hidden="true" />
-                  <span className="[@container(max-width:30rem)]:sr-only">Exportar</span>
+                  <span className="[@container(max-width:30rem)]:sr-only">
+                    Exportar
+                  </span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" aria-label="Exportar gráfico" className="w-52 p-1.5">
+              <PopoverContent
+                align="end"
+                aria-label="Exportar gráfico"
+                className="w-52 p-1.5"
+              >
                 <ul className="grid gap-0.5">
                   <li>
-                    <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!temPng} onClick={exportarPng}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start"
+                      disabled={!temPng}
+                      onClick={exportarPng}
+                    >
                       Imagem PNG
                     </Button>
                   </li>
                   <li>
-                    <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!dados} onClick={exportarCsv}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start"
+                      disabled={!dados}
+                      onClick={exportarCsv}
+                    >
                       Dados em CSV
                     </Button>
                   </li>
@@ -264,14 +374,19 @@ export function ChartFrame<V extends string = string>({
       ) : null}
 
       <div className="mt-4 min-w-0">
-        {estado === "carregando" ? <SkeletonGrafico forma={forma} altura={altura} /> : null}
+        {estado === "carregando" ? (
+          <SkeletonGrafico forma={forma} altura={altura} />
+        ) : null}
         {estado === "vazio" ? (
           // Vazio e erro ocupam só a altura do texto: sem o buraco de reservar a altura do gráfico.
           <div>
             <EmptyState
               className="py-6"
               titulo={textoVazio?.titulo ?? "Sem dados para este recorte"}
-              descricao={textoVazio?.descricao ?? "A fonte não publica este recorte. Tente outro ano ou outro universo."}
+              descricao={
+                textoVazio?.descricao ??
+                "A fonte não publica este recorte. Tente outro ano ou outro universo."
+              }
             />
           </div>
         ) : null}
@@ -280,11 +395,26 @@ export function ChartFrame<V extends string = string>({
             <ErrorState className="py-6" onTentarDeNovo={onTentarDeNovo} />
           </div>
         ) : null}
-        {pronto ? <ProvedorExportacao registrar={registrar}>{children}</ProvedorExportacao> : null}
+        {pronto ? (
+          <ProvedorExportacao registrar={registrar}>
+            {children}
+          </ProvedorExportacao>
+        ) : null}
       </div>
 
-      {pronto && nota ? <div className="mt-3 text-xs leading-relaxed text-muted-foreground">{nota}</div> : null}
-      {pronto && dados ? <TabelaAlternativa id={`${id}-dados`} dados={dados} titulo={titulo} visivel={verDados} /> : null}
+      {pronto && nota ? (
+        <div className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          {nota}
+        </div>
+      ) : null}
+      {pronto && dados ? (
+        <TabelaAlternativa
+          id={`${id}-dados`}
+          dados={dados}
+          titulo={titulo}
+          visivel={verDados}
+        />
+      ) : null}
     </figure>
   );
 }

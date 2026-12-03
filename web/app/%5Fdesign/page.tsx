@@ -44,7 +44,7 @@ const GRUPOS: { grupo: GrupoCor; titulo: string }[] = [
   { grupo: "gráfico", titulo: "Gráficos (categórica)" },
 ];
 
-function Amostra({ nome, hex, uso }: { nome: string; hex: string; uso: string }) {
+function Amostra({ nome, claro, escuro, uso }: { nome: string; claro: string; escuro: string; uso: string }) {
   return (
     <li className="min-w-0">
       <div
@@ -53,7 +53,7 @@ function Amostra({ nome, hex, uso }: { nome: string; hex: string; uso: string })
         aria-hidden="true"
       />
       <p className="mt-2 truncate text-xs font-medium text-foreground">{nome}</p>
-      <p className="text-xs uppercase tabular-nums text-muted-foreground">{hex}</p>
+      <p className="text-xs uppercase tabular-nums text-muted-foreground">{claro} · {escuro}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">{uso}</p>
     </li>
   );
@@ -87,7 +87,7 @@ function Paleta() {
           {sequencial.map((t) => (
             <li key={t.nome} className="min-w-0">
               <p className="text-2xs font-medium text-foreground">{t.nome}</p>
-              <p className="text-2xs uppercase tabular-nums text-muted-foreground">{t.hex}</p>
+              <p className="text-2xs uppercase tabular-nums text-muted-foreground">{t.claro} · {t.escuro}</p>
             </li>
           ))}
         </ol>
@@ -108,10 +108,15 @@ const FRENTES: NomeTokenCor[] = [
 const FUNDOS: NomeTokenCor[] = ["background", "surface", "surface-raised"];
 
 function razao(frente: NomeTokenCor, fundo: NomeTokenCor): string {
-  return contraste(tokenCor(frente).hex, tokenCor(fundo).hex).toLocaleString("pt-BR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+  // Claro e escuro, nessa ordem: o painel mostra as duas razões medidas.
+  return (["claro", "escuro"] as const)
+    .map((tema) =>
+      contraste(tokenCor(frente)[tema], tokenCor(fundo)[tema]).toLocaleString("pt-BR", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    )
+    .join(" · ");
 }
 
 const AMOSTRA_VALOR = formatarBRL(1_234.56);
@@ -443,7 +448,7 @@ export default function PaginaDesign() {
           >
             <Contraste />
           </Secao>
-          <Secao id="tipografia" numero="03" titulo="Tipografia" descricao="Inter em três pesos. Escala de nove passos; títulos com tracking apertado.">
+          <Secao id="tipografia" numero="03" titulo="Tipografia" descricao="Source Sans 3 no texto e Fraunces nos títulos; algarismos tabulares em todo número. Escala de nove passos.">
             <Tipografia />
           </Secao>
           <Secao id="numeros" numero="04" titulo="Números" descricao="Formatação pt-BR de lib/format: moeda, compactos, inteiros e percentis.">

@@ -56,66 +56,77 @@ export const TabsList = React.forwardRef<
 ));
 TabsList.displayName = "TabsList";
 
-export interface TabsTriggerProps extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> {
+export interface TabsTriggerProps extends React.ComponentPropsWithoutRef<
+  typeof TabsPrimitive.Trigger
+> {
   forcar?: EstadoForcado;
 }
 
-export const TabsTrigger = React.forwardRef<React.ElementRef<typeof TabsPrimitive.Trigger>, TabsTriggerProps>(
-  ({ className, children, value, forcar, ...props }, ref) => {
-    const { valor } = React.useContext(ContextoAbas);
-    const reduzir = useReducedMotion();
-    const ativa = valor === value;
-    const local = React.useRef<HTMLButtonElement | null>(null);
+export const TabsTrigger = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Trigger>,
+  TabsTriggerProps
+>(({ className, children, value, forcar, ...props }, ref) => {
+  const { valor } = React.useContext(ContextoAbas);
+  const reduzir = useReducedMotion();
+  const ativa = valor === value;
+  const local = React.useRef<HTMLButtonElement | null>(null);
 
-    // Traz a aba ativa para a vista rolando só a barra (scrollIntoView rolaria a página também).
-    React.useEffect(() => {
-      const el = local.current;
-      const lista = el?.parentElement;
-      if (!ativa || !el || !lista) return;
-      const r = el.getBoundingClientRect();
-      const l = lista.getBoundingClientRect();
-      if (r.left < l.left) lista.scrollLeft -= l.left - r.left + 16;
-      else if (r.right > l.right) lista.scrollLeft += r.right - l.right + 16;
-    }, [ativa]);
+  // Traz a aba ativa para a vista rolando só a barra (scrollIntoView rolaria a página também).
+  React.useEffect(() => {
+    const el = local.current;
+    const lista = el?.parentElement;
+    if (!ativa || !el || !lista) return;
+    const r = el.getBoundingClientRect();
+    const l = lista.getBoundingClientRect();
+    if (r.left < l.left) lista.scrollLeft -= l.left - r.left + 16;
+    else if (r.right > l.right) lista.scrollLeft += r.right - l.right + 16;
+  }, [ativa]);
 
-    return (
-      <TabsPrimitive.Trigger
-        ref={(el) => {
-          local.current = el;
-          if (typeof ref === "function") ref(el);
-          else if (ref) ref.current = el;
-        }}
-        value={value}
-        data-forcar={forcar}
-        className={cn(
-          "relative inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium",
-          "text-muted-foreground transition-colors estado-hover:text-foreground",
-          "data-[state=active]:text-foreground disabled:pointer-events-none disabled:opacity-50",
-          ANEL_FOCO,
-          "estado-foco:ring-offset-0 estado-foco:ring-inset",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {ativa ? (
-          <motion.span
-            layoutId="indicador"
-            aria-hidden="true"
-            className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-primary"
-            transition={reduzir ? { duration: 0 } : { type: "spring", bounce: 0.1, duration: 0.35 }}
-          />
-        ) : null}
-      </TabsPrimitive.Trigger>
-    );
-  },
-);
+  return (
+    <TabsPrimitive.Trigger
+      ref={(el) => {
+        local.current = el;
+        if (typeof ref === "function") ref(el);
+        else if (ref) ref.current = el;
+      }}
+      value={value}
+      data-forcar={forcar}
+      className={cn(
+        "relative inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium",
+        "text-muted-foreground transition-colors estado-hover:text-foreground",
+        "data-[state=active]:text-foreground disabled:pointer-events-none disabled:opacity-50",
+        ANEL_FOCO,
+        "estado-foco:ring-offset-0 estado-foco:ring-inset",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      {ativa ? (
+        <motion.span
+          layoutId="indicador"
+          aria-hidden="true"
+          className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-primary"
+          transition={
+            reduzir
+              ? { duration: 0 }
+              : { type: "spring", bounce: 0.1, duration: 0.35 }
+          }
+        />
+      ) : null}
+    </TabsPrimitive.Trigger>
+  );
+});
 TabsTrigger.displayName = "TabsTrigger";
 
 export const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
 >(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content ref={ref} className={cn("pt-4 text-sm", ANEL_FOCO, "rounded-md", className)} {...props} />
+  <TabsPrimitive.Content
+    ref={ref}
+    className={cn("pt-4 text-sm", ANEL_FOCO, "rounded-md", className)}
+    {...props}
+  />
 ));
 TabsContent.displayName = "TabsContent";

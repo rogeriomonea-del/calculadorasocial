@@ -44,7 +44,9 @@ export function SegmentedControl<V extends string>({
 }: SegmentedControlProps<V>) {
   const id = React.useId();
   const reduzir = useReducedMotion();
-  const [interno, setInterno] = React.useState<V | undefined>(valorPadrao ?? opcoes[0]?.valor);
+  const [interno, setInterno] = React.useState<V | undefined>(
+    valorPadrao ?? opcoes[0]?.valor,
+  );
   const atual = valor ?? interno;
 
   return (
@@ -85,7 +87,11 @@ export function SegmentedControl<V extends string>({
                   layoutId="realce"
                   aria-hidden="true"
                   className="absolute inset-0 rounded-md bg-surface-raised shadow-edge"
-                  transition={reduzir ? { duration: 0 } : { type: "spring", bounce: 0.15, duration: 0.3 }}
+                  transition={
+                    reduzir
+                      ? { duration: 0 }
+                      : { type: "spring", bounce: 0.15, duration: 0.3 }
+                  }
                 />
               ) : null}
               <span className="relative">{opcao.rotulo}</span>

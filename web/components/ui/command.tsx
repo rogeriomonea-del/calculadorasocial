@@ -6,7 +6,12 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./overlays";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "./overlays";
 
 /**
  * O cmdk 1.1 guarda o id da opção realçada num estado que fica para trás quando a busca muda:
@@ -15,10 +20,16 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./overlay
  */
 function sincronizarAtivo(raiz: HTMLElement): () => void {
   const atualizar = () => {
-    const id = raiz.querySelector<HTMLElement>('[cmdk-item][data-selected="true"]')?.id;
-    for (const el of raiz.querySelectorAll<HTMLElement>("[cmdk-input], [cmdk-list]")) {
-      if (id && el.getAttribute("aria-activedescendant") !== id) el.setAttribute("aria-activedescendant", id);
-      if (!id && el.hasAttribute("aria-activedescendant")) el.removeAttribute("aria-activedescendant");
+    const id = raiz.querySelector<HTMLElement>(
+      '[cmdk-item][data-selected="true"]',
+    )?.id;
+    for (const el of raiz.querySelectorAll<HTMLElement>(
+      "[cmdk-input], [cmdk-list]",
+    )) {
+      if (id && el.getAttribute("aria-activedescendant") !== id)
+        el.setAttribute("aria-activedescendant", id);
+      if (!id && el.hasAttribute("aria-activedescendant"))
+        el.removeAttribute("aria-activedescendant");
     }
   };
   const observador = new MutationObserver(atualizar);
@@ -41,7 +52,10 @@ export const Command = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof CommandPrimitive>
 >(({ className, ...props }, ref) => {
   const raiz = React.useRef<HTMLDivElement | null>(null);
-  React.useEffect(() => (raiz.current ? sincronizarAtivo(raiz.current) : undefined), []);
+  React.useEffect(
+    () => (raiz.current ? sincronizarAtivo(raiz.current) : undefined),
+    [],
+  );
   return (
     <CommandPrimitive
       ref={(el) => {
@@ -49,7 +63,10 @@ export const Command = React.forwardRef<
         if (typeof ref === "function") ref(el);
         else if (ref) ref.current = el;
       }}
-      className={cn("flex w-full flex-col overflow-hidden text-sm text-foreground-soft", className)}
+      className={cn(
+        "flex w-full flex-col overflow-hidden text-sm text-foreground-soft",
+        className,
+      )}
       {...props}
     />
   );
@@ -65,7 +82,10 @@ export const CommandInput = React.forwardRef<
     className="flex items-center gap-2 border-b border-border px-3 focus-within:shadow-[inset_0_0_0_2px_rgb(var(--ring))]"
     cmdk-input-wrapper=""
   >
-    <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    <Search
+      aria-hidden="true"
+      className="size-4 shrink-0 text-muted-foreground"
+    />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
@@ -99,7 +119,14 @@ export const CommandEmpty = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Empty>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>
 >(({ className, ...props }, ref) => (
-  <CommandPrimitive.Empty ref={ref} className={cn("px-3 py-6 text-center text-sm text-muted-foreground", className)} {...props} />
+  <CommandPrimitive.Empty
+    ref={ref}
+    className={cn(
+      "px-3 py-6 text-center text-sm text-muted-foreground",
+      className,
+    )}
+    {...props}
+  />
 ));
 CommandEmpty.displayName = "CommandEmpty";
 
@@ -137,8 +164,19 @@ export const CommandItem = React.forwardRef<
 ));
 CommandItem.displayName = "CommandItem";
 
-export function CommandShortcut({ className, ...props }: React.HTMLAttributes<HTMLElement>) {
-  return <kbd className={cn("ml-auto font-sans text-xs tabular-nums text-muted-foreground", className)} {...props} />;
+export function CommandShortcut({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLElement>) {
+  return (
+    <kbd
+      className={cn(
+        "ml-auto font-sans text-xs tabular-nums text-muted-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export const CommandSeparator = React.forwardRef<
@@ -148,7 +186,11 @@ export const CommandSeparator = React.forwardRef<
   // Dentro de um listbox só cabem option/group (axe: aria-required-children); o cmdk força
   // role="separator", então a linha fica fora da árvore de acessibilidade.
   <div aria-hidden="true">
-    <CommandPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
+    <CommandPrimitive.Separator
+      ref={ref}
+      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      {...props}
+    />
   </div>
 ));
 CommandSeparator.displayName = "CommandSeparator";
@@ -163,14 +205,21 @@ export function CommandDialog({
   descricao = "Busque uma ação ou página.",
   rotuloBusca = "Buscar comando",
   ...props
-}: React.ComponentProps<typeof Dialog> & { titulo?: string; descricao?: string; rotuloBusca?: string }) {
+}: React.ComponentProps<typeof Dialog> & {
+  titulo?: string;
+  descricao?: string;
+  rotuloBusca?: string;
+}) {
   const anterior = React.useRef<HTMLElement | null>(null);
   return (
     <Dialog {...props}>
       <DialogContent
         className="max-w-xl gap-0 overflow-hidden p-0 [&_[cmdk-input-wrapper]]:pr-14"
         onOpenAutoFocus={() => {
-          anterior.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          anterior.current =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
         }}
         onCloseAutoFocus={(e) => {
           if (anterior.current?.isConnected) {

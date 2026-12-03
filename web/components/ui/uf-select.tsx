@@ -4,10 +4,21 @@ import { useCommandState } from "cmdk";
 import { Check, ChevronsUpDown } from "lucide-react";
 import * as React from "react";
 
-import { relevanciaUf, UFS_POR_NOME, ufPorSigla, type Uf } from "@/lib/data/ufs";
+import {
+  relevanciaUf,
+  UFS_POR_NOME,
+  ufPorSigla,
+  type Uf,
+} from "@/lib/data/ufs";
 import { cn } from "@/lib/utils";
 
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "./command";
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "./command";
 import { ALTURA_CONTROLE, CAMPO, type EstadoForcado } from "./estilos";
 import { Field } from "./field";
 import { Popover, PopoverContent, PopoverTrigger } from "./overlays";
@@ -35,20 +46,39 @@ export function ListaUfs({
   const [busca, setBusca] = React.useState(buscaInicial ?? "");
   return (
     <Command filter={filtroUf} label="Buscar UF" className={className}>
-      <CommandInput placeholder="Busque por nome ou sigla" value={busca} onValueChange={setBusca} />
+      <CommandInput
+        placeholder="Busque por nome ou sigla"
+        value={busca}
+        onValueChange={setBusca}
+      />
       <ContagemUfs busca={busca} />
       <CommandEmpty aria-hidden="true">
-        Nenhuma UF encontrada para <span className="text-foreground">“{busca}”</span>.
+        Nenhuma UF encontrada para{" "}
+        <span className="text-foreground">“{busca}”</span>.
       </CommandEmpty>
       <CommandList label="UFs">
         {ufs.map((uf) => (
-          <CommandItem key={uf.sigla} value={uf.sigla} keywords={[uf.nome]} onSelect={() => onEscolher(uf)}>
-            <Check aria-hidden="true" className={cn(uf.sigla === selecionada ? "opacity-100" : "opacity-0")} />
+          <CommandItem
+            key={uf.sigla}
+            value={uf.sigla}
+            keywords={[uf.nome]}
+            onSelect={() => onEscolher(uf)}
+          >
+            <Check
+              aria-hidden="true"
+              className={cn(
+                uf.sigla === selecionada ? "opacity-100" : "opacity-0",
+              )}
+            />
             <span className="flex-1 truncate">
               {uf.nome}
-              {uf.sigla === selecionada ? <span className="sr-only"> (selecionada)</span> : null}
+              {uf.sigla === selecionada ? (
+                <span className="sr-only"> (selecionada)</span>
+              ) : null}
             </span>
-            <span className="text-xs font-medium tabular-nums text-muted-foreground">{uf.sigla}</span>
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">
+              {uf.sigla}
+            </span>
           </CommandItem>
         ))}
       </CommandList>
@@ -63,7 +93,13 @@ export function ListaUfs({
 function ContagemUfs({ busca }: { busca: string }) {
   const total = useCommandState((s) => s.filtered.count);
   const texto =
-    busca.trim() === "" ? "" : total === 0 ? `Nenhuma UF encontrada para “${busca}”.` : total === 1 ? "1 UF encontrada." : `${total} UFs encontradas.`;
+    busca.trim() === ""
+      ? ""
+      : total === 0
+        ? `Nenhuma UF encontrada para “${busca}”.`
+        : total === 1
+          ? "1 UF encontrada."
+          : `${total} UFs encontradas.`;
   return (
     <p role="status" className="sr-only">
       {texto}
@@ -111,7 +147,13 @@ export function UfSelect({
   const idLista = React.useId();
 
   return (
-    <Field rotulo={rotulo} descricao={descricao} erro={erro} id={id} className={className}>
+    <Field
+      rotulo={rotulo}
+      descricao={descricao}
+      erro={erro}
+      id={id}
+      className={className}
+    >
       {(controle) => (
         <Popover open={aberto} onOpenChange={setAberto}>
           <PopoverTrigger asChild>
@@ -134,15 +176,24 @@ export function UfSelect({
               {uf ? (
                 <span className="flex min-w-0 items-baseline gap-2">
                   <span className="truncate">{uf.nome}</span>
-                  <span className="text-xs font-medium text-muted-foreground">{uf.sigla}</span>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {uf.sigla}
+                  </span>
                 </span>
               ) : (
                 <span className="text-muted-foreground">{placeholder}</span>
               )}
-              <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              <ChevronsUpDown
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground"
+              />
             </button>
           </PopoverTrigger>
-          <PopoverContent id={idLista} aria-label="Escolher UF" className="w-[var(--radix-popover-trigger-width)] min-w-64 rounded-xl p-0">
+          <PopoverContent
+            id={idLista}
+            aria-label="Escolher UF"
+            className="w-[var(--radix-popover-trigger-width)] min-w-64 rounded-xl p-0"
+          >
             <ListaUfs
               selecionada={sigla}
               onEscolher={(escolhida) => {

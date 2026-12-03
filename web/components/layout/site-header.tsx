@@ -5,31 +5,42 @@ import { usePathname } from "next/navigation";
 
 import { Paleta } from "@/components/produto/paleta";
 
-/** Marca: três barras crescentes (a distribuição de renda), cor sólida, sem gradiente. */
+import { SeletorTema } from "./seletor-tema";
+
+/**
+ * Marca tipográfica: o nome em serifada de display, com um traço curto no acento como assinatura
+ * (uma régua de percentil, sem ícone).
+ */
 function Marca() {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 text-primary">
-      <rect x="2" y="11" width="4" height="7" rx="1" fill="currentColor" opacity="0.45" />
-      <rect x="8" y="7" width="4" height="11" rx="1" fill="currentColor" opacity="0.7" />
-      <rect x="14" y="2" width="4" height="16" rx="1" fill="currentColor" />
-    </svg>
+    <span className="flex items-baseline gap-2">
+      <span className="font-display text-xl font-medium tracking-tight text-foreground">
+        Calculadora social
+      </span>
+      <span
+        aria-hidden="true"
+        className="h-0.5 w-5 translate-y-[-0.2rem] bg-primary"
+      />
+    </span>
   );
 }
 
 export function SiteHeader() {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <header className="sticky top-0 z-40 border-b border-foreground bg-background">
       <div className="flex h-14 items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6">
         <Link
           href="/"
-          className="flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold sm:min-h-0 tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex min-h-11 items-center rounded-md sm:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <Marca />
-          Calculadora social
         </Link>
         {/* A /_design tem a sua própria paleta de demonstração (com o mesmo atalho). */}
-        {pathname.startsWith("/_design") ? null : <Paleta />}
+        <div className="flex items-center gap-2">
+          {pathname.startsWith("/_design") ? null : <Paleta />}
+          <SeletorTema />
+        </div>
       </div>
     </header>
   );

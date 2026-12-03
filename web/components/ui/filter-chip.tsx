@@ -12,11 +12,16 @@ const BASE = [
   "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0",
 ].join(" ");
 
-const DESMARCADO = "border-border bg-transparent text-foreground-soft estado-hover:border-input estado-hover:bg-muted estado-hover:text-foreground";
+const DESMARCADO =
+  "border-border bg-transparent text-foreground-soft estado-hover:border-input estado-hover:bg-muted estado-hover:text-foreground";
 // Marcado não usa a cor da marca: contorno claro e ✓ bastam, e a marca fica para o "Você".
-const MARCADO = "border-foreground bg-transparent text-foreground estado-hover:bg-muted";
+const MARCADO =
+  "border-foreground bg-transparent text-foreground estado-hover:bg-muted";
 
-export interface FilterChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onChange"> {
+export interface FilterChipProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "onChange"
+> {
   selecionado?: boolean;
   onSelecionadoChange?: (selecionado: boolean) => void;
   forcar?: EstadoForcado;
@@ -24,7 +29,18 @@ export interface FilterChipProps extends Omit<React.ButtonHTMLAttributes<HTMLBut
 
 /** Filtro liga/desliga (`aria-pressed`). Marcado ganha o ✓ e o contorno claro. */
 export const FilterChip = React.forwardRef<HTMLButtonElement, FilterChipProps>(
-  ({ selecionado = false, onSelecionadoChange, forcar, className, children, onClick, ...props }, ref) => (
+  (
+    {
+      selecionado = false,
+      onSelecionadoChange,
+      forcar,
+      className,
+      children,
+      onClick,
+      ...props
+    },
+    ref,
+  ) => (
     <button
       ref={ref}
       type="button"
@@ -34,7 +50,13 @@ export const FilterChip = React.forwardRef<HTMLButtonElement, FilterChipProps>(
         onClick?.(e);
         onSelecionadoChange?.(!selecionado);
       }}
-      className={cn(BASE, ANEL_FOCO, selecionado ? MARCADO : DESMARCADO, selecionado ? "pl-2.5 pr-3.5" : "px-3.5", className)}
+      className={cn(
+        BASE,
+        ANEL_FOCO,
+        selecionado ? MARCADO : DESMARCADO,
+        selecionado ? "pl-2.5 pr-3.5" : "px-3.5",
+        className,
+      )}
       {...props}
     >
       {selecionado ? <Check aria-hidden="true" /> : null}
@@ -59,9 +81,16 @@ export interface RemovableChipProps {
  * era o último) ou, sem vizinhos, para o grupo; nunca para o body.
  */
 function focarVizinho(botao: HTMLButtonElement) {
-  const grupo = botao.closest<HTMLElement>("[data-grupo-chips]") ?? botao.parentElement?.parentElement ?? null;
+  const grupo =
+    botao.closest<HTMLElement>("[data-grupo-chips]") ??
+    botao.parentElement?.parentElement ??
+    null;
   if (!grupo) return;
-  const todos = [...grupo.querySelectorAll<HTMLButtonElement>("button[data-remover-chip]:not(:disabled)")];
+  const todos = [
+    ...grupo.querySelectorAll<HTMLButtonElement>(
+      "button[data-remover-chip]:not(:disabled)",
+    ),
+  ];
   const i = todos.indexOf(botao);
   const vizinho = todos[i + 1] ?? todos[i - 1];
   window.setTimeout(() => {
@@ -72,7 +101,14 @@ function focarVizinho(botao: HTMLButtonElement) {
 }
 
 /** Filtro aplicado, com botão próprio de remover (alvo de 44 px no celular). */
-export function RemovableChip({ children, rotuloRemover, onRemover, disabled, forcar, className }: RemovableChipProps) {
+export function RemovableChip({
+  children,
+  rotuloRemover,
+  onRemover,
+  disabled,
+  forcar,
+  className,
+}: RemovableChipProps) {
   return (
     <span
       className={cn(

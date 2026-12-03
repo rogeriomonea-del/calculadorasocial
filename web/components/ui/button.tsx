@@ -46,7 +46,8 @@ export const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   /** Mostra o spinner, bloqueia novos cliques e anuncia `aria-busy`, sem parecer desabilitado. */
@@ -56,7 +57,21 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, type, carregando = false, forcar, onClick, children, ...props }, ref) => {
+  (
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      type,
+      carregando = false,
+      forcar,
+      onClick,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
     const Comp = asChild ? Slot : "button";
     return (
       <Comp
@@ -65,7 +80,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         data-forcar={forcar}
         aria-busy={carregando || undefined}
         aria-disabled={carregando || undefined}
-        onClick={carregando ? (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault() : onClick}
+        onClick={
+          carregando
+            ? (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault()
+            : onClick
+        }
         className={cn(buttonVariants({ variant, size }), className)}
         {...props}
       >
@@ -78,7 +97,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               <Spinner />
             </span>
             {/* opacity-0, não invisible: o texto continua sendo o nome acessível do botão. */}
-            <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
+            <span className="inline-flex items-center gap-2 opacity-0">
+              {children}
+            </span>
           </>
         ) : (
           children

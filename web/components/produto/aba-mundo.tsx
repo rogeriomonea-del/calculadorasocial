@@ -6,7 +6,10 @@ import * as React from "react";
 
 import { ResultCard } from "@/components/cards/result-card";
 import { ChoroplethWorld } from "@/components/charts/choropleth";
-import { DistributionCurve, type MarcadorUsuario } from "@/components/charts/distribution-curve";
+import {
+  DistributionCurve,
+  type MarcadorUsuario,
+} from "@/components/charts/distribution-curve";
 import { EmptyState, InlineNotice } from "@/components/ui/feedback";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,13 +18,28 @@ import { useDistribuicao, useMapa, usePosicao } from "@/lib/api/hooks";
 import { mapaDoUsuario, marcarForaDoMapa, pontosCdf } from "@/lib/charts/dados";
 import { comNomesEmPortugues } from "@/lib/data/paises";
 import { formatarPercentil } from "@/lib/format";
-import { formatarValor, frasePosicao, resumoConversaoMundo, resumoFaixasPaises, resumoMapaMundo, type Frase, type Item } from "@/lib/resumos";
+import {
+  formatarValor,
+  frasePosicao,
+  resumoConversaoMundo,
+  resumoFaixasPaises,
+  resumoMapaMundo,
+  type Frase,
+  type Item,
+} from "@/lib/resumos";
 import { OPCOES_URL, PARSERS_ESCALA_LOG } from "@/lib/state/filtros";
 import { perfilParaApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
 import { estadoDoErro } from "./recorte";
-import { AvisoModoAcima, CartaoCamada, comoFrase, TextoResumo, useFaltaNoPerfil, useFontes } from "./resultados";
+import {
+  AvisoModoAcima,
+  CartaoCamada,
+  comoFrase,
+  TextoResumo,
+  useFaltaNoPerfil,
+  useFontes,
+} from "./resultados";
 
 type Metrica = "posicao" | "renda";
 
@@ -34,18 +52,27 @@ function ValorEmDolares({ item }: { item: Item }) {
   if (!item.resultado.disponivel || item.valor_usado === null) return null;
   return (
     <div className="max-w-2xl">
-      <h3 className="text-sm font-semibold text-foreground">O seu valor em dólares</h3>
+      <h3 className="text-sm font-semibold text-foreground">
+        O seu valor em dólares
+      </h3>
       <dl className="mt-3 grid gap-y-3 border-t border-border pt-4">
         <div>
-          <dt className="text-xs text-muted-foreground">Renda per capita usada na comparação ({item.ano})</dt>
+          <dt className="text-xs text-muted-foreground">
+            Renda per capita usada na comparação ({item.ano})
+          </dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
             {formatarValor(item.valor_usado, item.moeda)}
-            <span className="text-sm font-normal text-foreground-soft"> por dia por pessoa</span>
+            <span className="text-sm font-normal text-foreground-soft">
+              {" "}
+              por dia por pessoa
+            </span>
           </dd>
         </div>
         {item.conversoes.length ? (
           <div>
-            <dt className="text-xs text-muted-foreground">Como a calculadora chegou a este valor</dt>
+            <dt className="text-xs text-muted-foreground">
+              Como a calculadora chegou a este valor
+            </dt>
             <dd className="mt-1">
               <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-soft">
                 {item.conversoes.map((c) => (
@@ -69,7 +96,10 @@ export function AbaMundo() {
   );
   const { fonteDe } = useFontes();
   const base = hidratado ? corpoPerfil : {};
-  const filtrosAno = React.useMemo(() => (filtros.ano === null ? {} : { ano: filtros.ano }), [filtros.ano]);
+  const filtrosAno = React.useMemo(
+    () => (filtros.ano === null ? {} : { ano: filtros.ano }),
+    [filtros.ano],
+  );
   const falta = useFaltaNoPerfil("mundo_bem_estar", base);
   const podePosicionar = hidratado && !falta;
 
@@ -78,11 +108,22 @@ export function AbaMundo() {
   const itemMundo = mundo?.resultados.find((i) => i.rotulo === "mundo");
 
   const renda = useMapa("mundo_bem_estar", filtrosAno);
-  const posicoes = useMapa("mundo_bem_estar", {}, base, filtrosAno, { enabled: podePosicionar });
+  const posicoes = useMapa("mundo_bem_estar", {}, base, filtrosAno, {
+    enabled: podePosicionar,
+  });
   // nomes dos países em português (Intl.DisplayNames pelo código ISO), com queda para o nome da API
-  const rendaPt = React.useMemo(() => (renda.data ? comNomesEmPortugues(renda.data) : undefined), [renda.data]);
-  const posicoesPt = React.useMemo(() => (posicoes.data ? comNomesEmPortugues(posicoes.data) : undefined), [posicoes.data]);
-  const mapaRenda = React.useMemo(() => (rendaPt ? marcarForaDoMapa(rendaPt) : undefined), [rendaPt]);
+  const rendaPt = React.useMemo(
+    () => (renda.data ? comNomesEmPortugues(renda.data) : undefined),
+    [renda.data],
+  );
+  const posicoesPt = React.useMemo(
+    () => (posicoes.data ? comNomesEmPortugues(posicoes.data) : undefined),
+    [posicoes.data],
+  );
+  const mapaRenda = React.useMemo(
+    () => (rendaPt ? marcarForaDoMapa(rendaPt) : undefined),
+    [rendaPt],
+  );
   const mapaPosicao = React.useMemo(() => {
     const m = posicoesPt ? mapaDoUsuario(posicoesPt) : undefined;
     return m ? marcarForaDoMapa(m) : undefined;
@@ -91,13 +132,27 @@ export function AbaMundo() {
   const metrica: Metrica = escolha ?? (podePosicionar ? "posicao" : "renda");
   const mapa = metrica === "renda" ? mapaRenda : mapaPosicao;
   const erroMapa = metrica === "renda" ? renda.error : posicoes.error;
-  const foraDoMapa = (renda.data?.itens ?? []).filter((i) => i.tem_geometria === false).length;
+  const foraDoMapa = (renda.data?.itens ?? []).filter(
+    (i) => i.tem_geometria === false,
+  ).length;
 
-  const dist = useDistribuicao("mundo_bem_estar", { ...filtrosAno, pontos: 200 });
+  const dist = useDistribuicao("mundo_bem_estar", {
+    ...filtrosAno,
+    pontos: 200,
+  });
   const serie = dist.data?.series.find((s) => s.rotulo === "mundo");
   const usuario: MarcadorUsuario | undefined =
-    itemMundo?.resultado.disponivel && itemMundo.valor_usado !== null && serie && serie.ano === itemMundo.ano
-      ? { valor: itemMundo.valor_usado, percentil: itemMundo.resultado.cauda_aberta ? null : itemMundo.resultado.percentil, caudaAberta: itemMundo.resultado.cauda_aberta }
+    itemMundo?.resultado.disponivel &&
+    itemMundo.valor_usado !== null &&
+    serie &&
+    serie.ano === itemMundo.ano
+      ? {
+          valor: itemMundo.valor_usado,
+          percentil: itemMundo.resultado.cauda_aberta
+            ? null
+            : itemMundo.resultado.percentil,
+          caudaAberta: itemMundo.resultado.cauda_aberta,
+        }
       : undefined;
 
   const semPerfil = hidratado && Object.keys(corpoPerfil).length === 0;
@@ -113,11 +168,22 @@ export function AbaMundo() {
   if (rendaPt) frases.push(...resumoMapaMundo(rendaPt, BRASIL));
 
   const estadoMapa =
-    metrica === "posicao" && !podePosicionar ? "vazio" : (estadoDoErro(erroMapa) ?? (mapa ? "pronto" : "carregando"));
+    metrica === "posicao" && !podePosicionar
+      ? "vazio"
+      : (estadoDoErro(erroMapa) ?? (mapa ? "pronto" : "carregando"));
   const textoVazioMapa =
     metrica === "posicao" && !podePosicionar
-      ? { titulo: "Preencha o perfil para ver isto", descricao: falta ?? "Preencha o perfil para ver a sua posição em cada país." }
-      : { titulo: "Sem mapa para este ano", descricao: comoFrase(erroMapa?.message ?? "a calculadora não recebeu o mapa") };
+      ? {
+          titulo: "Preencha o perfil para ver isto",
+          descricao:
+            falta ?? "Preencha o perfil para ver a sua posição em cada país.",
+        }
+      : {
+          titulo: "Sem mapa para este ano",
+          descricao: comoFrase(
+            erroMapa?.message ?? "a calculadora não recebeu o mapa",
+          ),
+        };
 
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
@@ -128,7 +194,10 @@ export function AbaMundo() {
       </div>
 
       <section aria-labelledby="titulo-global" className="grid gap-6">
-        <h2 id="titulo-global" className="text-lg font-semibold text-foreground">
+        <h2
+          id="titulo-global"
+          className="border-t border-border pt-8 font-display text-2xl font-medium tracking-tight text-foreground sm:text-3xl"
+        >
           Percentil global de bem-estar
         </h2>
         {semPerfil ? (
@@ -140,7 +209,15 @@ export function AbaMundo() {
           />
         ) : mundo ? (
           <>
-            <CartaoCamada camada={mundo} modo={filtros.modo} fonteDe={fonteDe} titulo="Renda per capita entre as pessoas do mundo" itemPrincipal={itemMundo} destaque className="max-w-2xl" />
+            <CartaoCamada
+              camada={mundo}
+              modo={filtros.modo}
+              fonteDe={fonteDe}
+              titulo="Renda per capita entre as pessoas do mundo"
+              itemPrincipal={itemMundo}
+              destaque
+              className="max-w-2xl"
+            />
             {itemMundo ? <ValorEmDolares item={itemMundo} /> : null}
           </>
         ) : pos.error ? (
@@ -148,20 +225,41 @@ export function AbaMundo() {
             titulo="Renda per capita entre as pessoas do mundo"
             universo=""
             ano={null}
-            estado={{ tipo: "indisponivel", motivo: `Não foi possível calcular: ${pos.error.message}.`, acao: { rotulo: "Tentar de novo", onClick: () => void pos.refetch() } }}
+            estado={{
+              tipo: "indisponivel",
+              motivo: `Não foi possível calcular: ${pos.error.message}.`,
+              acao: {
+                rotulo: "Tentar de novo",
+                onClick: () => void pos.refetch(),
+              },
+            }}
             destaque
             className="max-w-2xl"
           />
         ) : (
-          <ResultCard titulo="Renda per capita entre as pessoas do mundo" universo="" ano={null} estado={{ tipo: "carregando" }} destaque className="max-w-2xl" />
+          <ResultCard
+            titulo="Renda per capita entre as pessoas do mundo"
+            universo=""
+            ano={null}
+            estado={{ tipo: "carregando" }}
+            destaque
+            className="max-w-2xl"
+          />
         )}
       </section>
 
-      {frases.length ? <TextoResumo frases={frases} /> : carregando || renda.isPending ? <Skeleton className="h-32 w-full max-w-prose" /> : null}
+      {frases.length ? (
+        <TextoResumo frases={frases} />
+      ) : carregando || renda.isPending ? (
+        <Skeleton className="h-32 w-full max-w-prose" />
+      ) : null}
 
       <section aria-labelledby="titulo-mapa" className="grid max-w-5xl gap-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 id="titulo-mapa" className="text-lg font-semibold text-foreground">
+          <h2
+            id="titulo-mapa"
+            className="border-t border-border pt-8 font-display text-2xl font-medium tracking-tight text-foreground sm:text-3xl"
+          >
             Os países
           </h2>
           <SegmentedControl<Metrica>
@@ -171,21 +269,49 @@ export function AbaMundo() {
             onValorChange={setEscolha}
             opcoes={[
               // No celular o texto visível encurta (o controle inteiro cabe em 320 px); o nome acessível segue completo.
-              { valor: "posicao", rotulo: <>Sua posição<span className="max-sm:sr-only"> em cada país</span></> },
-              { valor: "renda", rotulo: <>Renda diária<span className="max-sm:sr-only"> de cada país</span></> },
+              {
+                valor: "posicao",
+                rotulo: (
+                  <>
+                    Sua posição
+                    <span className="max-sm:sr-only"> em cada país</span>
+                  </>
+                ),
+              },
+              {
+                valor: "renda",
+                rotulo: (
+                  <>
+                    Renda diária
+                    <span className="max-sm:sr-only"> de cada país</span>
+                  </>
+                ),
+              },
             ]}
           />
         </div>
         <ChoroplethWorld
-          titulo={metrica === "renda" ? "Renda diária equivalente em cada país" : "Sua posição se morasse em cada país"}
-          subtitulo={mapa ? `${mapa.universo} · ${mapa.ano} · ${metrica === "renda" ? mapa.unidade : "faixa de percentil"}` : undefined}
+          titulo={
+            metrica === "renda"
+              ? "Renda diária equivalente em cada país"
+              : "Sua posição se morasse em cada país"
+          }
+          subtitulo={
+            mapa
+              ? `${mapa.universo} · ${mapa.ano} · ${metrica === "renda" ? mapa.unidade : "faixa de percentil"}`
+              : undefined
+          }
           estado={estadoMapa}
           textoVazio={textoVazioMapa}
-          onTentarDeNovo={() => void (metrica === "renda" ? renda.refetch() : posicoes.refetch())}
+          onTentarDeNovo={() =>
+            void (metrica === "renda" ? renda.refetch() : posicoes.refetch())
+          }
           mapa={mapa}
           destaque={BRASIL}
           rotuloDestaque="Brasil"
-          formatar={metrica === "posicao" ? (v) => formatarPercentil(v) : undefined}
+          formatar={
+            metrica === "posicao" ? (v) => formatarPercentil(v) : undefined
+          }
           limites={metrica === "posicao" ? LIMITES_FAIXAS : undefined}
           nota={
             mapa ? (
@@ -193,7 +319,9 @@ export function AbaMundo() {
                 {metrica === "renda"
                   ? `Cada país: a ${mapa.rotulo_metrica}. ${comoFrase(mapa.avisos.join("; ") || "valor publicado pela fonte")}`
                   : `Em cada país, a posição é uma faixa de 0,1% da população, a que contém a sua renda; o mapa pinta o piso da faixa.`}
-                {foraDoMapa ? ` ${foraDoMapa} países sem desenho na malha aparecem no ranking e em “Ver dados”, marcados “fora do mapa”.` : ""}
+                {foraDoMapa
+                  ? ` ${foraDoMapa} países sem desenho na malha aparecem no ranking e em “Ver dados”, marcados “fora do mapa”.`
+                  : ""}
                 <SourcePopover fonte={fonteDe(mapa.fonte)} />
               </span>
             ) : undefined
@@ -203,9 +331,21 @@ export function AbaMundo() {
 
       <DistributionCurve
         titulo="Renda per capita no mundo — curva de distribuição"
-        subtitulo={serie ? `${serie.universo} · ${serie.ano} · ${serie.unidade}` : undefined}
-        estado={estadoDoErro(dist.error) ?? (dist.data ? (serie ? "pronto" : "vazio") : "carregando")}
-        textoVazio={{ titulo: "Sem distribuição mundial neste ano", descricao: comoFrase(dist.error?.message ?? "a calculadora não recebeu a distribuição") }}
+        subtitulo={
+          serie
+            ? `${serie.universo} · ${serie.ano} · ${serie.unidade}`
+            : undefined
+        }
+        estado={
+          estadoDoErro(dist.error) ??
+          (dist.data ? (serie ? "pronto" : "vazio") : "carregando")
+        }
+        textoVazio={{
+          titulo: "Sem distribuição mundial neste ano",
+          descricao: comoFrase(
+            dist.error?.message ?? "a calculadora não recebeu a distribuição",
+          ),
+        }}
         onTentarDeNovo={() => void dist.refetch()}
         pontos={serie ? pontosCdf(serie) : undefined}
         moeda={serie?.moeda}

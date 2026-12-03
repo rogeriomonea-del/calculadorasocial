@@ -19,19 +19,45 @@ import { cn } from "@/lib/utils";
 const IDADE_INICIAL = 35;
 const PESSOAS_INICIAL = 1;
 
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+/**
+ * Campos de texto e de seleção sem caixa: só a borda inferior, como linha de formulário impresso.
+ * (Aplicado aqui, e não em CAMPO, para não mudar os campos de fora do painel.)
+ */
+const CAMPOS_SOBRIOS =
+  "[&_input:not([type=range])]:rounded-none [&_input:not([type=range])]:border-x-0 [&_input:not([type=range])]:border-t-0 [&_input:not([type=range])]:bg-transparent [&_select]:rounded-none [&_select]:border-x-0 [&_select]:border-t-0 [&_select]:bg-transparent";
+
+function Secao({
+  titulo,
+  children,
+}: {
+  titulo: string;
+  children: React.ReactNode;
+}) {
   return (
-    <fieldset className="grid gap-4">
-      <legend className="mb-3 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">{titulo}</legend>
+    <fieldset className="grid gap-5">
+      <legend className="mb-4 w-full border-b border-foreground pb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        {titulo}
+      </legend>
       {children}
     </fieldset>
   );
 }
 
 /** "Remover" ao lado do rótulo de um campo opcional já informado. */
-function Remover({ campo, onRemover }: { campo: string; onRemover: () => void }) {
+function Remover({
+  campo,
+  onRemover,
+}: {
+  campo: string;
+  onRemover: () => void;
+}) {
   return (
-    <Button variant="ghost" size="sm" onClick={onRemover} className="-my-2 h-11 gap-1 px-2 text-xs sm:-my-1 sm:h-7">
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={onRemover}
+      className="-my-2 h-11 gap-1 px-2 text-xs sm:-my-1 sm:h-7"
+    >
       <X aria-hidden="true" />
       Remover <span className="sr-only">{campo}</span>
     </Button>
@@ -39,7 +65,15 @@ function Remover({ campo, onRemover }: { campo: string; onRemover: () => void })
 }
 
 /** Campo opcional que ainda não foi informado: botão que passa a informá-lo e leva o foco a ele. */
-function Informar({ rotulo, descricao, onInformar }: { rotulo: string; descricao: string; onInformar: () => void }) {
+function Informar({
+  rotulo,
+  descricao,
+  onInformar,
+}: {
+  rotulo: string;
+  descricao: string;
+  onInformar: () => void;
+}) {
   return (
     <div className="grid gap-1.5">
       <p className="text-sm font-medium text-foreground">{rotulo}</p>
@@ -60,18 +94,28 @@ function Informar({ rotulo, descricao, onInformar }: { rotulo: string; descricao
 export function FormularioPerfil({ className }: { className?: string }) {
   const { perfil, definir, limpar, geracao } = usePerfil();
   const erros = validarPerfil(perfil);
-  const [focarEm, setFocarEm] = React.useState<"idade" | "pessoas" | null>(null);
+  const [focarEm, setFocarEm] = React.useState<"idade" | "pessoas" | null>(
+    null,
+  );
   const raiz = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!focarEm) return;
     // o campo numérico (idade em anos, pessoas): dá para digitar o valor exato direto
-    raiz.current?.querySelector<HTMLElement>(`[data-campo="${focarEm}"] input[inputmode="numeric"]`)?.focus();
+    raiz.current
+      ?.querySelector<HTMLElement>(
+        `[data-campo="${focarEm}"] input[inputmode="numeric"]`,
+      )
+      ?.focus();
     setFocarEm(null);
   }, [focarEm]);
 
   return (
-    <div ref={raiz} key={geracao} className={cn("grid gap-8", className)}>
+    <div
+      ref={raiz}
+      key={geracao}
+      className={cn("grid gap-10", CAMPOS_SOBRIOS, className)}
+    >
       <Secao titulo="Renda">
         <MoneyInput
           rotulo="Renda familiar mensal"
@@ -113,7 +157,10 @@ export function FormularioPerfil({ className }: { className?: string }) {
               onValorChange={(v) => definir("pessoas_na_familia", v)}
             />
             <div className="mt-1">
-              <Remover campo="pessoas na família" onRemover={() => definir("pessoas_na_familia", null)} />
+              <Remover
+                campo="pessoas na família"
+                onRemover={() => definir("pessoas_na_familia", null)}
+              />
             </div>
           </div>
         )}
@@ -147,7 +194,9 @@ export function FormularioPerfil({ className }: { className?: string }) {
           <SegmentedControl
             rotulo="Sexo"
             valor={perfil.sexo ?? "nao-informado"}
-            onValorChange={(v) => definir("sexo", v === "nao-informado" ? null : (v as Sexo))}
+            onValorChange={(v) =>
+              definir("sexo", v === "nao-informado" ? null : (v as Sexo))
+            }
             opcoes={[
               { valor: "nao-informado", rotulo: "Não informar" },
               { valor: "feminino", rotulo: "Feminino" },

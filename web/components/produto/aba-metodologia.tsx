@@ -67,10 +67,26 @@ const CORRECOES: string[] = [
   "Dados extraídos de PDFs sem conferência na fonte primária (PPC, PTAX, salário mínimo e outros) ficam fora do release até serem verificados.",
 ];
 
-function Secao({ id, titulo, children, className }: { id: string; titulo: string; children: React.ReactNode; className?: string }) {
+function Secao({
+  id,
+  titulo,
+  children,
+  className,
+}: {
+  id: string;
+  titulo: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section aria-labelledby={id} className={cn("grid min-w-0 gap-4", className)}>
-      <h2 id={id} className="text-lg font-semibold text-foreground">
+    <section
+      aria-labelledby={id}
+      className={cn("grid min-w-0 gap-4", className)}
+    >
+      <h2
+        id={id}
+        className="border-t border-border pt-8 font-display text-2xl font-medium tracking-tight text-foreground sm:text-3xl"
+      >
         {titulo}
       </h2>
       {children}
@@ -90,7 +106,14 @@ function BlocoRelease() {
       />
     );
   }
-  if (!release.data) return <Skeleton role="status" aria-label="Carregando a versão do release" className="h-24 w-full max-w-xl" />;
+  if (!release.data)
+    return (
+      <Skeleton
+        role="status"
+        aria-label="Carregando a versão do release"
+        className="h-24 w-full max-w-xl"
+      />
+    );
   const tabelas = Object.entries(release.data.tabelas);
   const conjuntos = Object.keys(release.data.linhas_por_dataset_id).length;
   const linhas: [string, React.ReactNode][] = [
@@ -104,7 +127,9 @@ function BlocoRelease() {
       {linhas.map(([rotulo, valor]) => (
         <div key={rotulo} className="min-w-0">
           <dt className="text-xs text-muted-foreground">{rotulo}</dt>
-          <dd className="mt-0.5 text-base font-semibold tabular-nums text-foreground">{valor}</dd>
+          <dd className="mt-0.5 text-base font-semibold tabular-nums text-foreground">
+            {valor}
+          </dd>
         </div>
       ))}
     </dl>
@@ -122,7 +147,9 @@ function useIrParaFonte(pronto: boolean) {
       const m = /^#fonte-(.+)$/.exec(window.location.hash);
       if (!m) return;
       const id = decodeURIComponent(m[1]!);
-      const alvo = [...document.querySelectorAll<HTMLElement>("[data-fonte]")].find((el) => el.dataset.fonte === id && el.offsetParent !== null);
+      const alvo = [
+        ...document.querySelectorAll<HTMLElement>("[data-fonte]"),
+      ].find((el) => el.dataset.fonte === id && el.offsetParent !== null);
       alvo?.scrollIntoView({ block: "center" });
       alvo?.focus({ preventScroll: true });
     }
@@ -153,78 +180,146 @@ function TabelaFontes() {
   }
   if (!fontes.data) {
     return (
-      <div role="status" aria-label="Carregando as fontes" className="grid gap-2">
+      <div
+        role="status"
+        aria-label="Carregando as fontes"
+        className="grid gap-2"
+      >
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-10 w-full" />
         ))}
       </div>
     );
   }
-  const linhas = fontes.data.flatMap((f) => f.documentos.map((d, i) => ({ f, d, chave: `${f.dataset_id}-${i}` })));
-  linhas.sort((a, b) => a.d.orgao.localeCompare(b.d.orgao, "pt-BR") || a.f.dataset_id.localeCompare(b.f.dataset_id));
+  const linhas = fontes.data.flatMap((f) =>
+    f.documentos.map((d, i) => ({ f, d, chave: `${f.dataset_id}-${i}` })),
+  );
+  linhas.sort(
+    (a, b) =>
+      a.d.orgao.localeCompare(b.d.orgao, "pt-BR") ||
+      a.f.dataset_id.localeCompare(b.f.dataset_id),
+  );
   return (
     <div className="grid min-w-0 gap-3">
       <p className="max-w-prose text-sm text-muted-foreground">
-        {fontes.data.length} conjuntos de dados. A localização exata de cada número (aba, tabela, célula) vem junto dele, no botão
-        “Fonte” de cada resultado: o catálogo lista o documento de origem de cada conjunto.
+        {fontes.data.length} conjuntos de dados. A localização exata de cada
+        número (aba, tabela, célula) vem junto dele, no botão “Fonte” de cada
+        resultado: o catálogo lista o documento de origem de cada conjunto.
       </p>
       {/* Celular: uma ficha por fonte; da largura média em diante, a tabela. */}
       <ul className="grid gap-0 md:hidden">
         {linhas.map(({ f, d, chave }) => (
-          <li key={chave} data-fonte={f.dataset_id} tabIndex={-1} className={cn("grid gap-1 border-b border-border py-3 text-sm", ALVO_FONTE)}>
+          <li
+            key={chave}
+            data-fonte={f.dataset_id}
+            tabIndex={-1}
+            className={cn(
+              "grid gap-1 border-b border-border py-3 text-sm",
+              ALVO_FONTE,
+            )}
+          >
             <p className="font-medium text-foreground">{d.orgao}</p>
-            {d.documento ? <p className="text-foreground-soft">{d.documento}</p> : null}
+            {d.documento ? (
+              <p className="text-foreground-soft">{d.documento}</p>
+            ) : null}
             <p className="text-xs text-muted-foreground">
               <span className="tabular-nums">{faixasDeAnos(f.anos)}</span>
               {f.universo ? ` · ${f.universo}` : ""}
             </p>
             <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 break-all font-mono text-2xs text-foreground-soft">{f.dataset_id}</span>
+              <span className="min-w-0 break-all font-mono text-2xs text-foreground-soft">
+                {f.dataset_id}
+              </span>
               <a
                 href={d.url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className={cn("inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm underline underline-offset-4", ANEL_FOCO)}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm underline underline-offset-4",
+                  ANEL_FOCO,
+                )}
               >
                 Abrir
                 <ArrowUpRight aria-hidden="true" className="size-4" />
-                <span className="sr-only">documento de {f.dataset_id} (abre em nova aba)</span>
+                <span className="sr-only">
+                  documento de {f.dataset_id} (abre em nova aba)
+                </span>
               </a>
             </div>
           </li>
         ))}
       </ul>
-      <div role="region" aria-label="Tabela de fontes (rola na horizontal)" tabIndex={0} className={cn("relative hidden min-w-0 overflow-x-auto rounded-sm md:block", ANEL_FOCO)}>
+      <div
+        role="region"
+        aria-label="Tabela de fontes (rola na horizontal)"
+        tabIndex={0}
+        className={cn(
+          "relative hidden min-w-0 overflow-x-auto rounded-sm md:block",
+          ANEL_FOCO,
+        )}
+      >
         <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
-          <caption className="sr-only">Fontes de dados do release, por órgão</caption>
+          <caption className="sr-only">
+            Fontes de dados do release, por órgão
+          </caption>
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
-              <th scope="col" className="py-2 pr-4 font-medium">Órgão</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Documento</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Conjunto de dados</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Anos</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Universo</th>
-              <th scope="col" className="py-2 font-medium">Link</th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Órgão
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Documento
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Conjunto de dados
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Anos
+              </th>
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Universo
+              </th>
+              <th scope="col" className="py-2 font-medium">
+                Link
+              </th>
             </tr>
           </thead>
           <tbody>
             {linhas.map(({ f, d, chave }) => (
-              <tr key={chave} data-fonte={f.dataset_id} tabIndex={-1} className={cn("border-b border-border align-top", ALVO_FONTE)}>
+              <tr
+                key={chave}
+                data-fonte={f.dataset_id}
+                tabIndex={-1}
+                className={cn("border-b border-border align-top", ALVO_FONTE)}
+              >
                 <td className="py-2.5 pr-4 text-foreground">{d.orgao}</td>
-                <td className="py-2.5 pr-4 text-foreground-soft">{d.documento ?? "—"}</td>
-                <td className="break-all py-2.5 pr-4 font-mono text-2xs text-foreground-soft">{f.dataset_id}</td>
-                <td className="whitespace-nowrap py-2.5 pr-4 tabular-nums text-foreground-soft">{faixasDeAnos(f.anos)}</td>
-                <td className="py-2.5 pr-4 text-foreground-soft">{f.universo ?? "—"}</td>
+                <td className="py-2.5 pr-4 text-foreground-soft">
+                  {d.documento ?? "—"}
+                </td>
+                <td className="break-all py-2.5 pr-4 font-mono text-2xs text-foreground-soft">
+                  {f.dataset_id}
+                </td>
+                <td className="whitespace-nowrap py-2.5 pr-4 tabular-nums text-foreground-soft">
+                  {faixasDeAnos(f.anos)}
+                </td>
+                <td className="py-2.5 pr-4 text-foreground-soft">
+                  {f.universo ?? "—"}
+                </td>
                 <td className="py-1 text-foreground">
                   <a
                     href={d.url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className={cn("inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-sm underline underline-offset-4 sm:min-h-8", ANEL_FOCO)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-sm underline underline-offset-4 sm:min-h-8",
+                      ANEL_FOCO,
+                    )}
                   >
                     Abrir
                     <ArrowUpRight aria-hidden="true" className="size-4" />
-                    <span className="sr-only">documento de {f.dataset_id} (abre em nova aba)</span>
+                    <span className="sr-only">
+                      documento de {f.dataset_id} (abre em nova aba)
+                    </span>
                   </a>
                 </td>
               </tr>
@@ -240,9 +335,13 @@ function ResumoTexto() {
   const release = useMetadados("release");
   const fontes = useMetadados("fontes");
   if (!release.data || !fontes.data) {
-    return release.error || fontes.error ? null : <Skeleton className="h-16 w-full max-w-prose" />;
+    return release.error || fontes.error ? null : (
+      <Skeleton className="h-16 w-full max-w-prose" />
+    );
   }
-  return <TextoResumo frases={[resumoMetodologia(release.data, fontes.data)]} />;
+  return (
+    <TextoResumo frases={[resumoMetodologia(release.data, fontes.data)]} />
+  );
 }
 
 /** Aba Metodologia e fontes: release, catálogo de fontes, regras de cálculo, correções e privacidade. */
@@ -250,11 +349,15 @@ export function AbaMetodologia() {
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
       <header className="max-w-3xl">
-        <h1 id="titulo-aba" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h1
+          id="titulo-aba"
+          className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+        >
           Metodologia e fontes
         </h1>
         <p className="mt-2 max-w-prose text-base leading-relaxed text-foreground-soft">
-          De onde vem cada número, como a posição é calculada e o que a calculadora se recusa a inventar.
+          De onde vem cada número, como a posição é calculada e o que a
+          calculadora se recusa a inventar.
         </p>
       </header>
 
@@ -268,23 +371,41 @@ export function AbaMetodologia() {
         <TabelaFontes />
       </Secao>
 
-      <Secao id="titulo-regras" titulo="Regras de cálculo, em linguagem simples" className="max-w-3xl">
+      <Secao
+        id="titulo-regras"
+        titulo="Regras de cálculo, em linguagem simples"
+        className="max-w-3xl"
+      >
         <ol className="grid gap-5">
           {REGRAS.map((r, i) => (
-            <li key={r.titulo} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">
-              <span className="text-sm font-semibold tabular-nums text-muted-foreground">{i + 1}.</span>
+            <li
+              key={r.titulo}
+              className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2"
+            >
+              <span className="text-sm font-semibold tabular-nums text-muted-foreground">
+                {i + 1}.
+              </span>
               <div>
-                <h3 className="text-sm font-semibold text-foreground">{r.titulo}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-foreground-soft">{r.texto}</p>
+                <h3 className="text-sm font-semibold text-foreground">
+                  {r.titulo}
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-foreground-soft">
+                  {r.texto}
+                </p>
               </div>
             </li>
           ))}
         </ol>
       </Secao>
 
-      <Secao id="titulo-correcoes" titulo="Correções conhecidas" className="max-w-3xl">
+      <Secao
+        id="titulo-correcoes"
+        titulo="Correções conhecidas"
+        className="max-w-3xl"
+      >
         <p className="text-sm text-muted-foreground">
-          Afirmações de pesquisas anteriores conferidas nos arquivos primários (registro de 01/12/2026). O que estava errado foi corrigido ou
+          Afirmações de pesquisas anteriores conferidas nos arquivos primários
+          (registro de 01/12/2026). O que estava errado foi corrigido ou
           retirado:
         </p>
         <ul className="grid list-disc gap-2 pl-5 text-sm leading-relaxed text-foreground-soft">
@@ -296,10 +417,23 @@ export function AbaMetodologia() {
 
       <Secao id="titulo-privacidade" titulo="Privacidade" className="max-w-3xl">
         <ul className="grid list-disc gap-2 pl-5 text-sm leading-relaxed text-foreground-soft">
-          <li>Os valores que você digita (renda, bens, dívidas) vão para o servidor só no corpo da requisição, para o cálculo.</li>
-          <li>O servidor não registra esses valores em log nem os guarda: cada cálculo é respondido e esquecido.</li>
-          <li>No navegador, o perfil fica só nesta aba (armazenamento da sessão) e some ao fechá-la.</li>
-          <li>O endereço da página leva só os filtros (aba, ano, UF, conceito, moeda, escala, modo). O link compartilhado só leva os seus valores se você marcar “incluir meus valores”.</li>
+          <li>
+            Os valores que você digita (renda, bens, dívidas) vão para o
+            servidor só no corpo da requisição, para o cálculo.
+          </li>
+          <li>
+            O servidor não registra esses valores em log nem os guarda: cada
+            cálculo é respondido e esquecido.
+          </li>
+          <li>
+            No navegador, o perfil fica só nesta aba (armazenamento da sessão) e
+            some ao fechá-la.
+          </li>
+          <li>
+            O endereço da página leva só os filtros (aba, ano, UF, conceito,
+            moeda, escala, modo). O link compartilhado só leva os seus valores
+            se você marcar “incluir meus valores”.
+          </li>
         </ul>
       </Secao>
     </section>

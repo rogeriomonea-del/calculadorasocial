@@ -4,7 +4,8 @@ import { useReducedMotion } from "framer-motion";
 import * as React from "react";
 
 import type { EChartsType } from "@/lib/charts/echarts";
-import { CORES } from "@/lib/charts/theme";
+import { useTemaAtivo } from "@/lib/charts/tema-ativo";
+import { type Cores, useCores } from "@/lib/charts/theme";
 import { cn } from "@/lib/utils";
 
 import { useRegistrarExportacao } from "./exportacao";
@@ -16,6 +17,8 @@ export interface ContextoOpcao {
   largura: number;
   /** Abaixo de 480 px: menos marcas de eixo, rótulos curtos. */
   compacto: boolean;
+  /** Cores do tema ativo: a opção do gráfico usa estes papéis, nunca hex. */
+  cores: Cores;
 }
 
 /** Distância além da tela em que um gráfico já começa a carregar (rolagem não vê o esqueleto). */
@@ -59,12 +62,16 @@ export function useAtivacaoGrafico(el: Element | null): boolean {
     const ativar = () => {
       cancelar ??= quandoOcioso(() => setAtivo(true));
     };
-    const observador = new IntersectionObserver((entradas) => entradas.some((e) => e.isIntersecting) && ativar(), {
-      rootMargin: MARGEM_ATIVACAO,
-    });
+    const observador = new IntersectionObserver(
+      (entradas) => entradas.some((e) => e.isIntersecting) && ativar(),
+      {
+        rootMargin: MARGEM_ATIVACAO,
+      },
+    );
     observador.observe(el);
     // O catálogo /_design é a vitrine de todos os gráficos (screenshots, e2e): lá todos ativam já.
-    if (nucleoPronto || window.location.pathname.startsWith("/_design")) ativar();
+    if (nucleoPronto || window.location.pathname.startsWith("/_design"))
+      ativar();
     else aoCarregarNucleo.add(ativar);
     return () => {
       observador.disconnect();
@@ -96,6 +103,11 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
   const reduzir = useReducedMotion() ?? false;
   const [largura, setLargura] = React.useState(0);
   const registrar = useRegistrarExportacao();
+  const tema = useTemaAtivo();
+  const cores = useCores();
+  // O exportador lê o tema no momento do clique, não o da última montagem.
+  const coresRef = React.useRef(cores);
+  coresRef.current = cores;
   const [pronto, setPronto] = React.useState(false);
 
   const [alvo, setAlvo] = React.useState<HTMLDivElement | null>(null);
@@ -126,9 +138,15 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
     // O ECharts chega num chunk próprio, só quando o gráfico está perto da tela.
     void carregarNucleo().then(({ echarts, garantirTema }) => {
       if (!vivo) return;
-      const inst = echarts.init(el, garantirTema(), { renderer: "canvas" });
+      const inst = echarts.init(el, garantirTema(tema), { renderer: "canvas" });
       instancia.current = inst;
-      desregistrar = registrar?.(() => inst.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: CORES.superficie }));
+      desregistrar = registrar?.(() =>
+        inst.getDataURL({
+          type: "png",
+          pixelRatio: 2,
+          backgroundColor: coresRef.current.superficie,
+        }),
+      );
       setPronto(true);
     });
     return () => {
@@ -138,9 +156,12 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
       instancia.current = null;
       setPronto(false);
     };
-  }, [registrar, ativo]);
+  }, [registrar, ativo, tema]);
 
-  const ctx = React.useMemo<ContextoOpcao>(() => ({ largura, compacto: largura > 0 && largura < 480 }), [largura]);
+  const ctx = React.useMemo<ContextoOpcao>(
+    () => ({ largura, compacto: largura > 0 && largura < 480, cores }),
+    [largura, cores],
+  );
   const alturaPx = typeof altura === "function" ? altura(ctx) : altura;
 
   React.useEffect(() => {
@@ -148,7 +169,12 @@ export function EChart({ opcao, altura, rotulo, className }: EChartProps) {
     if (!pronto || !inst || largura === 0) return;
     const base = opcao(ctx) as Record<string, unknown>;
     inst.setOption(
-      { animationDuration: 400, animationEasing: "cubicOut", ...base, animation: !reduzir && base.animation !== false },
+      {
+        animationDuration: 400,
+        animationEasing: "cubicOut",
+        ...base,
+        animation: !reduzir && base.animation !== false,
+      },
       { notMerge: true },
     );
     inst.resize();
