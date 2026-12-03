@@ -62,6 +62,13 @@
   "sha256": "fcc3070313cd3218fa4b004e8197598d453601cc5c1cfbc855438c60c49005f7",
   "url": "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Documentacao/dicionario_PNADC_microdados_2025_visita1_20260923.xls"
  },
+ "forbes_bilionarios_2026.json": {
+  "baixado_em": "2026-12-03T00:00:00+00:00",
+  "bytes": 771093,
+  "fonte_id": "FORBES_BILIONARIOS_2026",
+  "sha256": "68c86f6aa16b873c70b070c8e95e5e668c6a839ec38bf6c00069cac980571e0d",
+  "url": "https://www.forbes.com/forbesapi/person/billionaires/2026/position/true.json"
+ },
  "ibge_localidades_estados.json": {
   "baixado_em": "2026-12-01T17:40:10+00:00",
   "bytes": 2446,

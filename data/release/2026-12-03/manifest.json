@@ -53,6 +53,11 @@
       "caminho": "distribuicoes_extraidas_pdf.csv",
       "sha256": "2e775239fc24933cce02486af251b5025cf2008ab811f31263eb93150ff810d0"
     },
+    "forbes_bilionarios_2026.json": {
+      "baixado_em": "2026-12-03T00:00:00+00:00",
+      "sha256": "68c86f6aa16b873c70b070c8e95e5e668c6a839ec38bf6c00069cac980571e0d",
+      "url": "https://www.forbes.com/forbesapi/person/billionaires/2026/position/true.json"
+    },
     "ibge_localidades_estados.json": {
       "baixado_em": "2026-12-01T17:40:10+00:00",
       "sha256": "7ca1368dea3af83cba1af84ae8a7e88f1173c97586831d086cc8b3c1ba9c6596",
@@ -129,7 +134,7 @@
       "url": "https://api.worldbank.org/v2/country/BRA;USA/indicator/PA.NUS.PRVT.PP?format=json&per_page=500"
     }
   },
-  "gerado_em": "2026-12-03T00:53:49+00:00",
+  "gerado_em": "2026-12-03T00:59:42+00:00",
   "linhas_por_dataset_id": {
     "BCB_SGS_3694": 83,
     "BCB_SGS_433": 609,
@@ -143,6 +148,7 @@
     "FED_SCF_2025_NW_AGE": 12,
     "FED_SCF_2025_NW_ALL": 1,
     "FED_SCF_2025_NW_CUT": 4,
+    "FORBES_BILIONARIOS_2026": 3428,
     "IBGE_LOCALIDADES_UF": 27,
     "IBGE_PNADC_2025_PESSOAL": 67200,
     "IBGE_PNADC_2025_RDPC": 67200,
@@ -177,6 +183,10 @@
       "linhas": 4104,
       "sha256": "4c26cc57520f47c23722d2e25f3b0cb426d4417da9fa5b8e040a726e4d02d981"
     },
+    "bilionarios.parquet": {
+      "linhas": 3428,
+      "sha256": "cfab3b226910a69c1674c4563bf80d2f08890515ede7cd4a5bb46bb965f93bc4"
+    },
     "cambio.parquet": {
       "linhas": 83,
       "sha256": "cffde0cb170fa40fb7caf3a9c9af1276db76e6fc7612b466644d194f71ca9338"
@@ -207,11 +217,11 @@
     },
     "mundo_cdf.parquet": {
       "linhas": 36963,
-      "sha256": "6f606add19b1a319c576eed4c06aa7c3539b0f9dbce61f885415544766e95a88"
+      "sha256": "6c316c98ce8cf3dc6f2527834f986478517fef5faf8b38933a052af83f717daf"
     },
     "mundo_paises.parquet": {
       "linhas": 8066,
-      "sha256": "f2013a7e3b1b029d5b5aeb6b00474394877d919a462f1959f9c3fe09d7e950d4"
+      "sha256": "214fe14167c3c62a36a00c42777a59bd9e9d18488c67260c9cd427101b6a6c7f"
     },
     "pnadc_celulas.parquet": {
       "linhas": 1344,
