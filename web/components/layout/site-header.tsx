@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 
 import { Paleta } from "@/components/produto/paleta";
 
+import { SeletorTema } from "./seletor-tema";
+
 /** Marca: três barras crescentes (a distribuição de renda), cor sólida, sem gradiente. */
 function Marca() {
   return (
@@ -29,7 +31,10 @@ export function SiteHeader() {
           Calculadora social
         </Link>
         {/* A /_design tem a sua própria paleta de demonstração (com o mesmo atalho). */}
-        {pathname.startsWith("/_design") ? null : <Paleta />}
+        <div className="flex items-center gap-2">
+          {pathname.startsWith("/_design") ? null : <Paleta />}
+          <SeletorTema />
+        </div>
       </div>
     </header>
   );

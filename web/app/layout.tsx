@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Toaster } from "@/components/ui/toast";
 import { tokenCor } from "@/lib/design/tokens";
+import { SCRIPT_TEMA } from "@/lib/tema/preferencia";
 
 import "./globals.css";
 import { Providers } from "./providers";
@@ -33,13 +34,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: tokenCor("background").hex,
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: tokenCor("background").claro },
+    { media: "(prefers-color-scheme: dark)", color: tokenCor("background").escuro },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${texto.variable} ${display.variable}`}>
+    // suppressHydrationWarning: o script do <head> põe `data-tema` no <html> antes da hidratação.
+    <html lang="pt-BR" className={`${texto.variable} ${display.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Aplica a escolha salva antes da primeira pintura (sem piscar). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className="min-h-dvh">
         <a
           href="#conteudo"

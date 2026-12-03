@@ -4,7 +4,7 @@ import * as React from "react";
 
 import type { TabelaDados } from "@/lib/charts/csv";
 import { rotuloPercentil, type LinhaComparacao } from "@/lib/charts/dados";
-import { CORES, TAMANHO } from "@/lib/charts/theme";
+import { lerCores, TAMANHO } from "@/lib/charts/theme";
 import { formatarPercentil } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +48,7 @@ function agrupar(linhas: readonly LinhaComparacao[]) {
 
 /** Desenha a comparação num canvas 2× para exportar PNG (o gráfico na tela é DOM). */
 function desenharPng(linhas: readonly LinhaComparacao[], largura: number, fonte: string): string {
+  const cores = lerCores();
   const escala = 2;
   const alturaLinha = 40;
   const grupos = agrupar(linhas);
@@ -58,42 +59,42 @@ function desenharPng(linhas: readonly LinhaComparacao[], largura: number, fonte:
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas indisponível");
   ctx.scale(escala, escala);
-  ctx.fillStyle = CORES.fundo;
+  ctx.fillStyle = cores.fundo;
   ctx.fillRect(0, 0, largura, altura);
   const trilho = largura;
   let y = 16;
   for (const g of grupos) {
     ctx.font = `600 ${TAMANHO.rotulo}px ${fonte}`;
-    ctx.fillStyle = CORES.texto;
+    ctx.fillStyle = cores.texto;
     ctx.fillText(g.titulo, 0, y + 12);
     y += 24;
     for (const l of g.linhas) {
       ctx.font = `400 ${TAMANHO.rotulo}px ${fonte}`;
-      ctx.fillStyle = CORES.textoSuave;
+      ctx.fillStyle = cores.textoSuave;
       ctx.fillText(l.recorte, 0, y + 12, trilho - 96);
-      ctx.fillStyle = l.percentil === null ? CORES.textoSecundario : CORES.texto;
+      ctx.fillStyle = l.percentil === null ? cores.textoSecundario : cores.texto;
       ctx.font = `600 ${TAMANHO.rotulo}px ${fonte}`;
       ctx.textAlign = "right";
       ctx.fillText(rotuloValor(l), trilho, y + 12);
       ctx.textAlign = "left";
-      ctx.fillStyle = CORES.semDado;
+      ctx.fillStyle = cores.semDado;
       ctx.fillRect(0, y + 20, trilho, 6);
       if (l.empate) {
         const [de, ate] = l.empate;
-        ctx.fillStyle = CORES.populacaoFraca;
+        ctx.fillStyle = cores.populacaoFraca;
         ctx.fillRect(0, y + 20, (trilho * de) / 100, 6);
-        ctx.fillStyle = CORES.usuario;
+        ctx.fillStyle = cores.usuario;
         ctx.fillRect((trilho * de) / 100, y + 20, Math.max(2, (trilho * (ate - de)) / 100), 6);
       } else if (l.percentil !== null) {
         const x = (trilho * Math.min(l.percentil, 100)) / 100;
-        ctx.fillStyle = CORES.populacaoFraca;
+        ctx.fillStyle = cores.populacaoFraca;
         ctx.fillRect(0, y + 20, x, 6);
         ctx.beginPath();
         ctx.arc(Math.min(Math.max(x, 6), trilho - 6), y + 23, 5, 0, 2 * Math.PI);
-        ctx.fillStyle = CORES.usuario;
+        ctx.fillStyle = cores.usuario;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = CORES.fundo;
+        ctx.strokeStyle = cores.fundo;
         ctx.stroke();
       }
       y += alturaLinha;

@@ -1,101 +1,90 @@
 # Tokens de design da Calculadora social
 
-Tema **escuro derivado**, decidido pelo dono do produto no Portão 0 (opção B de `design-tokens-celestia.md`). Base: candidato `painel_demo` do Celest.ia (Next 14.2, Tailwind 3.4, padrão shadcn, Inter, raio `xl` 0,875rem, cartões com borda de 1 px, nav de topo com pills, paleta de gráficos, `profit`/`loss`, `tabular-nums`) e neutros slate do frontend legado.
+Dois temas de primeira classe, **claro** e **escuro**, com a cara de uma reportagem de dados (papel e tinta), não de painel SaaS. O claro é o padrão quando o sistema pede claro (ou não pede nada); o escuro vale quando o sistema pede escuro. O seletor no cabeçalho (sistema, claro, escuro) grava a escolha em `localStorage` e a aplica como `data-tema` no `<html>` antes da primeira pintura. Base estrutural: candidato `painel_demo` do Celest.ia (Next 14.2, Tailwind 3.4, padrão shadcn, raio `xl` 0,875rem, cartões com borda de 1 px, nav de topo com pills, `profit`/`loss`, `tabular-nums`); as cores deixaram de ser as dele (o slate de fábrica e o indigo-400 foram trocados).
 
-Implementação: `web/app/globals.css` (CSS variables em canais RGB, só `:root`, sem tema claro), `web/tailwind.config.ts` (mapeamento semântico) e `web/lib/design/tokens.ts` (registro lido pela página `/_design`). O teste `web/tests/unit/tokens.test.ts` falha se os três divergirem deste documento ou se algum par declarado ficar abaixo do contraste mínimo.
+Implementação: `web/app/globals.css` (CSS variables em canais RGB: `:root` e `[data-tema="claro"]`, `[data-tema="escuro"]` e `@media (prefers-color-scheme: dark) { :root:not([data-tema]) }`), `web/tailwind.config.ts` (mapeamento semântico, sempre por variável) e `web/lib/design/tokens.ts` (registro com um valor por tema, lido pela página `/_design`). Os gráficos leem as variáveis computadas do tema ativo (`web/lib/charts/theme.ts`) e se redesenham quando o tema muda. O teste `web/tests/unit/tokens.test.ts` falha se os três blocos do CSS divergirem do registro e deste documento, ou se algum par declarado ficar abaixo do contraste mínimo em **qualquer** dos dois temas.
 
-Convenção da coluna **origem**: "extraído de …" = valor que existe no Celest.ia (`painel_demo` = `REF` da seção 1; "legado" = candidato 3); "derivado: …" = valor criado aqui, com o motivo. Razões de contraste citadas são WCAG 2.x sobre `background` (#0f172a) salvo indicação.
+Convenção da coluna **origem**: "derivado: …" = valor criado aqui, com o motivo. Razões de contraste são WCAG 2.x, citadas como claro / escuro, medidas por `web/lib/design/tokens.ts`.
+
+Metas: texto e texto secundário >= 4,5:1; elementos gráficos e bordas de controle >= 3:1; nos dois temas.
 
 ## Cores
 
 ### Superfícies e linhas
 
-| token | valor | origem |
-|---|---|---|
-| `background` | `#0f172a` | extraído de `foreground` do painel_demo (#0f172a), invertido para fundo; é também o fundo do legado |
-| `surface` | `#1e293b` | extraído do legado (#1e293b, slate-800); ocupa o papel de `surface`/`card` do painel_demo |
-| `surface-raised` | `#283548` | derivado: ponto médio entre `surface` e `border`; no escuro a elevação vem da luminosidade, não da sombra |
-| `border` | `#334155` | extraído do legado (#334155, slate-700); papel de `border` do painel_demo |
-| `input` | `#64748b` | extraído de `muted.foreground` do painel_demo (#64748b), reaproveitado como borda de campo: precisa de 3:1 (WCAG 1.4.11) e `border` dá só 1,72:1 (3,75:1 sobre `background`, 3,07:1 sobre `surface`) |
-| `ring` | `#f8fafc` | derivado: o `ring` do painel_demo (#4f46e5) dá 2,84:1 no escuro, e indigo-400 (#818cf8) some sobre o botão primário, que tem a mesma cor; o anel passa a ser o `foreground`, com recuo de 2 px na cor do fundo |
-| `muted` | `#283548` | derivado: mesmo valor de `surface-raised`, papel de preenchimento neutro (hover, trilho de aba) como `muted` #f1f5f9 do painel_demo |
+| token | claro | escuro | origem |
+|---|---|---|---|
+| `background` | `#f5f0e4` | `#0e1a1f` | derivado: claro = papel de jornal (off-white de matiz creme, nem branco puro nem cinza-azulado); escuro = azul-petróleo profundo, no lugar do slate #0f172a de fábrica (que vinha do legado). Foreground sobre ele: 15,07:1 (claro), 15,42:1 (escuro) |
+| `surface` | `#fbf8f0` | `#14252b` | derivado: cartão. Claro: um tom acima do papel, sem sombra; escuro: um degrau mais claro que o fundo |
+| `surface-raised` | `#fffdf8` | `#1c3038` | derivado: popover, tooltip, item ativo. Claro: quase branco quente; escuro: mais um degrau (elevação pela luminosidade) |
+| `border` | `#ddd3bf` | `#2b414a` | derivado: fio discreto e quente (claro) ou petróleo (escuro). Decorativo (1,31:1 e 1,65:1 sobre `background`): quem precisa de 3:1 usa `input` |
+| `input` | `#8a7f6a` | `#5f7e88` | derivado: borda de campo, 3:1 (WCAG 1.4.11). Claro 3,47:1 sobre `background` e 3,72:1 sobre `surface`; escuro 4,07:1 e 3,63:1 |
+| `ring` | `#1f1b14` | `#f4efe2` | derivado: anel de foco na tinta de texto, visível também sobre a marca (15,07:1 claro, 15,42:1 escuro), com recuo de 2 px na cor do fundo |
+| `muted` | `#ebe4d3` | `#1c3038` | derivado: preenchimento neutro (hover, trilho); igual a `surface-raised` no escuro, um tom abaixo do papel no claro |
 
 ### Texto
 
-| token | valor | origem |
-|---|---|---|
-| `foreground` | `#f8fafc` | extraído de `background` do painel_demo (#f8fafc), invertido para texto; é também o texto do legado |
-| `foreground-soft` | `#cbd5e1` | extraído do legado (texto #cbd5e1) e de `input`/scrollbar do painel_demo; corpo de texto longo, um degrau abaixo do branco para reduzir brilho |
-| `muted-foreground` | `#94a3b8` | derivado: slate-400 no papel de `muted.foreground` (#64748b) do painel_demo; #64748b dá 3,75:1, abaixo de AA; #94a3b8 dá 6,96:1 (4,84:1 sobre `surface-raised`) |
+| token | claro | escuro | origem |
+|---|---|---|---|
+| `foreground` | `#1f1b14` | `#f4efe2` | derivado: claro = quase-preto quente (tinta); escuro = marfim. 15,07:1 / 15,42:1 sobre `background` |
+| `foreground-soft` | `#3e382d` | `#d0cbbb` | derivado: corpo de texto, um degrau abaixo do título. 10,21:1 / 10,91:1 |
+| `muted-foreground` | `#645c4c` | `#9db0b4` | derivado: rótulos, legendas, eixos. 5,81:1 / 7,84:1 sobre `background`; 6,50:1 / 6,08:1 sobre `surface-raised` (mínimo 4,5:1) |
 
-### Marca
+### Marca (o acento)
 
-| token | valor | origem |
-|---|---|---|
-| `primary` | `#818cf8` | derivado: `primary` do painel_demo (#4f46e5, indigo-600) clareado para indigo-400 para funcionar como texto e preenchimento no escuro (5,98:1; 4,90:1 sobre `surface`) |
-| `primary-foreground` | `#0f172a` | derivado: texto escuro sobre o indigo claro (5,98:1); o branco do painel_demo daria 2,98:1 |
-| `secondary` | `#283548` | derivado: neutro (igual a `surface-raised`); o indigo-950 espelhado do painel_demo fazia a marca aparecer em tudo e deixava o botão secundário com 1,1:1 sobre o fundo |
-| `secondary-foreground` | `#f8fafc` | derivado: `foreground` sobre `secondary` |
-| `accent` | `#283548` | derivado: neutro, como `secondary`; realce de item em menu e paleta |
-| `accent-foreground` | `#f8fafc` | derivado: `foreground` sobre `accent` |
+| token | claro | escuro | origem |
+|---|---|---|---|
+| `primary` | `#4338ca` | `#9aa3ff` | derivado: o único acento saturado, parente do indigo da marca Celest.ia (#4f46e5), afinado por tema: mais profundo no claro (indigo-700, 6,95:1 sobre `background`), mais luminoso no escuro (7,64:1). Reservado ao "Você", a foco e a links |
+| `primary-foreground` | `#fffdf8` | `#0e1a1f` | derivado: papel sobre o acento no claro (7,77:1), tinta de fundo sobre o acento no escuro (7,64:1) |
+| `secondary` | `#ebe4d3` | `#1c3038` | derivado: neutro (pill de navegação ativa), igual a `muted`; a marca fica só para o primário e o "Você" |
+| `secondary-foreground` | `#1f1b14` | `#f4efe2` | derivado: tinta de texto sobre `secondary` |
+| `accent` | `#ebe4d3` | `#1c3038` | derivado: neutro, como `secondary`; realce de item em menu e paleta |
+| `accent-foreground` | `#1f1b14` | `#f4efe2` | derivado: tinta de texto sobre `accent` |
 
 ### Estados
 
-| token | valor | origem |
-|---|---|---|
-| `destructive` | `#fb7185` | derivado: `destructive` do painel_demo (#e11d48, rose-600) clareado para rose-400; #e11d48 dá 3,80:1 como texto |
-| `destructive-foreground` | `#0f172a` | derivado: texto escuro sobre rose-400 (6,63:1) |
-| `success` | `#34d399` | derivado: `profit` do painel_demo (#059669, emerald-600) clareado para emerald-400; o painel_demo não tem `success`, e #059669 dá 4,74:1 sobre o fundo mas só 3,9:1 sobre `surface` |
-| `success-foreground` | `#0f172a` | derivado: texto escuro sobre emerald-400 (9,29:1) |
-| `warning` | `#fbbf24` | derivado: âmbar dos avisos do painel_demo (`text-amber-600`, #d97706) clareado para amber-400 (10,69:1) |
-| `warning-foreground` | `#0f172a` | derivado: texto escuro sobre amber-400 |
-| `profit` | `#34d399` | derivado: `profit` do painel_demo (#059669) clareado para emerald-400; igual a `success` |
-| `loss` | `#fb7185` | derivado: `loss` do painel_demo (#e11d48) clareado para rose-400; igual a `destructive` |
+| token | claro | escuro | origem |
+|---|---|---|---|
+| `destructive` | `#b3203a` | `#ff8296` | derivado: carmim profundo no claro (5,80:1), rosa-claro no escuro (7,49:1) sobre `background` |
+| `destructive-foreground` | `#fffdf8` | `#0e1a1f` | derivado: papel (claro, 6,49:1) ou tinta de fundo (escuro, 7,49:1) sobre `destructive` |
+| `success` | `#1a6b47` | `#4cd698` | derivado: verde-floresta no claro (5,70:1), verde-menta no escuro (9,59:1) |
+| `success-foreground` | `#fffdf8` | `#0e1a1f` | derivado: papel (6,38:1) ou tinta de fundo (9,59:1) sobre `success` |
+| `warning` | `#8a5300` | `#f0b53a` | derivado: âmbar queimado no claro (5,57:1; âmbar claro não passa de 4,5:1 sobre papel), âmbar luminoso no escuro (9,59:1) |
+| `warning-foreground` | `#fffdf8` | `#0e1a1f` | derivado: papel (6,23:1) ou tinta de fundo (9,59:1) sobre `warning` |
+| `profit` | `#1a6b47` | `#4cd698` | derivado: igual a `success` |
+| `loss` | `#b3203a` | `#ff8296` | derivado: igual a `destructive` |
 
 ### Gráficos (categórica, atribuída por índice)
 
-Matizes do painel_demo (`chart.1`–`chart.6`: #4f46e5, #d97706, #7c3aed, #0891b2, #e11d48, #059669) validados com o método da skill `dataviz` (`validate_palette.js`, modo escuro, OKLab ×100, simulação Machado 2009). A primeira versão (tons 400 + slate-400) **reprovou**: claridade fora da faixa escura (L 0,48–0,70) em 7 de 8, `chart-8` cinza demais (C 0,035), CVD adjacente 4,6 (esmeralda↔rosa) e visão normal 14,1 (lima↔esmeralda). A paleta atual saiu de uma busca sobre as rampas do Tailwind (passos 300–600 que cabem na faixa, C ≥ 0,10 e ≥ 3:1 sobre `background` e `surface`), fixando indigo-400 como série 1 e os cinco outros matizes do painel_demo nas posições 2–6, maximizando o pior par adjacente.
+Oito matizes sem o do acento (a série 1 é petróleo, não indigo), um conjunto por tema, todos >= 3:1 sobre `background` e `surface`: claro >= 4,14:1 e >= 4,44:1; escuro >= 5,67:1 e >= 5,06:1. Linhas e barras usam até 8 na ordem fixa, nunca recicladas; formas em que qualquer par pode se encostar levam no máximo 2 séries. "Referência" e "outros" não são série: usam `muted-foreground` e `input`. Texto nunca usa a cor da série. Distinção entre vizinhas conferida por matiz e luminosidade; **a simulação de daltonismo (validador da skill `dataviz`) não foi rodada nesta fase**.
 
-| token | valor | origem |
-|---|---|---|
-| `chart-1` | `#818cf8` | derivado: `chart.1` (indigo) no tom 400, igual a `primary` |
-| `chart-2` | `#d97706` | extraído de `chart.2` do painel_demo (âmbar-600) |
-| `chart-3` | `#0891b2` | extraído de `chart.4` do painel_demo (ciano-600) |
-| `chart-4` | `#e11d48` | extraído de `chart.5` do painel_demo (rosa-600) |
-| `chart-5` | `#8b5cf6` | derivado: `chart.3` (#7c3aed, violeta-600) no tom 500, para caber na faixa de claridade |
-| `chart-6` | `#059669` | extraído de `chart.6` do painel_demo (esmeralda-600) |
-| `chart-7` | `#d946ef` | derivado: fúcsia-500, escolhido pela busca (o painel_demo tem 6 cores) |
-| `chart-8` | `#65a30d` | derivado: lima-600, escolhido pela busca |
-
-Resultado do validador (`--mode dark`):
-
-| verificação | `--surface #1e293b` (cartão) | `--surface #0f172a` (fundo) |
-|---|---|---|
-| faixa de claridade L 0,48–0,70 | PASS, 8 de 8 | PASS |
-| croma ≥ 0,10 | PASS | PASS |
-| CVD adjacente (alvo ≥ 8) | PASS, pior 16,7 (rosa↔ciano, deutan) | PASS, 16,7 |
-| visão normal adjacente (≥ 15) | PASS, pior 27,2 (ciano↔âmbar) | PASS, 27,2 |
-| contraste ≥ 3:1 | PASS, menor 3,11:1 (rosa) | PASS, menor 3,80:1 |
-| todos os pares, 3 primeiras (`--pairs all`) | FAIL por 0,03: ciano↔indigo 14,97 na visão normal (CVD 10,4 passa) | — |
-
-Consequência: formas em que qualquer par pode se encostar (dispersão, pequenos múltiplos) levam no máximo **2 séries** (`chart-1`, `chart-2`, que passam todos os pares); o resto vira "Outros" ou faceta. Linhas e barras usam até 8 na ordem fixa, nunca recicladas. "Referência" e "outros" não são série: usam `muted-foreground` (linhas de referência) e `input` (barras não destacadas). Texto nunca usa a cor da série.
+| token | claro | escuro | origem |
+|---|---|---|---|
+| `chart-1` | `#0e7490` | `#38bdd8` | derivado: petróleo: nenhuma série tem o matiz do acento (o teste exige 25° de distância no círculo cromático) |
+| `chart-2` | `#b45309` | `#e08a24` | derivado: âmbar |
+| `chart-3` | `#be123c` | `#f0617f` | derivado: carmim |
+| `chart-4` | `#4d7c0f` | `#a3c93a` | derivado: oliva |
+| `chart-5` | `#7e22ce` | `#b07cf5` | derivado: violeta |
+| `chart-6` | `#15803d` | `#3fcf8e` | derivado: verde |
+| `chart-7` | `#c026d3` | `#e879f9` | derivado: magenta |
+| `chart-8` | `#7c5e45` | `#c7a78a` | derivado: terra (marrom-acinzentado) |
 
 ### Sequencial (mapas)
 
-Um só matiz (indigo da marca), luminância estritamente crescente: valor maior, cor mais clara (no escuro a âncora inverte: o valor baixo fica perto da superfície). A rampa anterior (indigo-900 → indigo-300, 7 passos) **reprovou** no `--ordinal`: passos 900/800/700/600 com ΔL < 0,06 e a ponta baixa a 1,28:1 do cartão. A atual tem 6 passos, indigo-600 → indigo-100, e passa: claridade monotônica, ΔL ≥ 0,06 entre vizinhos, ponta baixa a 2,33:1 de `surface` (2,84:1 de `background`; mínimo 2:1), um só matiz (4° de variação). Entre regiões do mapa vai um contorno de 1 px na cor do fundo (o vão de superfície); região sem dado usa `muted` com hachura de `border` e aparece na legenda como "sem dado".
+Um só matiz, **ocre** (OKLCH, matiz 80°), longe do indigo do acento, com luminância monotônica nos dois temas: no claro, valor maior = mais escuro (mais tinta no papel); no escuro, valor maior = mais claro. A ponta baixa fica a 2,03:1 (claro) e 2,62:1 (escuro) de `surface` (mínimo 2:1). Entre regiões do mapa vai um contorno de 1 px na cor do fundo; região sem dado usa `muted` com hachura de `input` e aparece na legenda como "sem dado".
 
-| token | valor | origem |
-|---|---|---|
-| `sequential-1` | `#64748b` | derivado: slate-500, faixa mais baixa (escala de mapa neutra: a marca fica só para o "você") |
-| `sequential-2` | `#808ea1` | derivado: interpolado entre slate-500 e slate-100 |
-| `sequential-3` | `#9ca8b7` | derivado: interpolado |
-| `sequential-4` | `#b9c1cd` | derivado: interpolado |
-| `sequential-5` | `#d5dbe3` | derivado: interpolado |
-| `sequential-6` | `#f1f5f9` | derivado: slate-100, faixa mais alta |
+| token | claro | escuro | origem |
+|---|---|---|---|
+| `sequential-1` | `#ccac76` | `#785f32` | derivado: passo 1 de 6, OKLCH, matiz 80° |
+| `sequential-2` | `#b69255` | `#9c7a3d` | derivado: passo 2 de 6, OKLCH, matiz 80° |
+| `sequential-3` | `#9f7932` | `#bf9752` | derivado: passo 3 de 6, OKLCH, matiz 80° |
+| `sequential-4` | `#876114` | `#dcb46e` | derivado: passo 4 de 6, OKLCH, matiz 80° |
+| `sequential-5` | `#694900` | `#f0cf98` | derivado: passo 5 de 6, OKLCH, matiz 80° |
+| `sequential-6` | `#483000` | `#fae9ce` | derivado: passo 6 de 6, OKLCH, matiz 80° |
 
 ## Pares de contraste verificados
 
-O teste lista os pares em `PARES_CONTRASTE` (`web/lib/design/tokens.ts`); usar um par novo na interface exige acrescentá-lo lá.
+O teste lista os pares em `PARES_CONTRASTE` (`web/lib/design/tokens.ts`) e os confere nos dois temas; usar um par novo na interface exige acrescentá-lo lá.
 
 | par | mínimo |
 |---|---|
@@ -105,7 +94,7 @@ O teste lista os pares em `PARES_CONTRASTE` (`web/lib/design/tokens.ts`); usar u
 | `ring` sobre `background`, `surface`, `surface-raised`; `input` sobre `background` e `surface` | 3:1 |
 | `chart-1` … `chart-8` sobre `background` e `surface` | 3:1 |
 
-Não declarado (e portanto proibido como texto): `primary` sobre `surface-raised` (4,16:1).
+Não declarado (e portanto proibido como texto): `primary` sobre `surface-raised`.
 
 ## Raio
 
@@ -160,7 +149,7 @@ Substituem (não estendem) as do Tailwind: `shadow-sm`, `shadow-lg` etc. não ex
 |---|---|---|
 | `shadow-none` | `none` | derivado: cartões sem sombra; no painel_demo eram `shadow-sm`, invisível sobre fundo escuro |
 | `shadow-edge` | `inset 0 1px 0 0 rgb(255 255 255 / 0.04)` | derivado: brilho de 1 px no topo de superfície elevada, substitui a sombra que o escuro esconde |
-| `shadow-overlay` | `0 12px 32px -8px rgb(2 6 23 / 0.6), 0 0 0 1px rgb(var(--border))` | derivado: equivalente escuro do `shadow-xl` de dropdown/tooltip do painel_demo, com contorno de 1 px |
+| `shadow-overlay` | `0 12px 32px -8px rgb(20 14 6 / 0.4), 0 0 0 1px rgb(var(--border))` | derivado: sombra quente (serve aos dois temas) para dropdown/tooltip, com contorno de 1 px |
 
 ## Movimento
 

@@ -8,7 +8,9 @@ import { GridComponent, MarkAreaComponent, MarkLineComponent, MarkPointComponent
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 
-import { criarTema, FONTE_PADRAO, NOME_TEMA } from "./theme";
+import type { Tema } from "@/lib/design/tokens";
+
+import { criarTema, FONTE_PADRAO, lerCores, nomeTema } from "./theme";
 
 echarts.use([
   LineChart,
@@ -23,7 +25,7 @@ echarts.use([
   CanvasRenderer,
 ]);
 
-let temaRegistrado = false;
+const temasRegistrados = new Set<Tema>();
 
 /** Família real do texto gerada pelo next/font (o canvas não lê `var(--font-texto)`). */
 function fonteDoDocumento(): string {
@@ -32,13 +34,13 @@ function fonteDoDocumento(): string {
   return familia || FONTE_PADRAO;
 }
 
-/** Registra o tema uma vez, já com a fonte do documento. */
-export function garantirTema(): string {
-  if (!temaRegistrado) {
-    echarts.registerTheme(NOME_TEMA, criarTema(fonteDoDocumento()));
-    temaRegistrado = true;
+/** Registra o tema ECharts do tema ativo (uma vez por tema), já com a fonte do documento. */
+export function garantirTema(tema: Tema): string {
+  if (!temasRegistrados.has(tema)) {
+    echarts.registerTheme(nomeTema(tema), criarTema(lerCores(tema), fonteDoDocumento()));
+    temasRegistrados.add(tema);
   }
-  return NOME_TEMA;
+  return nomeTema(tema);
 }
 
 export { echarts };

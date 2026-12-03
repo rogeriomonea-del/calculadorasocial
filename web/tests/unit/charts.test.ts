@@ -22,8 +22,8 @@ import {
   type RespostaPosicao,
   type RespostaSerieUsuario,
 } from "@/lib/charts/dados";
-import { CORES, criarTema, PALETA_CATEGORICA, PALETA_SEQUENCIAL, TOOLTIP } from "@/lib/charts/theme";
-import { SOMBRAS, TOKENS_COR } from "@/lib/design/tokens";
+import { coresDoTema, criarTema, esquecerCoresLidas, lerCores, tooltipBase } from "@/lib/charts/theme";
+import { SOMBRAS, TEMAS, TOKENS_COR, type Tema } from "@/lib/design/tokens";
 import distribuicao from "@/lib/fixtures/distribuicao-br-populacao-pc.json";
 import mapaBr from "@/lib/fixtures/mapa-br-p50.json";
 import posicao from "@/lib/fixtures/posicao-perfil.json";
@@ -31,25 +31,29 @@ import serieMundo from "@/lib/fixtures/serie-mundo-bem-estar.json";
 
 const css = readFileSync(resolve(__dirname, "../../app/globals.css"), "utf8");
 
-function variavelCss(nome: string): string {
-  const m = new RegExp(`--${nome}:\\s*(\\d+) (\\d+) (\\d+);`).exec(css);
-  if (!m) throw new Error(`--${nome} ausente no globals.css`);
+/** Valor (hex) de `--nome` no bloco CSS do tema: `:root` para o claro, `[data-tema="escuro"]` para o escuro. */
+function variavelCss(nome: string, tema: Tema): string {
+  const ini = css.indexOf(tema === "claro" ? ":root,\n  [data-tema=\"claro\"]" : "[data-tema=\"escuro\"] {");
+  const m = new RegExp(`--${nome}:\\s*(\\d+) (\\d+) (\\d+);`).exec(css.slice(ini));
+  if (!m) throw new Error(`--${nome} ausente no globals.css (${tema})`);
   return `#${[m[1], m[2], m[3]].map((c) => Number(c).toString(16).padStart(2, "0")).join("")}`;
 }
 
-describe("tema dos gráficos = tokens do globals.css", () => {
+describe.each(TEMAS)("tema dos gráficos = tokens do globals.css, tema %s", (tema) => {
+  const cores = coresDoTema(tema);
+
   it("paleta categórica do tema é a sequência --chart-1…8 do CSS", () => {
-    expect(PALETA_CATEGORICA).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => variavelCss(`chart-${n}`)));
+    expect(cores.categorica).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => variavelCss(`chart-${n}`, tema)));
   });
 
   it("escala sequencial do tema é a sequência --sequential-1…6 do CSS", () => {
-    expect(PALETA_SEQUENCIAL).toEqual([1, 2, 3, 4, 5, 6].map((n) => variavelCss(`sequential-${n}`)));
+    expect(cores.sequencial).toEqual([1, 2, 3, 4, 5, 6].map((n) => variavelCss(`sequential-${n}`, tema)));
   });
 
-  it("toda cor usada pelo tema ECharts e pelos papéis é um token", () => {
-    const tokens = new Set<string>(TOKENS_COR.map((t) => t.hex));
+  it("toda cor usada pelo tema ECharts e pelos papéis é um token do tema", () => {
+    const tokens = new Set<string>(TOKENS_COR.map((t) => t[tema]));
     // A sombra do tooltip vem do token SOMBRAS.overlay; fora dela nenhuma cor pode ser literal.
-    const texto = JSON.stringify([criarTema(), CORES, TOOLTIP]).split(SOMBRAS.overlay[0]).join("");
+    const texto = JSON.stringify([criarTema(cores), cores, tooltipBase(cores)]).split(SOMBRAS.overlay[0]).join("");
     const usados = texto.match(/#[0-9a-f]{3,8}\b/gi) ?? [];
     expect(usados.length).toBeGreaterThan(0);
     expect(usados.filter((h) => !tokens.has(h.toLowerCase()))).toEqual([]);
@@ -58,9 +62,42 @@ describe("tema dos gráficos = tokens do globals.css", () => {
   });
 
   it("o tema tem fundo transparente e grade sólida de 1 px", () => {
-    const tema = criarTema();
+    const tema = criarTema(cores);
     expect(tema.backgroundColor).toBe("transparent");
-    expect(tema.valueAxis.splitLine.lineStyle).toMatchObject({ width: 1, type: "solid", color: CORES.grade });
+    expect(tema.valueAxis.splitLine.lineStyle).toMatchObject({ width: 1, type: "solid", color: cores.grade });
+  });
+});
+
+describe("cores lidas do tema ativo (CSS variables computadas)", () => {
+  it("seguem data-tema no <html>, com a mesma paleta do registro", () => {
+    const raiz = document.documentElement;
+    esquecerCoresLidas();
+    try {
+      for (const tema of TEMAS) {
+        raiz.setAttribute("data-tema", tema);
+        const lidas = lerCores();
+        // jsdom não carrega o globals.css: sem variáveis, vale o registro do tema ativo.
+        expect(lidas.fundo).toBe(coresDoTema(tema).fundo);
+        expect(lidas.usuario).toBe(coresDoTema(tema).usuario);
+      }
+      expect(coresDoTema("claro").fundo).not.toBe(coresDoTema("escuro").fundo);
+    } finally {
+      raiz.removeAttribute("data-tema");
+    }
+  });
+
+  it("lê as variáveis quando existem", () => {
+    const raiz = document.documentElement;
+    esquecerCoresLidas();
+    try {
+      raiz.setAttribute("data-tema", "escuro");
+      raiz.style.setProperty("--background", "1 2 3");
+      expect(lerCores().fundo).toBe("#010203");
+    } finally {
+      raiz.style.removeProperty("--background");
+      raiz.removeAttribute("data-tema");
+      esquecerCoresLidas();
+    }
   });
 });
 

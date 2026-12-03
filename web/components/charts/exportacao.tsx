@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { CORES } from "@/lib/charts/theme";
+import { lerCores } from "@/lib/charts/theme";
 
 /** Devolve a imagem do gráfico como data URL PNG. */
 export type ExportadorPng = () => string | Promise<string>;
@@ -40,7 +40,7 @@ export async function svgParaPng(svg: SVGSVGElement, escala = 2): Promise<string
     canvas.height = Math.round(height * escala);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas indisponível");
-    ctx.fillStyle = CORES.superficie;
+    ctx.fillStyle = lerCores().superficie;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/png");

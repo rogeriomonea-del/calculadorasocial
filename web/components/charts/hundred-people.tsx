@@ -4,7 +4,7 @@ import * as React from "react";
 
 import type { TabelaDados } from "@/lib/charts/csv";
 import { pessoasAbaixo, rotuloPercentil } from "@/lib/charts/dados";
-import { CORES } from "@/lib/charts/theme";
+import { useCores } from "@/lib/charts/theme";
 import { formatarPercentil } from "@/lib/format";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
@@ -30,6 +30,7 @@ function Pessoa({ x, y, cor }: { x: number; y: number; cor: string }) {
 }
 
 function Pictograma({ abaixo, rotulo }: { abaixo: number; rotulo: string }) {
+  const cores = useCores();
   const svg = React.useRef<SVGSVGElement>(null);
   const registrar = useRegistrarExportacao();
   React.useEffect(() => {
@@ -53,7 +54,7 @@ function Pictograma({ abaixo, rotulo }: { abaixo: number; rotulo: string }) {
         const linha = 9 - Math.floor(i / 10);
         const coluna = i % 10;
         // Só "você" na cor da marca; quem ganha menos em neutro legível, quem ganha mais apagado.
-        const cor = i === abaixo ? CORES.usuario : i < abaixo ? CORES.populacao : CORES.populacaoFraca;
+        const cor = i === abaixo ? cores.usuario : i < abaixo ? cores.populacao : cores.populacaoFraca;
         return <Pessoa key={i} x={coluna * LADO} y={linha * LADO} cor={cor} />;
       })}
     </svg>
@@ -65,6 +66,7 @@ function Pictograma({ abaixo, rotulo }: { abaixo: number; rotulo: string }) {
  * menos que você, você, e quantas ganham mais. SVG próprio (não ECharts).
  */
 export function HundredPeople({ percentil, caudaAberta = false, estado, nota, ...moldura }: HundredPeopleProps) {
+  const cores = useCores();
   const estadoFinal = estado ?? (percentil === undefined ? "carregando" : percentil === null ? "vazio" : "pronto");
   const abaixo = percentil == null ? 0 : pessoasAbaixo(percentil);
   const acima = 99 - abaixo;
@@ -90,9 +92,9 @@ export function HundredPeople({ percentil, caudaAberta = false, estado, nota, ..
       dados={dados}
       nota={nota ?? (caudaAberta ? "Acima do último limiar publicado a fonte não detalha a distribuição: sabemos só que você está no 1% de maior renda." : undefined)}
       legenda={[
-        { rotulo: `${abaixo} ganham menos`, cor: CORES.populacao },
-        { rotulo: "Você", cor: CORES.usuario, forma: "ponto" },
-        { rotulo: `${acima} ganham mais`, cor: CORES.populacaoFraca },
+        { rotulo: `${abaixo} ganham menos`, cor: cores.populacao },
+        { rotulo: "Você", cor: cores.usuario, forma: "ponto" },
+        { rotulo: `${acima} ganham mais`, cor: cores.populacaoFraca },
       ]}
       textoVazio={{ titulo: "Sem posição para mostrar", descricao: "Preencha a renda para ver onde você fica entre 100 pessoas." }}
     >

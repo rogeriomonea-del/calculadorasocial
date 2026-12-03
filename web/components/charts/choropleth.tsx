@@ -15,10 +15,10 @@ import {
   type MoedaApi,
   type RespostaMapa,
 } from "@/lib/charts/dados";
-import { CORES, linhaTooltip, padraoHachura, PALETA_SEQUENCIAL, tituloTooltip } from "@/lib/charts/theme";
+import { linhaTooltip, padraoHachura, tituloTooltip, useCores } from "@/lib/charts/theme";
 
 import { ChartFrame, type ItemLegenda, type PropsMoldura } from "./chart-frame";
-import { EChart, useAtivacaoGrafico } from "./echart";
+import { type ContextoOpcao, EChart, useAtivacaoGrafico } from "./echart";
 import { GraficoRanking, tabelaRanking } from "./ranking-bars";
 
 type NomeMalha = "br_ufs" | "mundo";
@@ -88,7 +88,7 @@ function GraficoMapa({
   formatar: (valor: number) => string;
 }) {
   const cfg = MALHAS[malha];
-  const opcao = React.useCallback(() => {
+  const opcao = React.useCallback(({ cores }: ContextoOpcao) => {
     const hachura = padraoHachura();
     return {
       tooltip: { trigger: "item" },
@@ -105,10 +105,10 @@ function GraficoMapa({
           top: 4,
           bottom: 4,
           aspectScale: malha === "mundo" ? 1 : 0.92,
-          itemStyle: { areaColor: hachura, borderColor: CORES.fundo, borderWidth: cfg.borda },
+          itemStyle: { areaColor: hachura, borderColor: cores.fundo, borderWidth: cfg.borda },
           emphasis: {
             label: { show: false },
-            itemStyle: { areaColor: hachura, borderColor: CORES.texto, borderWidth: 1 },
+            itemStyle: { areaColor: hachura, borderColor: cores.texto, borderWidth: 1 },
           },
           label: { show: false },
           data: mapa.itens.map((i) => {
@@ -121,9 +121,9 @@ function GraficoMapa({
               itemStyle: {
                 areaColor: cor,
                 // A região de quem consulta é a única na cor da marca (contorno).
-                ...(ehDestaque ? { borderColor: CORES.usuario, borderWidth: 2 } : {}),
+                ...(ehDestaque ? { borderColor: cores.usuario, borderWidth: 2 } : {}),
               },
-              emphasis: { itemStyle: { areaColor: cor, borderColor: CORES.texto, borderWidth: 1.5 } },
+              emphasis: { itemStyle: { areaColor: cor, borderColor: cores.texto, borderWidth: 1.5 } },
               z: ehDestaque ? 3 : 1,
             };
           }),
@@ -162,6 +162,7 @@ function Choropleth({
   ...moldura
 }: ChoroplethProps & { malha: NomeMalha; comRanking?: boolean }) {
   // O esqueleto do mapa é o alvo observado: a malha só é pedida quando ele chega perto da tela.
+  const cores = useCores();
   const [alvoMapa, setAlvoMapa] = React.useState<HTMLDivElement | null>(null);
   const [estadoMalha, tentarDeNovo] = useMalha(malha, useAtivacaoGrafico(alvoMapa));
   const [modo, setModo] = React.useState<"mapa" | "ranking">("mapa");
@@ -176,12 +177,14 @@ function Choropleth({
     [mapa],
   );
   const classes = React.useMemo(
-    () => (limites ? classesComLimites(limites) : classesSequenciais(disponiveis, PALETA_SEQUENCIAL.length)),
-    [disponiveis, limites],
+    () => (limites ? classesComLimites(limites) : classesSequenciais(disponiveis, cores.sequencial.length)),
+    [disponiveis, limites, cores.sequencial.length],
   );
   const corDe = React.useCallback(
-    (v: number) => PALETA_SEQUENCIAL[Math.round((classes.classe(v) * (PALETA_SEQUENCIAL.length - 1)) / Math.max(classes.limites.length, 1))] ?? CORES.neutro,
-    [classes],
+    (v: number) =>
+      cores.sequencial[Math.round((classes.classe(v) * (cores.sequencial.length - 1)) / Math.max(classes.limites.length, 1))] ??
+      cores.neutro,
+    [classes, cores],
   );
   const ranking = React.useMemo(() => (mapa ? rankingDoMapa(mapa, destaque) : []), [mapa, destaque]);
   // No mundo (mais de 200 países) o ranking mostra os maiores e o destaque; o resto fica em Ver dados.
@@ -200,7 +203,7 @@ function Choropleth({
       ? [
           ...rotulos.map((r, i) => ({ rotulo: r, cor: corDe(i === 0 ? -Infinity : (classes.limites[i - 1] ?? 0)) })),
           { rotulo: "sem dado", forma: "hachura" as const },
-          ...(destaque && rotuloDestaque ? [{ rotulo: rotuloDestaque, cor: CORES.usuario, forma: "linha" as const }] : []),
+          ...(destaque && rotuloDestaque ? [{ rotulo: rotuloDestaque, cor: cores.usuario, forma: "linha" as const }] : []),
         ]
       : [];
 

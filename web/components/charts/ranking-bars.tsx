@@ -4,7 +4,7 @@ import * as React from "react";
 
 import type { TabelaDados } from "@/lib/charts/csv";
 import { formatarValor, formatarValorCompacto, type ItemRanking, type MoedaApi } from "@/lib/charts/dados";
-import { CORES, linhaTooltip, RAIO_BARRA_HORIZONTAL, TAMANHO, tituloTooltip } from "@/lib/charts/theme";
+import { linhaTooltip, RAIO_BARRA_HORIZONTAL, TAMANHO, tituloTooltip, useCores } from "@/lib/charts/theme";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
 import { EChart, type ContextoOpcao } from "./echart";
@@ -37,7 +37,7 @@ export function GraficoRanking({
   rotulo: string;
 }) {
   const opcao = React.useCallback(
-    ({ compacto }: ContextoOpcao) => {
+    ({ compacto, cores }: ContextoOpcao) => {
       const max = Math.max(...itens.map((i) => i.valor ?? 0));
       return {
         grid: { left: 4, right: compacto ? 56 : 72, top: 4, bottom: 4, containLabel: true },
@@ -50,10 +50,10 @@ export function GraficoRanking({
           axisLine: { show: false },
           axisLabel: {
             fontSize: TAMANHO.eixo,
-            color: CORES.textoSecundario,
+            color: cores.textoSecundario,
             // Rótulo do destaque em tinta forte; texto nunca na cor da série.
             formatter: (valor: string, i: number) => (itens[i]?.destaque ? `{d|${valor}}` : valor),
-            rich: { d: { color: CORES.texto, fontWeight: 600, fontSize: TAMANHO.eixo } },
+            rich: { d: { color: cores.texto, fontWeight: 600, fontSize: TAMANHO.eixo } },
           },
         },
         series: [
@@ -62,13 +62,13 @@ export function GraficoRanking({
             barWidth: 12,
             data: itens.map((i) => ({
               value: i.valor ?? 0,
-              itemStyle: { color: i.destaque ? CORES.usuario : CORES.neutro, borderRadius: RAIO_BARRA_HORIZONTAL },
+              itemStyle: { color: i.destaque ? cores.usuario : cores.neutro, borderRadius: RAIO_BARRA_HORIZONTAL },
               label: {
                 show: true,
                 position: "right",
                 distance: 6,
                 fontSize: TAMANHO.eixo,
-                color: i.destaque ? CORES.texto : CORES.textoSecundario,
+                color: i.destaque ? cores.texto : cores.textoSecundario,
                 fontWeight: i.destaque ? 600 : 400,
                 formatter: () => (i.valor === null ? "sem dado" : formatar(i.valor)),
               },
@@ -113,6 +113,7 @@ export function RankingBars({
   estado,
   ...moldura
 }: RankingBarsProps) {
+  const cores = useCores();
   const fmt = React.useCallback((v: number) => (formatar ? formatar(v) : formatarValorCompacto(v, moeda)), [formatar, moeda]);
   const estadoFinal = estado ?? (itens ? (itens.length ? "pronto" : "vazio") : "carregando");
   const destaque = itens?.find((i) => i.destaque);
@@ -127,7 +128,7 @@ export function RankingBars({
       forma="barras-h"
       altura={alturaRanking(Math.min(itens?.length ?? 10, 10))}
       dados={itens ? tabelaRanking(itens, rotuloValor, fmt) : undefined}
-      legenda={destaque ? [{ rotulo: rotuloDestaque, cor: CORES.usuario }, { rotulo: "Demais", cor: CORES.neutro }] : undefined}
+      legenda={destaque ? [{ rotulo: rotuloDestaque, cor: cores.usuario }, { rotulo: "Demais", cor: cores.neutro }] : undefined}
     >
       {itens?.length ? <GraficoRanking itens={itens} formatar={fmt} rotulo={descricao} /> : null}
     </ChartFrame>

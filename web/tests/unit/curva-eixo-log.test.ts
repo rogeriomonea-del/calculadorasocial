@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { opcaoCurva, type MarcadorUsuario } from "@/components/charts/distribution-curve";
 import type { PontoCdf } from "@/lib/charts/dados";
 import { echarts, garantirTema } from "@/lib/charts/echarts";
+import { coresDoTema } from "@/lib/charts/theme";
 
 // Limiares reais do IRPF (RB4, ano-calendário 2024, R$/ano) num subconjunto: a base começa em
 // P1 = R$ 0 e P2 = R$ 3, o que espremia a curva e deixava só "1" no eixo do celular.
@@ -35,8 +36,8 @@ interface Texto {
 async function desenhar(largura: number, referencias: readonly number[] = [50, 90, 99]): Promise<Texto[]> {
   const { SVGRenderer } = await import("echarts/renderers");
   echarts.use([SVGRenderer]);
-  const inst = echarts.init(null as unknown as HTMLElement, garantirTema(), { renderer: "svg", ssr: true, width: largura, height: 280 });
-  const opcao = opcaoCurva(IRPF, "BRL", "log", referencias, USUARIO, { largura, compacto: largura < 480 });
+  const inst = echarts.init(null as unknown as HTMLElement, garantirTema("claro"), { renderer: "svg", ssr: true, width: largura, height: 280 });
+  const opcao = opcaoCurva(IRPF, "BRL", "log", referencias, USUARIO, { largura, compacto: largura < 480, cores: coresDoTema("claro") });
   inst.setOption({ ...opcao, animation: false } as Parameters<typeof inst.setOption>[0]);
   const svg = inst.renderToSVGString();
   inst.dispose();

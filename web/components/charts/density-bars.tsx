@@ -14,7 +14,7 @@ import {
   type MoedaApi,
   type PontoCdf,
 } from "@/lib/charts/dados";
-import { CORES, linhaTooltip, RAIO_BARRA_VERTICAL, tituloTooltip } from "@/lib/charts/theme";
+import { linhaTooltip, RAIO_BARRA_VERTICAL, tituloTooltip, useCores } from "@/lib/charts/theme";
 import { formatarPercentil } from "@/lib/format";
 
 import { ChartFrame, type PropsMoldura } from "./chart-frame";
@@ -43,7 +43,7 @@ function opcaoDensidade(
   pontos: readonly PontoCdf[],
   moeda: MoedaApi,
   usuario: MarcadorUsuario | undefined,
-  { compacto, largura }: ContextoOpcao,
+  { compacto, largura, cores }: ContextoOpcao,
 ) {
   // Eixo de renda em log (do início da década do primeiro limiar ao P99 + faixa da cauda): em
   // linear, quase todo o dado ficava espremido no primeiro quarto do gráfico.
@@ -86,7 +86,7 @@ function opcaoDensidade(
             type: "rect",
             shape: { x: x0 + VAO / 2, y: y0, width: Math.max(x1 - x0 - VAO, 1), height: yBase - y0, r: RAIO_BARRA_VERTICAL },
             // A população em neutro; só a faixa de quem consulta leva a marca.
-            style: { fill: destaque ? CORES.usuario : CORES.neutro },
+            style: { fill: destaque ? cores.usuario : cores.neutro },
           };
         },
         tooltip: {
@@ -97,11 +97,11 @@ function opcaoDensidade(
               tituloTooltip(`${formatarValor(f.de, moeda)} a ${formatarValor(f.ate, moeda)}`) +
               linhaTooltip("Pessoas na faixa", formatarPorcentagem(f.participacao)) +
               linhaTooltip("Entre", `P${f.pDe} e P${f.pAte}`) +
-              (p.dataIndex === iUsuario ? `<div style="margin-top:4px;color:${CORES.texto}">Sua faixa</div>` : "")
+              (p.dataIndex === iUsuario ? `<div style="margin-top:4px;color:${cores.texto}">Sua faixa</div>` : "")
             );
           },
         },
-        markArea: ultimo ? areaCauda(ultimo.valor, max, topo, pTopo, largura) : undefined,
+        markArea: ultimo ? areaCauda(ultimo.valor, max, topo, pTopo, largura, cores) : undefined,
       },
     ],
   };
@@ -130,6 +130,7 @@ function tabelaDensidade(faixas: readonly FaixaDensidade[], moeda: MoedaApi, uni
  * do usuário é a única na cor da marca.
  */
 export function DensityBars({ pontos, moeda = "BRL", unidade = "R$", usuario, estado, ...moldura }: DensityBarsProps) {
+  const cores = useCores();
   const faixas = React.useMemo(() => (pontos ? faixasDensidade(pontos) : []), [pontos]);
   const estadoFinal = estado ?? (pontos ? (faixas.length ? "pronto" : "vazio") : "carregando");
   const pTopo = pontos?.[pontos.length - 1]?.percentil ?? 99;
@@ -151,8 +152,8 @@ export function DensityBars({ pontos, moeda = "BRL", unidade = "R$", usuario, es
       altura={ALTURA.normal}
       dados={faixas.length ? tabelaDensidade(faixas, moeda, unidade, pTopo) : undefined}
       legenda={[
-        ...(usuario ? [{ rotulo: "Sua faixa", cor: CORES.usuario }] : []),
-        { rotulo: usuario ? "Demais faixas" : "Faixas entre limiares", cor: CORES.neutro },
+        ...(usuario ? [{ rotulo: "Sua faixa", cor: cores.usuario }] : []),
+        { rotulo: usuario ? "Demais faixas" : "Faixas entre limiares", cor: cores.neutro },
         { rotulo: `Sem dados acima de ${formatarPercentil(pTopo)}`, forma: "hachura" as const },
       ]}
     >
