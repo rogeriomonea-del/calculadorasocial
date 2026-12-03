@@ -18,6 +18,8 @@ import pyarrow.parquet as pq
 
 from app.engine.dados import Dados
 from app.engine.tipos import Distribuicao, Fonte, Populacao, Referencia
+from app.schemas.faixas_irpf import FaixasTopo
+from app.services.faixas_irpf import faixas_topo
 
 
 class ErroRelease(RuntimeError):
@@ -314,6 +316,7 @@ class Release(Dados):
         if not self.pasta.is_dir():
             raise ErroRelease(f"o release '{self.versao}' apontado por ACTIVE não existe em {raiz}")
 
+        self._faixas_irpf: FaixasTopo | None = None
         self._dist: dict[_Chave, Distribuicao] = {}
         self._variaveis: dict[str, set[str]] = defaultdict(set)
         self._paises: dict[tuple[str, str], set[str | None]] = defaultdict(set)
@@ -772,6 +775,15 @@ class Release(Dados):
     def fontes(self) -> tuple[FonteCatalogo, ...]:
         """Catálogo das fontes por dataset_id, em ordem de dataset_id."""
         return self._catalogo
+
+    def faixas_irpf(self) -> FaixasTopo | None:
+        """As faixas mais altas do IRPF, lidas de faixas_irpf.parquet na primeira consulta (não na carga);
+        None se o release não tem a tabela."""
+        if not (self.pasta / "faixas_irpf.parquet").is_file():
+            return None
+        if self._faixas_irpf is None:
+            self._faixas_irpf = faixas_topo(self.pasta)
+        return self._faixas_irpf
 
     def fonte_auxiliar(self, dataset_id: str) -> Fonte | None:
         """Fonte de uma tabela de conversão (IPCA, PTAX, PPC, SIDRA 7526); None se o release não a tem."""

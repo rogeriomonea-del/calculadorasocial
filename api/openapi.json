@@ -1623,6 +1623,76 @@
           }
         }
       }
+    },
+    "/api/v1/irpf/faixas-topo": {
+      "get": {
+        "tags": [
+          "irpf"
+        ],
+        "summary": "Faixas Topo",
+        "description": "As 8 faixas mais altas de rendimento total do IRPF no Brasil (Grandes Números da Receita Federal),\ncom declarantes, participação e as lacunas que a fonte deixa: faixa aberta, células suprimidas.",
+        "operationId": "faixas_topo_api_v1_irpf_faixas_topo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaixasTopo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "release sem as faixas de rendimento do IRPF",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "limite de requisições por minuto excedido; ver Retry-After",
+            "headers": {
+              "Retry-After": {
+                "description": "segundos até a próxima requisição caber",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "release não carregado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2035,6 +2105,148 @@
         ],
         "title": "ErroDeCampo"
       },
+      "FaixaTopo": {
+        "properties": {
+          "faixa": {
+            "type": "string",
+            "title": "Faixa",
+            "description": "rótulo da faixa, como a fonte o publica, ex. \"De 80 a 160\""
+          },
+          "limite_inf_sm": {
+            "type": "number",
+            "title": "Limite Inf Sm",
+            "description": "limite inferior em salários mínimos"
+          },
+          "limite_sup_sm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite Sup Sm",
+            "description": "limite superior em salários mínimos; null na faixa aberta"
+          },
+          "limite_inf_brl_ano": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite Inf Brl Ano",
+            "description": "limite inferior em R$/ano: salário mínimo mensal x 12 x limite em salários mínimos (conversão inferida; ver lacunas)"
+          },
+          "limite_sup_brl_ano": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite Sup Brl Ano",
+            "description": "limite superior em R$/ano; null na faixa aberta"
+          },
+          "declarantes": {
+            "type": "integer",
+            "title": "Declarantes",
+            "description": "declarantes na faixa: soma das células publicadas; com suprimido=true é um piso"
+          },
+          "participacao": {
+            "type": "number",
+            "title": "Participacao",
+            "description": "declarantes da faixa / total de declarantes (0 a 1)"
+          },
+          "acumulado_desde_o_topo": {
+            "type": "number",
+            "title": "Acumulado Desde O Topo",
+            "description": "participação da faixa somada à de todas as faixas acima dela (0 a 1)"
+          },
+          "aberta": {
+            "type": "boolean",
+            "title": "Aberta",
+            "description": "true quando a faixa não tem teto publicado"
+          },
+          "suprimido": {
+            "type": "boolean",
+            "title": "Suprimido",
+            "description": "true quando a Receita suprimiu (x) alguma célula desta faixa"
+          },
+          "n_celulas_suprimidas": {
+            "type": "integer",
+            "title": "N Celulas Suprimidas",
+            "description": "quantas células (UF x formulário) foram suprimidas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "faixa",
+          "limite_inf_sm",
+          "limite_sup_sm",
+          "limite_inf_brl_ano",
+          "limite_sup_brl_ano",
+          "declarantes",
+          "participacao",
+          "acumulado_desde_o_topo",
+          "aberta",
+          "suprimido",
+          "n_celulas_suprimidas"
+        ],
+        "title": "FaixaTopo"
+      },
+      "FaixasTopo": {
+        "properties": {
+          "faixas": {
+            "items": {
+              "$ref": "#/components/schemas/FaixaTopo"
+            },
+            "type": "array",
+            "title": "Faixas",
+            "description": "as 8 faixas mais altas do Brasil, da mais alta para a mais baixa"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/FonteFaixas"
+          },
+          "total_declarantes": {
+            "type": "integer",
+            "title": "Total Declarantes",
+            "description": "declarantes do Brasil (Tab11 da mesma planilha)"
+          },
+          "salario_minimo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalarioMinimo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "salário mínimo usado na conversão para R$/ano"
+          },
+          "lacunas": {
+            "items": {
+              "$ref": "#/components/schemas/Lacuna"
+            },
+            "type": "array",
+            "title": "Lacunas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "faixas",
+          "fonte",
+          "total_declarantes",
+          "salario_minimo",
+          "lacunas"
+        ],
+        "title": "FaixasTopo"
+      },
       "Filtros": {
         "properties": {
           "ano": {
@@ -2286,6 +2498,37 @@
           "documentos"
         ],
         "title": "FonteCatalogo"
+      },
+      "FonteFaixas": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "dataset_id da tabela de origem no release"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo",
+            "description": "título da tabela, como na planilha da fonte"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano",
+            "description": "ano-calendário"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titulo",
+          "url",
+          "ano"
+        ],
+        "title": "FonteFaixas"
       },
       "ItemMapa": {
         "properties": {
@@ -2631,6 +2874,26 @@
           "populacao"
         ],
         "title": "ItemResultado"
+      },
+      "Lacuna": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "faixa_aberta, celulas_suprimidas, posicao_na_faixa_nao_observada, ..."
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto",
+            "description": "o que os dados não dizem, em português"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "texto"
+        ],
+        "title": "Lacuna"
       },
       "Limiares": {
         "properties": {
@@ -3897,6 +4160,30 @@
           "avisos"
         ],
         "title": "ResultadoCamada"
+      },
+      "SalarioMinimo": {
+        "properties": {
+          "valor": {
+            "type": "number",
+            "title": "Valor",
+            "description": "R$ por mês"
+          },
+          "fonte": {
+            "type": "string",
+            "title": "Fonte"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valor",
+          "fonte",
+          "ano"
+        ],
+        "title": "SalarioMinimo"
       },
       "Saude": {
         "properties": {

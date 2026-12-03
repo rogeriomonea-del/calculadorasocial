@@ -211,6 +211,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/irpf/faixas-topo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Faixas Topo
+         * @description As 8 faixas mais altas de rendimento total do IRPF no Brasil (Grandes Números da Receita Federal),
+         *     com declarantes, participação e as lacunas que a fonte deixa: faixa aberta, células suprimidas.
+         */
+        get: operations["faixas_topo_api_v1_irpf_faixas_topo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -394,6 +415,82 @@ export interface components {
              */
             mensagem: string;
         };
+        /** FaixaTopo */
+        FaixaTopo: {
+            /**
+             * Faixa
+             * @description rótulo da faixa, como a fonte o publica, ex. "De 80 a 160"
+             */
+            faixa: string;
+            /**
+             * Limite Inf Sm
+             * @description limite inferior em salários mínimos
+             */
+            limite_inf_sm: number;
+            /**
+             * Limite Sup Sm
+             * @description limite superior em salários mínimos; null na faixa aberta
+             */
+            limite_sup_sm: number | null;
+            /**
+             * Limite Inf Brl Ano
+             * @description limite inferior em R$/ano: salário mínimo mensal x 12 x limite em salários mínimos (conversão inferida; ver lacunas)
+             */
+            limite_inf_brl_ano: number | null;
+            /**
+             * Limite Sup Brl Ano
+             * @description limite superior em R$/ano; null na faixa aberta
+             */
+            limite_sup_brl_ano: number | null;
+            /**
+             * Declarantes
+             * @description declarantes na faixa: soma das células publicadas; com suprimido=true é um piso
+             */
+            declarantes: number;
+            /**
+             * Participacao
+             * @description declarantes da faixa / total de declarantes (0 a 1)
+             */
+            participacao: number;
+            /**
+             * Acumulado Desde O Topo
+             * @description participação da faixa somada à de todas as faixas acima dela (0 a 1)
+             */
+            acumulado_desde_o_topo: number;
+            /**
+             * Aberta
+             * @description true quando a faixa não tem teto publicado
+             */
+            aberta: boolean;
+            /**
+             * Suprimido
+             * @description true quando a Receita suprimiu (x) alguma célula desta faixa
+             */
+            suprimido: boolean;
+            /**
+             * N Celulas Suprimidas
+             * @description quantas células (UF x formulário) foram suprimidas
+             */
+            n_celulas_suprimidas: number;
+        };
+        /** FaixasTopo */
+        FaixasTopo: {
+            /**
+             * Faixas
+             * @description as 8 faixas mais altas do Brasil, da mais alta para a mais baixa
+             */
+            faixas: components["schemas"]["FaixaTopo"][];
+            fonte: components["schemas"]["FonteFaixas"];
+            /**
+             * Total Declarantes
+             * @description declarantes do Brasil (Tab11 da mesma planilha)
+             */
+            total_declarantes: number;
+            /** @description salário mínimo usado na conversão para R$/ano */
+            salario_minimo: components["schemas"]["SalarioMinimo"] | null;
+            /** Lacunas */
+            lacunas: components["schemas"]["Lacuna"][];
+        };
         /** Filtros */
         Filtros: {
             /**
@@ -494,6 +591,26 @@ export interface components {
             unidade: string | null;
             /** Documentos */
             documentos: components["schemas"]["Documento"][];
+        };
+        /** FonteFaixas */
+        FonteFaixas: {
+            /**
+             * Id
+             * @description dataset_id da tabela de origem no release
+             */
+            id: string;
+            /**
+             * Titulo
+             * @description título da tabela, como na planilha da fonte
+             */
+            titulo: string;
+            /** Url */
+            url: string;
+            /**
+             * Ano
+             * @description ano-calendário
+             */
+            ano: number;
         };
         /** ItemMapa */
         ItemMapa: {
@@ -623,6 +740,19 @@ export interface components {
             conversoes: string[];
             /** @description tamanho do universo e quantos ficam abaixo do perfil; null quando o release não o tem */
             populacao: components["schemas"]["Populacao"] | null;
+        };
+        /** Lacuna */
+        Lacuna: {
+            /**
+             * Codigo
+             * @description faixa_aberta, celulas_suprimidas, posicao_na_faixa_nao_observada, ...
+             */
+            codigo: string;
+            /**
+             * Texto
+             * @description o que os dados não dizem, em português
+             */
+            texto: string;
         };
         /** Limiares */
         Limiares: {
@@ -1196,6 +1326,18 @@ export interface components {
             motivo: string | null;
             /** Avisos */
             avisos: string[];
+        };
+        /** SalarioMinimo */
+        SalarioMinimo: {
+            /**
+             * Valor
+             * @description R$ por mês
+             */
+            valor: number;
+            /** Fonte */
+            fonte: string;
+            /** Ano */
+            ano: number;
         };
         /** Saude */
         Saude: {
@@ -2295,6 +2437,64 @@ export interface operations {
             };
             /** @description entrada inválida */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    faixas_topo_api_v1_irpf_faixas_topo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaixasTopo"];
+                };
+            };
+            /** @description release sem as faixas de rendimento do IRPF */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
