@@ -12,6 +12,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: `http://127.0.0.1:${PORTA}`,
+    // Os e2e existentes foram escritos para o tema escuro; o tema claro tem o seu spec (tema-claro.spec.ts).
+    colorScheme: "dark",
     trace: "off",
     screenshot: "off",
     video: "off",
