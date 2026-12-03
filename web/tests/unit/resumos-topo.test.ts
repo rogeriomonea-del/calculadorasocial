@@ -8,7 +8,14 @@ import { describe, expect, it } from "vitest";
 
 import type { components } from "@/lib/api/client";
 import posicao from "@/lib/fixtures/posicao-perfil.json";
-import { fraseContagem, frasePosicao, passoDaContagem, type CamadaResultado, type Item } from "@/lib/resumos";
+import {
+  analogiasDoTopo,
+  fraseContagem,
+  frasePosicao,
+  passoDaContagem,
+  type CamadaResultado,
+  type Item,
+} from "@/lib/resumos";
 
 type ResultadoCamada = components["schemas"]["ResultadoCamada"];
 type Populacao = components["schemas"]["Populacao"];
@@ -26,7 +33,10 @@ function perfil(
   id: string,
   rotulo: string,
   ano: number,
-  posicaoApi: { percentil: number } | { cauda: [number, number] } | { faixa: [number, number] },
+  posicaoApi:
+    | { percentil: number }
+    | { cauda: [number, number] }
+    | { faixa: [number, number] },
   total: number,
   unidade = "pessoas",
 ): { c: CamadaResultado; item: Item } {
@@ -34,12 +44,36 @@ function perfil(
   const base = c.resultados[0]!;
   const resultado: Item["resultado"] =
     "percentil" in posicaoApi
-      ? { ...base.resultado, percentil: posicaoApi.percentil, faixa: [posicaoApi.percentil, posicaoApi.percentil], cauda_aberta: false }
+      ? {
+          ...base.resultado,
+          percentil: posicaoApi.percentil,
+          faixa: [posicaoApi.percentil, posicaoApi.percentil],
+          cauda_aberta: false,
+        }
       : "cauda" in posicaoApi
-        ? { ...base.resultado, percentil: null, faixa: posicaoApi.cauda, cauda_aberta: true, rotulo: "acima de P99" }
-        : { ...base.resultado, percentil: posicaoApi.faixa[1], faixa: posicaoApi.faixa, cauda_aberta: false };
-  const abaixo = "percentil" in posicaoApi ? (total * posicaoApi.percentil) / 100 : null;
-  const populacao: Populacao = { total, unidade, fonte: FONTE, n_amostra: null, nota: null, abaixo };
+        ? {
+            ...base.resultado,
+            percentil: null,
+            faixa: posicaoApi.cauda,
+            cauda_aberta: true,
+            rotulo: "acima de P99",
+          }
+        : {
+            ...base.resultado,
+            percentil: posicaoApi.faixa[1],
+            faixa: posicaoApi.faixa,
+            cauda_aberta: false,
+          };
+  const abaixo =
+    "percentil" in posicaoApi ? (total * posicaoApi.percentil) / 100 : null;
+  const populacao: Populacao = {
+    total,
+    unidade,
+    fonte: FONTE,
+    n_amostra: null,
+    nota: null,
+    abaixo,
+  };
   return { c, item: { ...base, rotulo, ano, resultado, populacao } };
 }
 
@@ -64,10 +98,19 @@ describe("passoDaContagem — a precisão que o percentil mostrado sustenta", ()
 
 describe("fraseContagem — quantas pessoas ficam acima e abaixo", () => {
   it("IRPF P99,81 (renda pessoal de R$ 300 mil por mês): contagens arredondadas ao milhar, com universo e ano", () => {
-    const { c, item } = perfil("br_irpf", "Brasil", 2024, { percentil: P_IRPF }, TOTAL_IRPF, "declarantes");
+    const { c, item } = perfil(
+      "br_irpf",
+      "Brasil",
+      2024,
+      { percentil: P_IRPF },
+      TOTAL_IRPF,
+      "declarantes",
+    );
     const acima = (TOTAL_IRPF * (100 - P_IRPF)) / 100; // 80.168,3
     const abaixo = (TOTAL_IRPF * P_IRPF) / 100; // 41.596.330,7
-    const acimaTexto = (Math.round(acima / 1000) * 1000).toLocaleString("pt-BR");
+    const acimaTexto = (Math.round(acima / 1000) * 1000).toLocaleString(
+      "pt-BR",
+    );
     expect(acimaTexto).toBe("80.000");
     expect(fraseContagem(c, item)).toBe(
       `Cerca de ${acimaTexto} dos ${milhoes(TOTAL_IRPF)} de declarantes de IRPF (Brasil, 2024) têm renda pessoal anual maior que a sua; ` +
@@ -76,7 +119,13 @@ describe("fraseContagem — quantas pessoas ficam acima e abaixo", () => {
   });
 
   it("perfil mediano: as duas metades, em milhões", () => {
-    const { c, item } = perfil("br_populacao_pc", "Brasil", 2025, { percentil: 50.04 }, TOTAL_PC);
+    const { c, item } = perfil(
+      "br_populacao_pc",
+      "Brasil",
+      2025,
+      { percentil: 50.04 },
+      TOTAL_PC,
+    );
     const acima = (TOTAL_PC * (100 - 50.04)) / 100;
     const abaixo = (TOTAL_PC * 50.04) / 100;
     expect(fraseContagem(c, item)).toBe(
@@ -86,7 +135,14 @@ describe("fraseContagem — quantas pessoas ficam acima e abaixo", () => {
   });
 
   it("universo pequeno: o inteiro, sem 'milhões'", () => {
-    const { c, item } = perfil("br_irpf", "Roraima", 2024, { percentil: 99.5 }, 61_234, "declarantes");
+    const { c, item } = perfil(
+      "br_irpf",
+      "Roraima",
+      2024,
+      { percentil: 99.5 },
+      61_234,
+      "declarantes",
+    );
     // passo: 61.234 × 0,0001 = 6,1 → 1; acima: 306,17 → 306; abaixo: 60.927,8 → 60.928
     expect(fraseContagem(c, item)).toBe(
       "Cerca de 306 dos 61.234 declarantes de IRPF (Roraima, 2024) têm renda pessoal anual maior que a sua; cerca de 60.928 têm menor.",
@@ -94,7 +150,13 @@ describe("fraseContagem — quantas pessoas ficam acima e abaixo", () => {
   });
 
   it("cauda aberta (acima do P99): no máximo a fatia acima do último limiar, nunca um número pontual", () => {
-    const { c, item } = perfil("br_populacao_pc", "Brasil", 2025, { cauda: [99, 100] }, TOTAL_PC);
+    const { c, item } = perfil(
+      "br_populacao_pc",
+      "Brasil",
+      2025,
+      { cauda: [99, 100] },
+      TOTAL_PC,
+    );
     const fatia = (TOTAL_PC * 1) / 100; // 2.126.242,8 → para cima, ao 0,1 milhão: 2,2 milhões
     const resto = (TOTAL_PC * 99) / 100; // 210.498.041,9 → para baixo: 210,4 milhões
     const texto = fraseContagem(c, item)!;
@@ -109,18 +171,38 @@ describe("fraseContagem — quantas pessoas ficam acima e abaixo", () => {
 
   it("mundo, cauda acima do P99,9: bilhões no universo, a fatia de 0,1%", () => {
     const total = 8_141_808_944.994524;
-    const { c, item } = perfil("mundo_bem_estar", "mundo", 2024, { cauda: [99.9, 100] }, total);
+    const { c, item } = perfil(
+      "mundo_bem_estar",
+      "mundo",
+      2024,
+      { cauda: [99.9, 100] },
+      total,
+    );
     expect(fraseContagem(c, item)).toContain(
       `No máximo ${milhoes(Math.ceil((total * 0.1) / 100 / 1e5) * 1e5)} dos 8,1 bilhões de pessoas do mundo (2024) têm renda per capita maior que a sua`,
     );
   });
 
-  it("sem o tamanho do universo, nada é contado; frasePosicao leva a contagem em detalhes", () => {
-    const { c, item } = perfil("br_irpf", "Brasil", 2024, { percentil: P_IRPF }, TOTAL_IRPF, "declarantes");
+  it("sem o tamanho do universo, nada é contado; frasePosicao leva a contagem e as analogias do topo em detalhes", () => {
+    const { c, item } = perfil(
+      "br_irpf",
+      "Brasil",
+      2024,
+      { percentil: P_IRPF },
+      TOTAL_IRPF,
+      "declarantes",
+    );
     expect(fraseContagem(c, { ...item, populacao: null })).toBeNull();
-    expect(frasePosicao(c, { ...item, populacao: null }, "percentil").detalhes).toBeUndefined();
+    expect(
+      frasePosicao(c, { ...item, populacao: null }, "percentil").detalhes,
+    ).toEqual(analogiasDoTopo(c, item));
     const frase = frasePosicao(c, item, "percentil");
-    expect(frase.texto).toBe("Sua renda pessoal anual está acima de 99,81% dos declarantes de IRPF (Brasil, 2024).");
-    expect(frase.detalhes).toEqual([fraseContagem(c, item)]);
+    expect(frase.texto).toBe(
+      "Sua renda pessoal anual está acima de 99,81% dos declarantes de IRPF (Brasil, 2024).",
+    );
+    expect(frase.detalhes).toEqual([
+      fraseContagem(c, item),
+      ...analogiasDoTopo(c, item),
+    ]);
   });
 });

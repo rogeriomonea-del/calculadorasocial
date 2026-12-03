@@ -13,15 +13,35 @@
 
 import type { components } from "@/lib/api/client";
 import { emUf } from "@/lib/data/ufs";
-import { formatarContagem, formatarInteiro, formatarPercentil, formatarPessoas, formatarPorcentagemPosicao, formatarPosicao, NBSP } from "@/lib/format";
+import {
+  formatarContagem,
+  formatarInteiro,
+  formatarPercentil,
+  formatarPessoas,
+  formatarPorcentagemPosicao,
+  formatarPosicao,
+  NBSP,
+} from "@/lib/format";
 import { rotuloFaixa, type ModoExibicao } from "@/lib/state/filtros";
 
 type S = components["schemas"];
-export type CamadaResultado = Pick<S["ResultadoCamada"], "camada" | "titulo" | "universo" | "disponivel" | "motivo" | "avisos">;
+export type CamadaResultado = Pick<
+  S["ResultadoCamada"],
+  "camada" | "titulo" | "universo" | "disponivel" | "motivo" | "avisos"
+>;
 export type Item = S["ItemResultado"];
-export type SerieDistribuicao = Pick<S["Serie"], "rotulo" | "moeda" | "base_preco" | "ano" | "pontos" | "ultimo_percentil">;
+export type SerieDistribuicao = Pick<
+  S["Serie"],
+  "rotulo" | "moeda" | "base_preco" | "ano" | "pontos" | "ultimo_percentil"
+>;
 
-export type TipoFrase = "posicao" | "faixa" | "cauda-aberta" | "cauda-inferior" | "referencia" | "indisponivel";
+export type TipoFrase =
+  | "posicao"
+  | "faixa"
+  | "cauda-aberta"
+  | "cauda-inferior"
+  | "referencia"
+  | "indisponivel";
 
 export interface Frase {
   tipo: TipoFrase;
@@ -52,13 +72,22 @@ interface Descricao {
   periodo: string;
 }
 
-const RENDA_PC = { sujeito: "Sua renda domiciliar per capita", plural: false, medida: "renda domiciliar per capita" };
+const RENDA_PC = {
+  sujeito: "Sua renda domiciliar per capita",
+  plural: false,
+  medida: "renda domiciliar per capita",
+};
 
 function descrever(camada: string, item: Item): Descricao | null {
   const rotulo = item.rotulo;
   switch (camada) {
     case "br_populacao_pc":
-      return { ...RENDA_PC, grupo: "os residentes", recorte: rotulo, periodo: "por mês por pessoa" };
+      return {
+        ...RENDA_PC,
+        grupo: "os residentes",
+        recorte: rotulo,
+        periodo: "por mês por pessoa",
+      };
     case "br_populacao_pessoal":
       return {
         sujeito: "Sua renda pessoal",
@@ -99,7 +128,14 @@ function descrever(camada: string, item: Item): Descricao | null {
       };
       const grupo = grupos[rotulo];
       if (!grupo) return null;
-      return { sujeito: "Seus bens e direitos", plural: true, medida: "bens e direitos", grupo, recorte: "Brasil", periodo: "" };
+      return {
+        sujeito: "Seus bens e direitos",
+        plural: true,
+        medida: "bens e direitos",
+        grupo,
+        recorte: "Brasil",
+        periodo: "",
+      };
     }
     case "eua_renda":
       return {
@@ -112,7 +148,10 @@ function descrever(camada: string, item: Item): Descricao | null {
       };
     case "eua_patrimonio": {
       if (!rotulo.includes("famílias")) return null;
-      const grupo = rotulo === "todas as famílias" ? "as famílias americanas" : `as ${rotulo.replace("famílias", "famílias americanas")}`;
+      const grupo =
+        rotulo === "todas as famílias"
+          ? "as famílias americanas"
+          : `as ${rotulo.replace("famílias", "famílias americanas")}`;
       return {
         sujeito: "Seu patrimônio líquido, convertido em dólares,",
         plural: false,
@@ -160,7 +199,9 @@ function maiuscula(texto: string): string {
 }
 
 function parenteses(recorte: string | null, ano: number | null): string {
-  const partes = [recorte, ano === null ? null : String(ano)].filter((p): p is string => !!p);
+  const partes = [recorte, ano === null ? null : String(ano)].filter(
+    (p): p is string => !!p,
+  );
   return partes.length ? ` (${partes.join(", ")})` : "";
 }
 
@@ -177,7 +218,10 @@ const MOEDAS: Record<string, { antes: string; depois: string }> = {
 export function formatarValor(valor: number, moeda: string | null): string {
   const m = (moeda && MOEDAS[moeda]) || { antes: moeda ?? "", depois: "" };
   const casas = Math.abs(valor) < 100 ? 2 : 0;
-  const numero = valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  const numero = valor.toLocaleString("pt-BR", {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
   return `${m.antes}${m.antes ? NBSP : ""}${numero}${m.depois}`;
 }
 
@@ -185,7 +229,11 @@ function avisosDe(camada: CamadaResultado, item?: Item): string[] {
   return [...camada.avisos, ...(item?.resultado.avisos ?? [])];
 }
 
-function indisponivel(camada: CamadaResultado, motivo: string | null, item?: Item): Frase {
+function indisponivel(
+  camada: CamadaResultado,
+  motivo: string | null,
+  item?: Item,
+): Frase {
   const onde = item ? `${camada.titulo} (${item.rotulo})` : camada.titulo;
   return {
     tipo: "indisponivel",
@@ -196,13 +244,23 @@ function indisponivel(camada: CamadaResultado, motivo: string | null, item?: Ite
 
 /**
  * Frase da posição de um item de uma camada, no modo de exibição pedido. Com o tamanho do universo,
- * `detalhes` traz a contagem de quem fica acima e abaixo (`fraseContagem`).
+ * `detalhes` traz a contagem de quem fica acima e abaixo (`fraseContagem`) e, no topo (P99 em diante),
+ * analogias da fatia acima (`analogiasDoTopo`).
  */
-export function frasePosicao(camada: CamadaResultado, item: Item, modo: ModoExibicao): Frase {
+export function frasePosicao(
+  camada: CamadaResultado,
+  item: Item,
+  modo: ModoExibicao,
+): Frase {
   const frase = frasePosicaoSo(camada, item, modo);
-  if (frase.tipo === "indisponivel" || frase.tipo === "referencia") return frase;
+  if (frase.tipo === "indisponivel" || frase.tipo === "referencia")
+    return frase;
   const contagem = fraseContagem(camada, item);
-  return contagem ? { ...frase, detalhes: [contagem] } : frase;
+  const detalhes = [
+    ...(contagem ? [contagem] : []),
+    ...analogiasDoTopo(camada, item),
+  ];
+  return detalhes.length ? { ...frase, detalhes } : frase;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -227,9 +285,14 @@ type Arredondamento = "perto" | "cima" | "baixo";
  * Uma contagem arredondada a `passo` (ou a 0,1 milhão/bilhão, quando escrita por extenso): "80.000",
  * "41,6 milhões". "cima"/"baixo" arredondam para o lado que mantém verdadeiro um "no máximo"/"pelo menos".
  */
-function textoContagem(valor: number, passo: number, modo: Arredondamento): string {
+function textoContagem(
+  valor: number,
+  passo: number,
+  modo: Arredondamento,
+): string {
   const unidade = valor >= 1e9 ? 1e8 : valor >= 1e6 ? 1e5 : passo;
-  const f = modo === "cima" ? Math.ceil : modo === "baixo" ? Math.floor : Math.round;
+  const f =
+    modo === "cima" ? Math.ceil : modo === "baixo" ? Math.floor : Math.round;
   const n = f(valor / Math.max(unidade, passo)) * Math.max(unidade, passo);
   return n >= 1e6 ? formatarPessoas(n) : formatarInteiro(n);
 }
@@ -248,11 +311,15 @@ function comparativo(d: Descricao, maior: boolean): string {
  * limiar publicado); faixa (platô): de quanto a quanto; cauda inferior: "no máximo N abaixo".
  * Null sem o tamanho do universo ou sem posição.
  */
-export function fraseContagem(camada: CamadaResultado, item: Item): string | null {
+export function fraseContagem(
+  camada: CamadaResultado,
+  item: Item,
+): string | null {
   const r = item.resultado;
   const pop = item.populacao;
   const d = descrever(camada.camada, item);
-  if (!camada.disponivel || !r.disponivel || !pop || !d || pop.total <= 0) return null;
+  if (!camada.disponivel || !r.disponivel || !pop || !d || pop.total <= 0)
+    return null;
   if (r.percentil === null && !r.cauda_aberta && !r.cauda_inferior) return null;
   const [inicio, fim] = r.faixa ?? [r.percentil ?? 0, r.percentil ?? 0];
   const total = pop.total;
@@ -285,8 +352,94 @@ export function fraseContagem(camada: CamadaResultado, item: Item): string | nul
   const acima = acimaDe(p);
   const abaixo = pop.abaixo ?? abaixoDe(p);
   const textoAcima =
-    Math.round(acima / passo) === 0 ? `Menos de ${textoContagem(passo, passo, "perto")}` : `Cerca de ${textoContagem(acima, passo, "perto")}`;
+    Math.round(acima / passo) === 0
+      ? `Menos de ${textoContagem(passo, passo, "perto")}`
+      : `Cerca de ${textoContagem(acima, passo, "perto")}`;
   return `${textoAcima} ${universo} têm ${maior}; cerca de ${textoContagem(abaixo, passo, "perto")} têm ${d.plural ? "menos" : "menor"}.`;
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Analogias do topo (P99 em diante): a fatia acima, em imagens hipotéticas                    */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Ordem fixa das camadas: com a faixa, decide qual analogia cada aba abre (para não repetir a imagem em todas). */
+const ORDEM_CAMADAS = [
+  "br_populacao_pc",
+  "br_populacao_pessoal",
+  "br_condicional",
+  "br_irpf",
+  "br_patrimonio_fiscal",
+  "eua_renda",
+  "eua_patrimonio",
+  "mundo_bem_estar",
+];
+
+/** Arredonda a 2 algarismos significativos (inteiro, nunca abaixo de 1), para o lado pedido. */
+function doisAlgarismos(valor: number, modo: Arredondamento): number {
+  const limpo = Number(valor.toPrecision(9)); // tira o ruído de ponto flutuante antes de arredondar
+  const unidade = Math.max(1, 10 ** (Math.floor(Math.log10(limpo)) - 1));
+  const f =
+    modo === "cima" ? Math.ceil : modo === "baixo" ? Math.floor : Math.round;
+  return Math.max(1, f(limpo / unidade) * unidade);
+}
+
+/** Distância em centímetros: "40 centímetros", "190 centímetros", "10 metros". */
+function textoDistancia(cm: number): string {
+  if (cm >= 100 && cm % 100 === 0)
+    return `${formatarInteiro(cm / 100)} ${cm === 100 ? "metro" : "metros"}`;
+  return `${formatarInteiro(cm)} ${cm === 1 ? "centímetro" : "centímetros"}`;
+}
+
+/**
+ * Analogias para quem está no 1% do topo, todas calculadas só da fatia acima `f = (100 − p)/100`:
+ * cidade de 100 mil habitantes, estádio de 70 mil lugares, fila de 1 km, razão atrás/à frente e
+ * "quantas pessoas ao acaso até achar uma à frente". 1 analogia de P99 a <P99,5, 2 até <P99,9, 3 de
+ * P99,9 em diante; qual delas, pela camada e pela faixa (determinístico). Cauda aberta (só se sabe
+ * "acima de Pxx"): a fatia é no máximo `(100 − Pxx)/100`, então toda frase diz "no máximo"/"pelo menos",
+ * arredondada para o lado que a mantém verdadeira. Vazio fora do topo, sem posição, em faixa (platô) ou
+ * cauda inferior. Não usa o tamanho do universo: as razões valem para qualquer tamanho.
+ */
+export function analogiasDoTopo(camada: CamadaResultado, item: Item): string[] {
+  const r = item.resultado;
+  const d = descrever(camada.camada, item);
+  if (!camada.disponivel || !r.disponivel || !d || r.cauda_inferior) return [];
+  const aberta = !!r.cauda_aberta;
+  let piso: number; // percentil conhecido: a posição ou o limiar da cauda aberta
+  if (aberta) {
+    if (!r.faixa) return [];
+    piso = r.faixa[0];
+  } else {
+    if (r.percentil === null || (r.faixa && r.faixa[0] !== r.faixa[1]))
+      return [];
+    piso = Math.min(r.percentil, 99.99); // a posição é mostrada até P99,99
+  }
+  if (!(piso >= 99)) return [];
+  const faixa = piso >= 99.9 ? 2 : piso >= 99.5 ? 1 : 0;
+  const f = (100 - piso) / 100;
+  const cima: Arredondamento = "cima";
+  const baixo: Arredondamento = "baixo";
+  const perto: Arredondamento = "perto";
+  const limite = aberta ? "no máximo" : "cerca de";
+  const limiteInf = aberta ? "pelo menos" : "cerca de";
+  const m = aberta ? cima : perto; // para o que é proporcional à fatia
+  const w = aberta ? baixo : perto; // para o que é inverso dela
+  const G = `${d.grupo}${parenteses(d.recorte, item.ano)}`;
+  const cidade = () =>
+    `Se ${G} fossem uma cidade hipotética de 100 mil habitantes, ${aberta ? "" : "só "}${limite} ${formatarInteiro(doisAlgarismos(f * 1e5, m))} estariam à sua frente.`;
+  const estadio = () =>
+    `Se ${G} lotassem um estádio hipotético de 70 mil lugares, quem estaria à sua frente caberia em ${limite} ${formatarInteiro(doisAlgarismos(f * 7e4, m))} cadeiras.`;
+  const fila = () =>
+    `Se ${G} formassem uma fila de 1 quilômetro, você estaria a ${limite} ${textoDistancia(doisAlgarismos(f * 1e5, m))} da ponta.`;
+  const razao = () =>
+    `Entre ${G}, para cada pessoa à sua frente há ${limiteInf} ${formatarInteiro(doisAlgarismos((1 - f) / f, w))} atrás.`;
+  const sala = () =>
+    `Entre ${G}, seria preciso reunir ${limiteInf} ${formatarInteiro(doisAlgarismos(1 / f, w))} pessoas ao acaso para esperar encontrar uma à sua frente.`;
+  const repertorio = [cidade, estadio, fila, razao, sala];
+  const indice = Math.max(0, ORDEM_CAMADAS.indexOf(camada.camada));
+  const quantas = faixa + 1;
+  return Array.from({ length: quantas }, (_, i) =>
+    repertorio[(indice + faixa + i) % repertorio.length]!(),
+  );
 }
 
 /** "dos 41,7 milhões de declarantes de IRPF", "das 832 famílias americanas…": o total com o grupo, sem o artigo do grupo. */
@@ -298,32 +451,62 @@ function universoDe(total: number, grupo: string): string {
   return `${artigo} ${n} ${porExtenso ? "de " : ""}${nome}`;
 }
 
-function frasePosicaoSo(camada: CamadaResultado, item: Item, modo: ModoExibicao): Frase {
+function frasePosicaoSo(
+  camada: CamadaResultado,
+  item: Item,
+  modo: ModoExibicao,
+): Frase {
   if (!camada.disponivel) return indisponivel(camada, camada.motivo);
   const r = item.resultado;
   if (!r.disponivel) return indisponivel(camada, r.motivo, item);
 
   const avisos = avisosDe(camada, item);
-  const valorSemPercentil = r.percentil === null && !r.cauda_aberta && !r.cauda_inferior;
+  const valorSemPercentil =
+    r.percentil === null && !r.cauda_aberta && !r.cauda_inferior;
   if (valorSemPercentil) {
     // benchmarks ("referência") e itens informativos: o valor é da fonte, não uma posição do perfil
     const informativo = r.rotulo === "informativo";
-    const tipo = informativo ? "Informativo, sem percentil" : "Valor de referência, não é percentil";
-    const valor = item.valor_usado === null ? "" : `: ${formatarValor(item.valor_usado, item.moeda)}`;
+    const tipo = informativo
+      ? "Informativo, sem percentil"
+      : "Valor de referência, não é percentil";
+    const valor =
+      item.valor_usado === null
+        ? ""
+        : `: ${formatarValor(item.valor_usado, item.moeda)}`;
     // o rótulo da API já diz "(informativo, sem percentil)": não repetir; dívidas nos EUA são as suas, convertidas
     const rotulo = item.rotulo.replace(/\s*\(informativo, sem percentil\)/, "");
-    if (informativo && camada.camada === "eua_patrimonio" && /^dívidas/.test(rotulo)) {
-      return { tipo: "referencia", texto: `Suas dívidas, convertidas${parenteses(null, item.ano)}${valor} (sem posição).`, avisos };
+    if (
+      informativo &&
+      camada.camada === "eua_patrimonio" &&
+      /^dívidas/.test(rotulo)
+    ) {
+      return {
+        tipo: "referencia",
+        texto: `Suas dívidas, convertidas${parenteses(null, item.ano)}${valor} (sem posição).`,
+        avisos,
+      };
     }
-    return { tipo: "referencia", texto: `${tipo} — ${rotulo}${parenteses(null, item.ano)}${valor}.`, avisos };
+    return {
+      tipo: "referencia",
+      texto: `${tipo} — ${rotulo}${parenteses(null, item.ano)}${valor}.`,
+      avisos,
+    };
   }
 
   const d = descrever(camada.camada, item);
   const onde = parenteses(d ? d.recorte : item.rotulo, item.ano);
   if (!d) {
     // camada nova ainda sem template: universo e rótulo como a API os escreve
-    const pos = r.rotulo ?? (r.percentil === null ? "" : `acima de ${formatarPorcentagemPosicao(r.percentil)}`);
-    return { tipo: "posicao", texto: `${camada.titulo}: ${pos} — ${camada.universo}${onde}.`, avisos };
+    const pos =
+      r.rotulo ??
+      (r.percentil === null
+        ? ""
+        : `acima de ${formatarPorcentagemPosicao(r.percentil)}`);
+    return {
+      tipo: "posicao",
+      texto: `${camada.titulo}: ${pos} — ${camada.universo}${onde}.`,
+      avisos,
+    };
   }
   const verbo = d.plural ? "estão" : "está";
   const dele = pronome(d.grupo);
@@ -343,7 +526,9 @@ function frasePosicaoSo(camada: CamadaResultado, item: Item, modo: ModoExibicao)
       return {
         tipo: "posicao",
         texto: `Você está à frente de ${formatarContagem(pop.abaixo, pop.unidade)} em ${d.medida}, de um total de ${formatarPessoas(pop.total)} entre ${d.grupo}${onde}.`,
-        avisos: pop.nota ? [...avisos, `Total de ${pop.unidade}: ${pop.nota}.`] : avisos,
+        avisos: pop.nota
+          ? [...avisos, `Total de ${pop.unidade}: ${pop.nota}.`]
+          : avisos,
       };
     }
     return frasePosicao(camada, item, "percentil");
@@ -394,8 +579,12 @@ function frasePosicaoSo(camada: CamadaResultado, item: Item, modo: ModoExibicao)
 }
 
 /** Uma frase por item da camada; camada indisponível dá uma frase só, com o motivo. */
-export function frasesDaCamada(camada: CamadaResultado & { resultados: Item[] }, modo: ModoExibicao): Frase[] {
-  if (!camada.disponivel || camada.resultados.length === 0) return [indisponivel(camada, camada.motivo)];
+export function frasesDaCamada(
+  camada: CamadaResultado & { resultados: Item[] },
+  modo: ModoExibicao,
+): Frase[] {
+  if (!camada.disponivel || camada.resultados.length === 0)
+    return [indisponivel(camada, camada.motivo)];
   return camada.resultados.map((item) => frasePosicao(camada, item, modo));
 }
 
@@ -404,20 +593,37 @@ export function frasesDaCamada(camada: CamadaResultado & { resultados: Item[] },
  * ponto publicado da distribuição (nunca interpolado); a diferença só é feita quando item e série
  * estão no mesmo recorte, ano, moeda e base de preço.
  */
-export function fraseFalta(camada: CamadaResultado, item: Item, serie: SerieDistribuicao, alvo: number): Frase {
+export function fraseFalta(
+  camada: CamadaResultado,
+  item: Item,
+  serie: SerieDistribuicao,
+  alvo: number,
+): Frase {
   if (!camada.disponivel) return indisponivel(camada, camada.motivo);
-  if (!item.resultado.disponivel) return indisponivel(camada, item.resultado.motivo, item);
+  if (!item.resultado.disponivel)
+    return indisponivel(camada, item.resultado.motivo, item);
   const avisos = avisosDe(camada, item);
   const d = descrever(camada.camada, item);
   const p = formatarPercentil(alvo);
   if (!d || item.valor_usado === null) {
-    return indisponivel(camada, `não há valor do perfil comparável ao ${p}`, item);
+    return indisponivel(
+      camada,
+      `não há valor do perfil comparável ao ${p}`,
+      item,
+    );
   }
   const onde = parenteses(d.recorte, item.ano);
   const mesmaBase =
-    serie.rotulo === item.rotulo && serie.ano === item.ano && serie.moeda === item.moeda && serie.base_preco === item.base_preco;
+    serie.rotulo === item.rotulo &&
+    serie.ano === item.ano &&
+    serie.moeda === item.moeda &&
+    serie.base_preco === item.base_preco;
   if (!mesmaBase) {
-    return indisponivel(camada, `a distribuição recebida não é a do mesmo recorte, ano e base de preço do seu resultado`, item);
+    return indisponivel(
+      camada,
+      `a distribuição recebida não é a do mesmo recorte, ano e base de preço do seu resultado`,
+      item,
+    );
   }
   if (alvo > serie.ultimo_percentil) {
     return {
@@ -428,7 +634,11 @@ export function fraseFalta(camada: CamadaResultado, item: Item, serie: SerieDist
   }
   const ponto = serie.pontos.find((pt) => pt.percentil === alvo);
   if (!ponto) {
-    return indisponivel(camada, `o ${p} não está entre os pontos publicados da distribuição`, item);
+    return indisponivel(
+      camada,
+      `o ${p} não está entre os pontos publicados da distribuição`,
+      item,
+    );
   }
   const falta = ponto.valor - item.valor_usado;
   if (falta <= 0) {
@@ -456,7 +666,8 @@ export function descreverBasePreco(base: string | null): string | null {
   const m = /^(precos_medios|corrente|constante)_(\d{4})/.exec(base);
   if (!m) return null;
   const [, tipo, ano] = m;
-  if (tipo === "precos_medios") return `em reais de ${ano} (preços médios do ano)`;
+  if (tipo === "precos_medios")
+    return `em reais de ${ano} (preços médios do ano)`;
   if (tipo === "corrente") return `em valores correntes de ${ano}`;
   return `em dólares constantes de ${ano}`;
 }
@@ -470,15 +681,21 @@ export type CamadaComResultados = CamadaResultado & { resultados: Item[] };
 /** O item tem posição (percentil, faixa ou cauda), e não só um valor de referência. */
 function temPosicao(item: Pick<Item, "resultado">): boolean {
   const r = item.resultado;
-  return r.disponivel && (r.percentil !== null || r.cauda_aberta || r.cauda_inferior);
+  return (
+    r.disponivel && (r.percentil !== null || r.cauda_aberta || r.cauda_inferior)
+  );
 }
 
 /** "P81,47" do resultado; cauda aberta vira "acima do P99", cauda inferior "abaixo do P5". */
 export function rotuloPosicao(resultado: Item["resultado"]): string {
-  const [inicio, fim] = resultado.faixa ?? [resultado.percentil ?? 0, resultado.percentil ?? 0];
+  const [inicio, fim] = resultado.faixa ?? [
+    resultado.percentil ?? 0,
+    resultado.percentil ?? 0,
+  ];
   if (resultado.cauda_aberta) return `acima do ${formatarPercentil(inicio)}`;
   if (resultado.cauda_inferior) return `abaixo do ${formatarPercentil(fim)}`;
-  if (inicio !== fim) return `${formatarPercentil(inicio)} a ${formatarPercentil(fim)}`;
+  if (inicio !== fim)
+    return `${formatarPercentil(inicio)} a ${formatarPercentil(fim)}`;
   return formatarPosicao(resultado.percentil ?? inicio);
 }
 
@@ -496,7 +713,12 @@ export function resumoGeral(
   const pc = camadas.find((c) => c.camada === "br_populacao_pc");
   const principal = pc?.resultados[0];
   // na aba, o cartão principal já diz a posição: o resumo traz só o que ele não mostra
-  if (comPrincipal && pc) frases.push(principal ? frasePosicao(pc, principal, modo) : indisponivel(pc, pc.motivo));
+  if (comPrincipal && pc)
+    frases.push(
+      principal
+        ? frasePosicao(pc, principal, modo)
+        : indisponivel(pc, pc.motivo),
+    );
 
   const com = camadas.filter((c) => c.disponivel);
   const sem = camadas.filter((c) => !c.disponivel);
@@ -504,18 +726,27 @@ export function resumoGeral(
     tipo: "posicao",
     texto:
       `${com.length} de ${camadas.length} camadas ${com.length === 1 ? "tem" : "têm"} resultado com o seu perfil.` +
-      (sem.length ? ` Sem resultado: ${sem.map((c) => `${c.titulo} (${c.motivo ?? "indisponível"})`).join("; ")}.` : ""),
+      (sem.length
+        ? ` Sem resultado: ${sem.map((c) => `${c.titulo} (${c.motivo ?? "indisponível"})`).join("; ")}.`
+        : ""),
     avisos: [],
   });
 
   const posicoes = com.flatMap((c) =>
-    c.resultados.filter(temPosicao).map((item) => ({ c, item, p: item.resultado.faixa?.[0] ?? item.resultado.percentil ?? 0 })),
+    c.resultados
+      .filter(temPosicao)
+      .map((item) => ({
+        c,
+        item,
+        p: item.resultado.faixa?.[0] ?? item.resultado.percentil ?? 0,
+      })),
   );
   if (posicoes.length >= 2) {
     const ordenadas = [...posicoes].sort((a, b) => b.p - a.p);
     const alta = ordenadas[0]!;
     const baixa = ordenadas[ordenadas.length - 1]!;
-    const onde = (x: typeof alta) => `${rotuloPosicao(x.item.resultado)} em ${x.c.titulo.charAt(0).toLowerCase()}${x.c.titulo.slice(1)}${parenteses(x.item.rotulo, x.item.ano)}`;
+    const onde = (x: typeof alta) =>
+      `${rotuloPosicao(x.item.resultado)} em ${x.c.titulo.charAt(0).toLowerCase()}${x.c.titulo.slice(1)}${parenteses(x.item.rotulo, x.item.ano)}`;
     frases.push({
       tipo: "posicao",
       texto: `A posição mais alta é ${onde(alta)}; a mais baixa, ${onde(baixa)}. São universos diferentes: os percentis não se somam nem formam uma média.`,
@@ -527,9 +758,14 @@ export function resumoGeral(
 
 /** A posição com a preposição certa: "no P81,47", "acima do P99", "na faixa do P0 ao P19". */
 function naPosicao(resultado: Item["resultado"]): string {
-  const [inicio, fim] = resultado.faixa ?? [resultado.percentil ?? 0, resultado.percentil ?? 0];
-  if (resultado.cauda_aberta || resultado.cauda_inferior) return rotuloPosicao(resultado);
-  if (inicio !== fim) return `na faixa do ${formatarPercentil(inicio)} ao ${formatarPercentil(fim)}`;
+  const [inicio, fim] = resultado.faixa ?? [
+    resultado.percentil ?? 0,
+    resultado.percentil ?? 0,
+  ];
+  if (resultado.cauda_aberta || resultado.cauda_inferior)
+    return rotuloPosicao(resultado);
+  if (inicio !== fim)
+    return `na faixa do ${formatarPercentil(inicio)} ao ${formatarPercentil(fim)}`;
   return `no ${formatarPosicao(resultado.percentil ?? inicio)}`;
 }
 
@@ -545,17 +781,31 @@ export interface PontoSerie {
  * "Com o mesmo poder de compra, sua renda domiciliar per capita ficaria no P87,42 dos residentes
  * (Brasil) em 2012 e no P81,47 em 2025." Primeiro e último ano com resultado; a projeção é dita.
  */
-export function fraseSerie(camada: CamadaResultado, pontos: readonly PontoSerie[], rotulo: string): Frase {
+export function fraseSerie(
+  camada: CamadaResultado,
+  pontos: readonly PontoSerie[],
+  rotulo: string,
+): Frase {
   const comItem = pontos
-    .map((p) => ({ p, item: p.disponivel ? p.itens.find((i) => i.rotulo === rotulo) : undefined }))
-    .filter((x): x is { p: PontoSerie; item: Item } => !!x.item && temPosicao(x.item));
+    .map((p) => ({
+      p,
+      item: p.disponivel ? p.itens.find((i) => i.rotulo === rotulo) : undefined,
+    }))
+    .filter(
+      (x): x is { p: PontoSerie; item: Item } => !!x.item && temPosicao(x.item),
+    );
   const primeiro = comItem[0];
   const ultimo = comItem[comItem.length - 1];
   if (!primeiro || !ultimo || primeiro === ultimo) {
-    return indisponivel(camada, `não há dois anos com resultado para ${rotulo}`);
+    return indisponivel(
+      camada,
+      `não há dois anos com resultado para ${rotulo}`,
+    );
   }
   const d = descrever(camada.camada, ultimo.item);
-  const sujeito = d ? d.sujeito.replace(/^Sua /, "sua ").replace(/^Seus /, "seus ") : "a sua posição";
+  const sujeito = d
+    ? d.sujeito.replace(/^Sua /, "sua ").replace(/^Seus /, "seus ")
+    : "a sua posição";
   const grupo = d ? ` ${comDe(d.grupo)}` : "";
   const projecao = ultimo.p.projecao ? " (projeção)" : "";
   return {
@@ -576,12 +826,19 @@ export function dataDoRelease(iso: string): string {
 /** Resumo da aba Metodologia: versão e data do release, quantos conjuntos de dados e de quantos documentos. */
 export function resumoMetodologia(
   release: Pick<S["Release"], "versao" | "gerado_em">,
-  fontes: readonly Pick<S["FonteCatalogo"], "dataset_id" | "anos" | "documentos">[],
+  fontes: readonly Pick<
+    S["FonteCatalogo"],
+    "dataset_id" | "anos" | "documentos"
+  >[],
 ): Frase {
   // documentos distintos pelo link (o mesmo arquivo pode servir a vários conjuntos de dados)
-  const documentos = new Set(fontes.flatMap((f) => f.documentos.map((d) => d.url)));
+  const documentos = new Set(
+    fontes.flatMap((f) => f.documentos.map((d) => d.url)),
+  );
   const anos = fontes.flatMap((f) => f.anos);
-  const periodo = anos.length ? `, com anos de referência de ${Math.min(...anos)} a ${Math.max(...anos)}` : "";
+  const periodo = anos.length
+    ? `, com anos de referência de ${Math.min(...anos)} a ${Math.max(...anos)}`
+    : "";
   return {
     tipo: "posicao",
     texto:
@@ -612,7 +869,10 @@ export function faixasDeAnos(anos: readonly number[]): string {
 /* ------------------------------------------------------------------------------------------ */
 
 const MEDIDAS_MAPA: Record<string, { medida: string; periodo: string }> = {
-  br_populacao_pc: { medida: "renda domiciliar per capita", periodo: "por mês por pessoa" },
+  br_populacao_pc: {
+    medida: "renda domiciliar per capita",
+    periodo: "por mês por pessoa",
+  },
   br_populacao_pessoal: { medida: "renda pessoal", periodo: "por mês" },
   br_irpf: { medida: "renda dos declarantes de IRPF", periodo: "por ano" },
 };
@@ -623,7 +883,12 @@ export interface MapaValores {
   rotulo_metrica: string;
   ano: number;
   moeda: string;
-  itens: { sigla: string | null; nome: string | null; valor: number | null; disponivel: boolean }[];
+  itens: {
+    sigla: string | null;
+    nome: string | null;
+    valor: number | null;
+    disponivel: boolean;
+  }[];
 }
 
 /**
@@ -634,7 +899,10 @@ export function resumoMapaUf(mapa: MapaValores, sigla: string | null): Frase[] {
   const m = MEDIDAS_MAPA[mapa.camada] ?? { medida: mapa.camada, periodo: "" };
   const periodo = m.periodo ? ` ${m.periodo}` : "";
   const itens = mapa.itens
-    .filter((i): i is MapaValores["itens"][number] & { valor: number } => i.disponivel && i.valor !== null)
+    .filter(
+      (i): i is MapaValores["itens"][number] & { valor: number } =>
+        i.disponivel && i.valor !== null,
+    )
     .sort((a, b) => b.valor - a.valor);
   const maior = itens[0];
   const menor = itens[itens.length - 1];
@@ -676,7 +944,10 @@ export interface MapaPosicoes {
 export function resumoPosicaoUfs(mapa: MapaPosicoes): Frase | null {
   const com = mapa.itens
     .filter((i) => temPosicao(i))
-    .map((i) => ({ i, p: i.resultado.faixa?.[0] ?? i.resultado.percentil ?? 0 }))
+    .map((i) => ({
+      i,
+      p: i.resultado.faixa?.[0] ?? i.resultado.percentil ?? 0,
+    }))
     .sort((a, b) => b.p - a.p);
   const alta = com[0];
   const baixa = com[com.length - 1];
@@ -700,8 +971,18 @@ export function resumoPosicaoUfs(mapa: MapaPosicoes): Frase | null {
  * A renda anual que a API comparou (a mensal × 12, deflacionada) e os limiares do topo publicados no
  * conceito escolhido: "o limiar do P99 … é R$ 1.027.603 por ano; o do P99,99, o último publicado, …".
  */
-export function resumoDeclarantes(camada: CamadaResultado, item: Item, conceito: string, serie?: SerieDistribuicao): Frase[] {
-  if (!camada.disponivel || !item.resultado.disponivel || item.valor_usado === null) return [];
+export function resumoDeclarantes(
+  camada: CamadaResultado,
+  item: Item,
+  conceito: string,
+  serie?: SerieDistribuicao,
+): Frase[] {
+  if (
+    !camada.disponivel ||
+    !item.resultado.disponivel ||
+    item.valor_usado === null
+  )
+    return [];
   const frases: Frase[] = [
     {
       tipo: "posicao",
@@ -713,7 +994,9 @@ export function resumoDeclarantes(camada: CamadaResultado, item: Item, conceito:
     },
   ];
   const p99 = serie?.pontos.find((p) => p.percentil === 99);
-  const ultimo = serie?.pontos.find((p) => p.percentil === serie.ultimo_percentil);
+  const ultimo = serie?.pontos.find(
+    (p) => p.percentil === serie.ultimo_percentil,
+  );
   if (serie && p99 && ultimo && ultimo !== p99) {
     frases.push({
       tipo: "posicao",
@@ -734,15 +1017,25 @@ export function resumoDeclarantes(camada: CamadaResultado, item: Item, conceito:
  * Os valores que a pessoa digitou, separados, e o líquido (bens menos dívidas). Nenhuma fonte
  * brasileira da calculadora ordena dívidas nem patrimônio líquido: a frase diz isso.
  */
-export function resumoPatrimonio(bens: number | null, dividas: number | null): Frase[] {
+export function resumoPatrimonio(
+  bens: number | null,
+  dividas: number | null,
+): Frase[] {
   if (bens === null && dividas === null) return [];
   const partes = [
     bens === null ? null : `${formatarValor(bens, "BRL")} em bens`,
     dividas === null ? null : `${formatarValor(dividas, "BRL")} em dívidas`,
   ].filter((p): p is string => !!p);
-  const liquido = bens !== null && dividas !== null ? `: patrimônio líquido de ${formatarValor(bens - dividas, "BRL")}` : "";
+  const liquido =
+    bens !== null && dividas !== null
+      ? `: patrimônio líquido de ${formatarValor(bens - dividas, "BRL")}`
+      : "";
   return [
-    { tipo: "posicao", texto: `Você informou ${partes.join(" e ")}${liquido}, em valores de hoje.`, avisos: [] },
+    {
+      tipo: "posicao",
+      texto: `Você informou ${partes.join(" e ")}${liquido}, em valores de hoje.`,
+      avisos: [],
+    },
     {
       tipo: "indisponivel",
       texto:
@@ -757,7 +1050,9 @@ export function resumoPatrimonio(bens: number | null, dividas: number | null): F
 /* ------------------------------------------------------------------------------------------ */
 
 /** "renda pessoal — 35-44 anos, masculino, São Paulo" → { medida, faixa: "35-44", resto: "masculino, São Paulo" }. */
-export function partesRotuloCondicional(rotulo: string): { medida: string; faixa: string; resto: string } | null {
+export function partesRotuloCondicional(
+  rotulo: string,
+): { medida: string; faixa: string; resto: string } | null {
   const m = /^(.+) — (\S+) anos, (.+)$/.exec(rotulo);
   if (!m) return null;
   return { medida: m[1]!, faixa: m[2]!, resto: m[3]! };
@@ -768,10 +1063,16 @@ export function partesRotuloCondicional(rotulo: string): { medida: string; faixa
  * posição seria mais alta na faixa de 14 a 17 anos (P96,1) e mais baixa na de 35 a 44 anos (P74,85)
  * (masculino, São Paulo, 2025)." Os extremos são os percentis da API, cada um na distribuição da faixa.
  */
-export function resumoCicloDeVida(itens: readonly (Item | undefined)[]): Frase | null {
+export function resumoCicloDeVida(
+  itens: readonly (Item | undefined)[],
+): Frase | null {
   const com = itens
     .filter((i): i is Item => !!i && temPosicao(i))
-    .map((i) => ({ i, partes: partesRotuloCondicional(i.rotulo), p: i.resultado.faixa?.[0] ?? i.resultado.percentil ?? 0 }))
+    .map((i) => ({
+      i,
+      partes: partesRotuloCondicional(i.rotulo),
+      p: i.resultado.faixa?.[0] ?? i.resultado.percentil ?? 0,
+    }))
     .filter((x) => x.partes !== null)
     .sort((a, b) => b.p - a.p);
   const alta = com[0];
@@ -802,9 +1103,15 @@ export function conversaoDolar(item: Pick<Item, "conversoes">): string | null {
  * "Pela PPC, a sua renda entra como US$ 44.037 por ano (P25,75): convertido em US$ pela PPC de 2025
  * (2,5815 R$ por US$ internacional). Pelo câmbio, como US$ 20.353 (P10,29): …".
  */
-export function resumoConversaoEua(medida: string, periodo: string, ppc: Item | undefined, cambio: Item | undefined): Frase[] {
+export function resumoConversaoEua(
+  medida: string,
+  periodo: string,
+  ppc: Item | undefined,
+  cambio: Item | undefined,
+): Frase[] {
   const uma = (nome: string, item: Item | undefined): string | null => {
-    if (!item || !item.resultado.disponivel || item.valor_usado === null) return null;
+    if (!item || !item.resultado.disponivel || item.valor_usado === null)
+      return null;
     const conv = conversaoDolar(item);
     const pos = temPosicao(item) ? ` (${rotuloPosicao(item.resultado)})` : "";
     return `${nome}, ${formatarValor(item.valor_usado, item.moeda)}${periodo ? ` ${periodo}` : ""}${pos}${conv ? ` — ${conv}` : ""}`;
@@ -812,7 +1119,13 @@ export function resumoConversaoEua(medida: string, periodo: string, ppc: Item | 
   const a = uma("pela PPC", ppc);
   const b = uma("pelo câmbio", cambio);
   if (!a || !b || !ppc || !cambio) return [];
-  const frases: Frase[] = [{ tipo: "posicao", texto: `Em dólares, a sua ${medida} vale: ${a}; ${b}.`, avisos: [] }];
+  const frases: Frase[] = [
+    {
+      tipo: "posicao",
+      texto: `Em dólares, a sua ${medida} vale: ${a}; ${b}.`,
+      avisos: [],
+    },
+  ];
   if (ppc.valor_usado! > cambio.valor_usado!) {
     frases.push({
       tipo: "posicao",
@@ -842,8 +1155,11 @@ export function resumoConversaoEua(medida: string, periodo: string, ppc: Item | 
  * A camada mundo_bem_estar é sempre em US$ PPC 2021 por dia por pessoa (como em `resumoMapaMundo`).
  */
 export function resumoConversaoMundo(item: Item | undefined): Frase | null {
-  if (!item || !item.resultado.disponivel || item.valor_usado === null) return null;
-  const passos = item.conversoes.length ? `: ${item.conversoes.join("; ")}` : "";
+  if (!item || !item.resultado.disponivel || item.valor_usado === null)
+    return null;
+  const passos = item.conversoes.length
+    ? `: ${item.conversoes.join("; ")}`
+    : "";
   return {
     tipo: "posicao",
     texto: `Em dólares, a sua renda per capita entra como ${formatarValor(item.valor_usado, item.moeda)} por dia por pessoa${passos}.`,
@@ -868,7 +1184,12 @@ export interface MapaPaises {
   unidade: string;
   ano: number;
   moeda: string;
-  itens: { codigo: string; nome: string | null; valor: number | null; disponivel: boolean }[];
+  itens: {
+    codigo: string;
+    nome: string | null;
+    valor: number | null;
+    disponivel: boolean;
+  }[];
 }
 
 /**
@@ -876,9 +1197,15 @@ export interface MapaPaises {
  * US$ 98,10 (Luxembourg) por dia por pessoa entre os 218 países com dado (2024); no Brasil (Brazil), é
  * US$ 12,34, a 80ª maior." Só ordena valores da API; o nome do país é o que a API entrega.
  */
-export function resumoMapaMundo(mapa: MapaPaises, codigo: string | null): Frase[] {
+export function resumoMapaMundo(
+  mapa: MapaPaises,
+  codigo: string | null,
+): Frase[] {
   const itens = mapa.itens
-    .filter((i): i is MapaPaises["itens"][number] & { valor: number } => i.disponivel && i.valor !== null)
+    .filter(
+      (i): i is MapaPaises["itens"][number] & { valor: number } =>
+        i.disponivel && i.valor !== null,
+    )
     .sort((a, b) => b.valor - a.valor);
   const maior = itens[0];
   const menor = itens[itens.length - 1];
@@ -918,7 +1245,9 @@ export interface MapaFaixasPaises {
  * deles, acima da média do bin de P99 (2024)." Conta as faixas que a API devolveu, país a país.
  */
 export function resumoFaixasPaises(mapa: MapaFaixasPaises): Frase | null {
-  const com = mapa.itens.filter((i) => i.resultado.disponivel && i.resultado.faixa);
+  const com = mapa.itens.filter(
+    (i) => i.resultado.disponivel && i.resultado.faixa,
+  );
   if (!com.length) return null;
   const metadeDeCima = com.filter((i) => i.resultado.faixa![0] >= 50).length;
   const topo = Math.max(...com.map((i) => i.resultado.faixa![0]));
@@ -942,7 +1271,13 @@ export function resumoFaixasPaises(mapa: MapaFaixasPaises): Frase | null {
 /** Percentil pontual da API (nem faixa, nem cauda, nem valor de referência); senão null. */
 function percentilPontual(item: Item | undefined): number | null {
   const r = item?.resultado;
-  if (!r?.disponivel || r.percentil === null || r.cauda_aberta || r.cauda_inferior) return null;
+  if (
+    !r?.disponivel ||
+    r.percentil === null ||
+    r.cauda_aberta ||
+    r.cauda_inferior
+  )
+    return null;
   if (r.faixa && r.faixa[0] !== r.faixa[1]) return null;
   return r.percentil;
 }
@@ -955,9 +1290,13 @@ export type MotivoSemDelta = "base" | "outro-universo" | "sem-posicao";
  * subtração. Sem diferença exata quando o recorte muda (outra UF, outra faixa etária), quando um dos
  * dois é faixa, cauda aberta, cauda inferior ou está indisponível.
  */
-export function deltaPercentil(base: Item | undefined, outro: Item | undefined): { delta: number } | { motivo: MotivoSemDelta } {
+export function deltaPercentil(
+  base: Item | undefined,
+  outro: Item | undefined,
+): { delta: number } | { motivo: MotivoSemDelta } {
   if (!base || !outro) return { motivo: "sem-posicao" };
-  if (base.rotulo !== outro.rotulo || base.ano !== outro.ano) return { motivo: "outro-universo" };
+  if (base.rotulo !== outro.rotulo || base.ano !== outro.ano)
+    return { motivo: "outro-universo" };
   const a = percentilPontual(base);
   const b = percentilPontual(outro);
   if (a === null || b === null) return { motivo: "sem-posicao" };
@@ -968,7 +1307,10 @@ export function deltaPercentil(base: Item | undefined, outro: Item | undefined):
 export function formatarDelta(delta: number): string {
   const abs = Math.abs(delta);
   if (abs < 0.005) return "sem mudança";
-  const numero = abs.toLocaleString("pt-BR", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+  const numero = abs.toLocaleString("pt-BR", {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  });
   const unidade = Math.round(abs * 100) < 200 ? "ponto" : "pontos";
   return `${delta > 0 ? "+" : "−"}${numero}${NBSP}${unidade}`;
 }
@@ -979,7 +1321,9 @@ export interface CenarioComResultados {
 }
 
 /** As linhas comparáveis: cada item de cada camada que pode ter posição (referências e informativos ficam de fora). */
-export function linhasDosCenarios(base: CenarioComResultados): { camada: CamadaComResultados; indice: number; item: Item }[] {
+export function linhasDosCenarios(
+  base: CenarioComResultados,
+): { camada: CamadaComResultados; indice: number; item: Item }[] {
   return base.camadas
     .filter((c) => c.camada !== "benchmarks")
     .flatMap((camada) =>
@@ -987,15 +1331,27 @@ export function linhasDosCenarios(base: CenarioComResultados): { camada: CamadaC
         .map((item, indice) => ({ camada, indice, item }))
         .filter(({ item }) => {
           const r = item.resultado;
-          const referencia = r.disponivel && r.percentil === null && !r.cauda_aberta && !r.cauda_inferior;
+          const referencia =
+            r.disponivel &&
+            r.percentil === null &&
+            !r.cauda_aberta &&
+            !r.cauda_inferior;
           // itens informativos (ex.: dívidas no SCF) nunca têm percentil, nem com o campo preenchido
-          return !referencia && r.rotulo !== "informativo" && !/\(informativo\b/.test(item.rotulo);
+          return (
+            !referencia &&
+            r.rotulo !== "informativo" &&
+            !/\(informativo\b/.test(item.rotulo)
+          );
         }),
     );
 }
 
 /** O item da mesma camada e da mesma posição na lista (Brasil é o 1º, a UF o 2º…) em outro cenário. */
-export function itemCorrespondente(cenario: CenarioComResultados, camada: string, indice: number): Item | undefined {
+export function itemCorrespondente(
+  cenario: CenarioComResultados,
+  camada: string,
+  indice: number,
+): Item | undefined {
   const c = cenario.camadas.find((x) => x.camada === camada);
   return c?.disponivel ? c.resultados[indice] : undefined;
 }
@@ -1008,13 +1364,28 @@ function minuscula(texto: string): string {
  * Resumo da aba Comparar: para cada cenário, em quantas comparações a posição sobe ou cai em relação
  * à base e onde está a maior mudança (com universo e ano); por fim, como ler as diferenças.
  */
-export function resumoComparacao(base: CenarioComResultados, outros: readonly CenarioComResultados[]): Frase[] {
+export function resumoComparacao(
+  base: CenarioComResultados,
+  outros: readonly CenarioComResultados[],
+): Frase[] {
   if (!outros.length) return [];
   const linhas = linhasDosCenarios(base);
   const frases: Frase[] = outros.map((outro) => {
     const deltas = linhas.flatMap(({ camada, indice, item }) => {
-      const d = deltaPercentil(item, itemCorrespondente(outro, camada.camada, indice));
-      return "delta" in d ? [{ camada, item, depois: itemCorrespondente(outro, camada.camada, indice)!, delta: d.delta }] : [];
+      const d = deltaPercentil(
+        item,
+        itemCorrespondente(outro, camada.camada, indice),
+      );
+      return "delta" in d
+        ? [
+            {
+              camada,
+              item,
+              depois: itemCorrespondente(outro, camada.camada, indice)!,
+              delta: d.delta,
+            },
+          ]
+        : [];
     });
     const sobe = deltas.filter((d) => d.delta >= 0.005).length;
     const cai = deltas.filter((d) => d.delta <= -0.005).length;
@@ -1025,13 +1396,19 @@ export function resumoComparacao(base: CenarioComResultados, outros: readonly Ce
         avisos: [],
       };
     }
-    const maior = [...deltas].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0]!;
+    const maior = [...deltas].sort(
+      (a, b) => Math.abs(b.delta) - Math.abs(a.delta),
+    )[0]!;
     const contagem = `a sua posição sobe em ${sobe} e cai em ${cai} de ${deltas.length} comparações com “${base.nome}”`;
     const mudanca =
       Math.abs(maior.delta) < 0.005
         ? " Nenhuma muda."
         : ` A maior mudança é em ${minuscula(maior.camada.titulo)}${parenteses(maior.item.rotulo, maior.item.ano)}: de ${rotuloPosicao(maior.item.resultado)} para ${rotuloPosicao(maior.depois.resultado)} (${formatarDelta(maior.delta)}).`;
-    return { tipo: "posicao", texto: `No cenário “${outro.nome}”, ${contagem}.${mudanca}`, avisos: [] };
+    return {
+      tipo: "posicao",
+      texto: `No cenário “${outro.nome}”, ${contagem}.${mudanca}`,
+      avisos: [],
+    };
   });
   frases.push({
     tipo: "posicao",
