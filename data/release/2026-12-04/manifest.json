@@ -10,6 +10,31 @@
       "sha256": "fb16d47ddfd439a20e31af3e5a176ccdf4717cbd952255dfcaa097e289cb64d9",
       "url": "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Visita/Visita_1/Dados/PNADC_2025_visita1_20260923.zip"
     },
+    "anbima_manual_formularios_private_r06.pdf": {
+      "baixado_em": "2026-12-04T00:00:00+00:00",
+      "sha256": "27f0fffaebf3a4c61a36e3ad4a2471c6db32424d4d3f309069556716164d92f2",
+      "url": "https://data-strapi.prd.anbima.com.br/uploads/Manual_de_preenchimento_Formularios_Distribuicao_Private_r06_9fe5552955.pdf"
+    },
+    "anbima_manual_formularios_varejo_r06.pdf": {
+      "baixado_em": "2026-12-04T00:00:00+00:00",
+      "sha256": "5e5bd6394225d87cb081181576453a6c0844d33ed03327d74906f4ee4ce51fed",
+      "url": "https://data-strapi.prd.anbima.com.br/uploads/Manual_de_preenchimento_Formularios_Distribuicao_Varejo_r06_63b4912806.pdf"
+    },
+    "anbima_private_consolidado_2026-10.xlsx": {
+      "baixado_em": "2026-12-04T00:00:00+00:00",
+      "sha256": "bb2ff4d1af13118634c213516a17622f2aa92105cb2bf7f42c3fe40b11060ea4",
+      "url": "https://data-strapi.prd.anbima.com.br/uploads/Estatistica_de_Private_202610_c9f5afde1f.xlsx"
+    },
+    "anbima_raio_x_investidor_8_edicao.pdf": {
+      "baixado_em": "2026-12-04T00:00:00+00:00",
+      "sha256": "c659eae63d7c0191378b50f589bec7ebf270a81b62345dcce86eb8c6106d9e24",
+      "url": "https://www.anbima.com.br/data/files/AB/A3/C2/A8/88C76910FCADB769B82BA2A8/Raio-X-do-Investidor-Brasileiro-8-edicao.pdf"
+    },
+    "anbima_varejo_consolidado_2026-10.xlsx": {
+      "baixado_em": "2026-12-04T00:00:00+00:00",
+      "sha256": "e46065aaed2d333ea09763ff8e064faf14e76dc3aeea02dae71b81a3677f418c",
+      "url": "https://data-strapi.prd.anbima.com.br/uploads/Estatistica_de_Varejo_202610_dfb8a32add.xlsx"
+    },
     "bcb_sgs_1619_2024.json": {
       "baixado_em": "2026-12-03T00:51:41+00:00",
       "sha256": "eb8b74ec90506d6efce75cf07c92bd5f96777f6a753f77f1bc465ecfd0b79472",
@@ -134,8 +159,11 @@
       "url": "https://api.worldbank.org/v2/country/BRA;USA/indicator/PA.NUS.PRVT.PP?format=json&per_page=500"
     }
   },
-  "gerado_em": "2026-12-04T09:38:11+00:00",
+  "gerado_em": "2026-12-04T09:50:57+00:00",
   "linhas_por_dataset_id": {
+    "ANBIMA_PRIVATE_2026_10": 4,
+    "ANBIMA_RAIO_X_8": 7,
+    "ANBIMA_VAREJO_2026_10": 14,
     "BCB_SGS_3694": 83,
     "BCB_SGS_433": 609,
     "BCB_SGS_433_IPCA": 9,
@@ -162,6 +190,7 @@
     "RFB_CENTIS_AC2024_RB2": 720,
     "RFB_CENTIS_AC2024_RB3": 720,
     "RFB_CENTIS_AC2024_RB4": 960,
+    "RFB_CENTIS_AC2024_RB4_FINANCEIROS": 120,
     "RFB_CENTIS_AC2024_RB4_UF": 10080,
     "RFB_CENTIS_AC2024_RB5": 720,
     "RFB_CENTIS_AC2024_RB6": 720,
@@ -170,6 +199,7 @@
     "RFB_CENTIS_AC2024_RB9": 720,
     "RFB_CENTIS_AC2024_RTB": 720,
     "RFB_GN_AC2024_TAB11": 174,
+    "RFB_GN_AC2024_TAB20": 22,
     "RFB_GN_AC2024_TAB3": 3930,
     "RFB_GN_AC2024_TAB8": 969,
     "SPE_2025_COMB_2023": 10,
@@ -184,6 +214,10 @@
     "benchmarks_irpf.parquet": {
       "linhas": 4104,
       "sha256": "4c26cc57520f47c23722d2e25f3b0cb426d4417da9fa5b8e040a726e4d02d981"
+    },
+    "bens_por_tipo.parquet": {
+      "linhas": 22,
+      "sha256": "cdaf98bd562bbd2219fa00c817d870f52ccbb11199e30d83f4d8b512bb3e5089"
     },
     "bilionarios.parquet": {
       "linhas": 3428,
@@ -201,6 +235,10 @@
       "linhas": 969,
       "sha256": "09d95a63958870fcde261e3f9c983ebbba5b2b834d042f5cebf1efa12d37ed71"
     },
+    "financeiros_centil.parquet": {
+      "linhas": 120,
+      "sha256": "4a6959bb617a338d15e363cde02c5851cb57358e0d292965cb86ebe8e8a32b59"
+    },
     "ipca_anual.parquet": {
       "linhas": 47,
       "sha256": "0fd1ad155560bf4dba653003c5ad23be58cc179904c57e6a174266be1a455627"
@@ -208,6 +246,14 @@
     "ipca_indice.parquet": {
       "linhas": 562,
       "sha256": "7306558ce420babeb145fa973a9d2a16398272e69f6f468a0efb03210617fde4"
+    },
+    "liquidez_private.parquet": {
+      "linhas": 4,
+      "sha256": "6d84db90eee0fd307923ac003115f5cbab95ab5a3181813178fa73e58bca42a0"
+    },
+    "liquidez_varejo.parquet": {
+      "linhas": 14,
+      "sha256": "edab02610f1bef5299a159bf07a462c9d2e81e94714a5cdf637fb41060ae36fb"
     },
     "malhas/br_ufs.geojson": {
       "linhas": 27,
@@ -219,11 +265,11 @@
     },
     "mundo_cdf.parquet": {
       "linhas": 36963,
-      "sha256": "5cc0da6a655059f649a9e5d6954b6b51ab5b3c93d8712df415159d9cd9bf947e"
+      "sha256": "5d6500da007448bd65b3b7294cfa1a23ecad9e6c135de0173663f332c61f4a2c"
     },
     "mundo_paises.parquet": {
       "linhas": 8066,
-      "sha256": "5e38108f24a51a2196976bd210c89fcad99801da93646e41e0f758e5f9731199"
+      "sha256": "c3cebb1713b51045ed2b3c9e7352c2a12269e1abc8da6ffcc1c9bf9b8c5b4dcf"
     },
     "pnadc_celulas.parquet": {
       "linhas": 1344,
@@ -232,6 +278,10 @@
     "ppc.parquet": {
       "linhas": 132,
       "sha256": "976a07208fbc2819452a3ea278bc1aa0d79a969518b376d187d4d9db3f8faf52"
+    },
+    "raio_x_investidor.parquet": {
+      "linhas": 7,
+      "sha256": "6a19de7a43effe361b52efa2fcefc7ee90e6888308d9b44df83186771a9eb397"
     },
     "scf_celulas.parquet": {
       "linhas": 168,

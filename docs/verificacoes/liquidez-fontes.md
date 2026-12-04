@@ -273,3 +273,33 @@ os últimos no formato atual.
   verificar a publicação de Nov/26 em data.anbima.com.br (novo datamart).
 - **BCB**: varrer REB/Relatório de Cidadania Financeira/Estabilidade Financeira em busca da tabela por faixa; não feito.
 - **Gestores de patrimônio (xls) e P&R (pdf)** baixados mas não abertos.
+
+## O que entrou na release 2026-12-04
+
+Rebuild da release 2026-12-04 (mesma data, ainda não publicada; `ACTIVE` continua `2026-12-04`). Tabelas novas, todas com
+`dataset_id`, `ano_ref`, `fonte`, `url` e `localizacao`:
+
+| tabela (parquet) | dataset_id | fonte (módulo em `data/calc_data/sources/`) | linhas |
+|---|---|---|---:|
+| `liquidez_private` | ANBIMA_PRIVATE_2026_10 | `anbima_private` | 4 |
+| `liquidez_varejo` | ANBIMA_VAREJO_2026_10 | `anbima_varejo` | 14 |
+| `raio_x_investidor` | ANBIMA_RAIO_X_8 | `anbima_raio_x` | 7 |
+| `financeiros_centil` | RFB_CENTIS_AC2024_RB4_FINANCEIROS | `rfb_financeiros_centil` | 120 |
+| `bens_por_tipo` | RFB_GN_AC2024_TAB20 | `rfb_gn_bens_tipo` | 22 |
+
+Conferências feitas na extração, contra o bruto:
+
+- Private: 212.368 CPFs distintos (aba Contas D86, nota 4), 867.314 contas (D8), volume R$ 2.850.195.799.744 (aba Volume D8 x 10^6),
+  mês de referência "Out/26" (célula N5). O manual (p. 3, item 2.1) diz que os arquivos cobrem pessoas físicas e jurídicas do
+  Private; os CPFs distintos são só de pessoas físicas.
+- Varejo: 13 linhas de valores (3 segmentos, 5 grupos de produto do total, 5 subitens da TVM) mais 1 linha de metadado (critério de
+  alta renda de cada instituição, manual p. 3). Tradicional + alta renda = total (volume e contas); os 5 grupos fecham com o total.
+- Raio X: 37% (p. 8), 59 milhões (p. 8), 160,1 milhões de pessoas 16+ (p. 6), perfil Caderneta 20% (p. 41). A edição não
+  publica "sem nenhum investimento" como número único (traz os perfis Sem Reservas 52% e Economiza e Não Investe 12%); a soma não foi gravada.
+- Financeiros por centil (BRV, RB4): centis 1..100 somam 41.676.499 contribuintes (= Tab11 Brasil e todas as abas BR*) e
+  R$ 10.365.918.295.016 em "Financeiros" (R$ 10,37 tri), de acordo com o reconhecimento; as 20 linhas de subdivisão do topo
+  (códigos 101..120) fecham exatamente com o centil que dividem e ficam marcadas `soma_nos_100_centis = False`.
+  Correção ao reconhecimento: os "42,1 mi contribuintes" citados na seção 7 são a soma das 120 linhas (42.134.939, com o topo contado
+  duas vezes); o total correto é 41.676.499. Cabeçalhos exatos: AV "Bens e Direitos / Financeiros", BA "Bens e Direitos - Brasil /
+  Financeiros - Brasil", BF "Bens e Direitos - Exterior / Financeiros - Exterior"; a planilha não define o que entra em "Financeiros".
+- Bens por tipo (Tab20): grupos 04 (6 tipos), 06 (4), 07 (11) e, do 03, só o tipo "01 - Ações" (1 linha); VGBL (grupo 99) não entrou.
