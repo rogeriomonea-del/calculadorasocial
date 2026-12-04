@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Instalar dependências
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Tipos
+        run: uv run mypy calc_data
+      - name: Testes
+        run: uv run pytest -q
+      - name: Validate do release ativo
+        run: uv run calc-data validate --dir release/$(cat release/ACTIVE)
+
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Instalar dependências
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Formatação
+        run: uv run ruff format --check .
+      - name: Tipos
+        run: uv run mypy
+      - name: openapi.json em dia
+        run: uv run python scripts/exportar_openapi.py --verificar
+      - name: Testes e cobertura do motor
+        run: >-
+          uv run pytest -q --cov=app/engine --cov-branch --cov-report=term --cov-fail-under=95
+          --ignore=tests/test_contrato.py
+      - name: Teste de contrato (schemathesis, todas as checagens)
+        run: uv run pytest -q tests/test_contrato.py
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - name: Tipos da API em dia com openapi.json
+        run: pnpm gen:api:check
+      - name: Lint
+        run: pnpm lint
+      - name: Tipos
+        run: pnpm typecheck
+      - name: Testes
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker-compose.yml válido
+        run: docker compose config -q
+      - name: Imagens da API e da web (sem push)
+        run: docker compose build

@@ -1,0 +1,16 @@
+# dados baixados e intermediarios (o manifest dos downloads e versionado)
+data/raw/*
+!data/raw/manifest.json
+data/staging/
+
+# ambiente e caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+.claude/

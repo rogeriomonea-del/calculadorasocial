@@ -1,0 +1,8 @@
+# Contexto da imagem da API (raiz do repositório): só o que api/Dockerfile copia.
+*
+!api/pyproject.toml
+!api/uv.lock
+!api/app
+!data/release
+**/__pycache__
+**/*.py[cod]

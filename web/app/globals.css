@@ -1,0 +1,202 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Dois temas de primeira classe, claro e escuro. Cores em canais RGB para aceitar opacidade no
+ * Tailwind. Fonte dos valores: lib/design/tokens.ts e docs/design-tokens-calculadora.md — um teste
+ * confere que os três dizem o mesmo, e que os três blocos abaixo (claro, escuro por escolha,
+ * escuro pelo sistema) não divergem.
+ *
+ * Qual vale: `data-tema="claro|escuro"` no <html> (escolha salva pelo seletor; o script do <head>
+ * aplica antes da primeira pintura). Sem o atributo ("sistema"), vale prefers-color-scheme.
+ */
+@layer base {
+  :root,
+  [data-tema="claro"] {
+    color-scheme: light;
+
+    --background: 245 240 228; /* #f5f0e4 */
+    --surface: 251 248 240; /* #fbf8f0 */
+    --surface-raised: 255 253 248; /* #fffdf8 */
+    --border: 221 211 191; /* #ddd3bf */
+    --input: 138 127 106; /* #8a7f6a */
+    --ring: 31 27 20; /* #1f1b14 */
+    --muted: 235 228 211; /* #ebe4d3 */
+    --foreground: 31 27 20; /* #1f1b14 */
+    --foreground-soft: 62 56 45; /* #3e382d */
+    --muted-foreground: 100 92 76; /* #645c4c */
+    --primary: 67 56 202; /* #4338ca */
+    --primary-foreground: 255 253 248; /* #fffdf8 */
+    --secondary: 235 228 211; /* #ebe4d3 */
+    --secondary-foreground: 31 27 20; /* #1f1b14 */
+    --accent: 235 228 211; /* #ebe4d3 */
+    --accent-foreground: 31 27 20; /* #1f1b14 */
+    --destructive: 179 32 58; /* #b3203a */
+    --destructive-foreground: 255 253 248; /* #fffdf8 */
+    --success: 26 107 71; /* #1a6b47 */
+    --success-foreground: 255 253 248; /* #fffdf8 */
+    --warning: 138 83 0; /* #8a5300 */
+    --warning-foreground: 255 253 248; /* #fffdf8 */
+    --profit: 26 107 71; /* #1a6b47 */
+    --loss: 179 32 58; /* #b3203a */
+    --chart-1: 14 116 144; /* #0e7490 */
+    --chart-2: 180 83 9; /* #b45309 */
+    --chart-3: 190 18 60; /* #be123c */
+    --chart-4: 77 124 15; /* #4d7c0f */
+    --chart-5: 126 34 206; /* #7e22ce */
+    --chart-6: 21 128 61; /* #15803d */
+    --chart-7: 192 38 211; /* #c026d3 */
+    --chart-8: 124 94 69; /* #7c5e45 */
+    --sequential-1: 204 172 118; /* #ccac76 */
+    --sequential-2: 182 146 85; /* #b69255 */
+    --sequential-3: 159 121 50; /* #9f7932 */
+    --sequential-4: 135 97 20; /* #876114 */
+    --sequential-5: 105 73 0; /* #694900 */
+    --sequential-6: 72 48 0; /* #483000 */
+
+    --radius: 0.875rem;
+  }
+
+  [data-tema="escuro"] {
+    color-scheme: dark;
+
+    --background: 14 26 31; /* #0e1a1f */
+    --surface: 20 37 43; /* #14252b */
+    --surface-raised: 28 48 56; /* #1c3038 */
+    --border: 43 65 74; /* #2b414a */
+    --input: 95 126 136; /* #5f7e88 */
+    --ring: 244 239 226; /* #f4efe2 */
+    --muted: 28 48 56; /* #1c3038 */
+    --foreground: 244 239 226; /* #f4efe2 */
+    --foreground-soft: 208 203 187; /* #d0cbbb */
+    --muted-foreground: 157 176 180; /* #9db0b4 */
+    --primary: 154 163 255; /* #9aa3ff */
+    --primary-foreground: 14 26 31; /* #0e1a1f */
+    --secondary: 28 48 56; /* #1c3038 */
+    --secondary-foreground: 244 239 226; /* #f4efe2 */
+    --accent: 28 48 56; /* #1c3038 */
+    --accent-foreground: 244 239 226; /* #f4efe2 */
+    --destructive: 255 130 150; /* #ff8296 */
+    --destructive-foreground: 14 26 31; /* #0e1a1f */
+    --success: 76 214 152; /* #4cd698 */
+    --success-foreground: 14 26 31; /* #0e1a1f */
+    --warning: 240 181 58; /* #f0b53a */
+    --warning-foreground: 14 26 31; /* #0e1a1f */
+    --profit: 76 214 152; /* #4cd698 */
+    --loss: 255 130 150; /* #ff8296 */
+    --chart-1: 56 189 216; /* #38bdd8 */
+    --chart-2: 224 138 36; /* #e08a24 */
+    --chart-3: 240 97 127; /* #f0617f */
+    --chart-4: 163 201 58; /* #a3c93a */
+    --chart-5: 176 124 245; /* #b07cf5 */
+    --chart-6: 63 207 142; /* #3fcf8e */
+    --chart-7: 232 121 249; /* #e879f9 */
+    --chart-8: 199 167 138; /* #c7a78a */
+    --sequential-1: 120 95 50; /* #785f32 */
+    --sequential-2: 156 122 61; /* #9c7a3d */
+    --sequential-3: 191 151 82; /* #bf9752 */
+    --sequential-4: 220 180 110; /* #dcb46e */
+    --sequential-5: 240 207 152; /* #f0cf98 */
+    --sequential-6: 250 233 206; /* #fae9ce */
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-tema]) {
+      color-scheme: dark;
+
+      --background: 14 26 31; /* #0e1a1f */
+      --surface: 20 37 43; /* #14252b */
+      --surface-raised: 28 48 56; /* #1c3038 */
+      --border: 43 65 74; /* #2b414a */
+      --input: 95 126 136; /* #5f7e88 */
+      --ring: 244 239 226; /* #f4efe2 */
+      --muted: 28 48 56; /* #1c3038 */
+      --foreground: 244 239 226; /* #f4efe2 */
+      --foreground-soft: 208 203 187; /* #d0cbbb */
+      --muted-foreground: 157 176 180; /* #9db0b4 */
+      --primary: 154 163 255; /* #9aa3ff */
+      --primary-foreground: 14 26 31; /* #0e1a1f */
+      --secondary: 28 48 56; /* #1c3038 */
+      --secondary-foreground: 244 239 226; /* #f4efe2 */
+      --accent: 28 48 56; /* #1c3038 */
+      --accent-foreground: 244 239 226; /* #f4efe2 */
+      --destructive: 255 130 150; /* #ff8296 */
+      --destructive-foreground: 14 26 31; /* #0e1a1f */
+      --success: 76 214 152; /* #4cd698 */
+      --success-foreground: 14 26 31; /* #0e1a1f */
+      --warning: 240 181 58; /* #f0b53a */
+      --warning-foreground: 14 26 31; /* #0e1a1f */
+      --profit: 76 214 152; /* #4cd698 */
+      --loss: 255 130 150; /* #ff8296 */
+      --chart-1: 56 189 216; /* #38bdd8 */
+      --chart-2: 224 138 36; /* #e08a24 */
+      --chart-3: 240 97 127; /* #f0617f */
+      --chart-4: 163 201 58; /* #a3c93a */
+      --chart-5: 176 124 245; /* #b07cf5 */
+      --chart-6: 63 207 142; /* #3fcf8e */
+      --chart-7: 232 121 249; /* #e879f9 */
+      --chart-8: 199 167 138; /* #c7a78a */
+      --sequential-1: 120 95 50; /* #785f32 */
+      --sequential-2: 156 122 61; /* #9c7a3d */
+      --sequential-3: 191 151 82; /* #bf9752 */
+      --sequential-4: 220 180 110; /* #dcb46e */
+      --sequential-5: 240 207 152; /* #f0cf98 */
+      --sequential-6: 250 233 206; /* #fae9ce */
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* O header fixo tem 56 px: o foco por teclado e as âncoras param abaixo dele (WCAG 2.4.11). Nas
+       páginas do produto, a casca soma a altura da barra fixa de abas e filtros (casca.tsx). */
+    scroll-padding-top: 4.5rem;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground-soft antialiased;
+    /* Todo número alinha em coluna: algarismos tabulares no documento inteiro. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-foreground;
+  }
+
+  /* Títulos de página e de seção na serifada de display; h3/h4 ficam no texto (rótulos de cartão). */
+  h1,
+  h2 {
+    @apply font-display;
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    background: rgb(var(--primary) / 0.3);
+    color: rgb(var(--foreground));
+  }
+
+  /* Foco visível de base para qualquer elemento focável; componentes podem refinar com ring. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--ring));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
