@@ -51,6 +51,8 @@ def _familias(n: int) -> pd.DataFrame:
             "AGECL": i % 6 + 1,
             "NETWORTH": i * 1000.0,
             "NORMINC": i * 1000.0,
+            "FIN": i * 1000.0,
+            "LIQ": i * 100.0,
         }
         for i in range(1, n + 1)
         for imp in range(1, 6)
@@ -95,7 +97,7 @@ def test_ler_extract_recusa_membro_inesperado(tmp_path: Path) -> None:
         scf_2025.ler_extract(_zip(tmp_path, SINTETICO, membro="SCFP2026.csv"))
 
 
-@pytest.mark.parametrize("coluna", ["YY1", "Y1", "WGT", "AGE", "AGECL", "NETWORTH", "NORMINC"])
+@pytest.mark.parametrize("coluna", ["YY1", "Y1", "WGT", "AGE", "AGECL", "NETWORTH", "NORMINC", "FIN", "LIQ"])
 def test_ler_extract_recusa_coluna_ausente(tmp_path: Path, coluna: str) -> None:
     df = _sintetico().drop(columns=[coluna])
     with pytest.raises(LayoutInesperado, match=coluna):
@@ -124,7 +126,7 @@ def test_ler_extract_recusa_peso_nao_positivo(tmp_path: Path, peso: float) -> No
         scf_2025.ler_extract(_zip(tmp_path, df))
 
 
-@pytest.mark.parametrize("coluna", ["WGT", "NETWORTH", "NORMINC", "AGECL"])
+@pytest.mark.parametrize("coluna", ["WGT", "NETWORTH", "NORMINC", "AGECL", "FIN", "LIQ"])
 def test_ler_extract_recusa_nulo(tmp_path: Path, coluna: str) -> None:
     df = _sintetico()
     df[coluna] = df[coluna].astype(object)
@@ -156,7 +158,7 @@ def test_extrair_grava_distribuicoes_e_celulas(tmp_path: Path) -> None:
     assert nomes == ["distribuicoes/scf_2025", "scf_celulas"]
     t = ler_distribuicoes(staging)
     assert list(t.columns) == list(COLUNAS_STAGING)
-    assert len(t) == 2 * 7 * 101
+    assert len(t) == 4 * 7 * 101
     assert set(t["dataset_id"]) == set(scf_2025.FONTE.datasets)
     assert set(t["estatistica"]) == {"limite_superior"}
     assert set(t["percentil_inf"]) == {0.0}
@@ -173,8 +175,12 @@ def test_extrair_grava_distribuicoes_e_celulas(tmp_path: Path) -> None:
     assert set(t["ano_ref"]) == {2025}
     nw = t[t["dataset_id"] == scf_2025.DS_NW]
     inc = t[t["dataset_id"] == scf_2025.DS_INC]
+    fin = t[t["dataset_id"] == scf_2025.DS_FIN]
+    liq = t[t["dataset_id"] == scf_2025.DS_LIQ]
     assert set(nw["variavel"]) == {"net_worth"}
     assert set(inc["variavel"]) == {"usual_family_income"}
+    assert set(fin["variavel"]) == {"financial_assets"}
+    assert set(liq["variavel"]) == {"transaction_accounts"}
 
 
 def test_extrair_preserva_patrimonio_negativo_e_empilha_implicates(tmp_path: Path) -> None:
@@ -208,7 +214,7 @@ def test_celulas_contam_familias_por_implicate(tmp_path: Path) -> None:
     assert all(col in todas.columns for col in RASTREABILIDADE_AUXILIAR)
     assert todas[list(RASTREABILIDADE_AUXILIAR)].notna().all().all()
     assert set(todas["fonte"]) == {"FED_SCF_2025"}  # id em fontes.csv
-    assert len(todas) == 2 * 7 * 6  # 5 implicates + a linha das imputações empilhadas
+    assert len(todas) == 4 * 7 * 6  # 5 implicates + a linha das imputações empilhadas
     c = todas[todas["implicate"].notna()]
     por = c.set_index(["dataset_id", "faixa_idade", "implicate"])["n_familias"]
     assert por[(scf_2025.DS_NW, "total", 1)] == 11
@@ -225,6 +231,8 @@ def _tabela_a2(tmp_path: Path, ajuste: dict[tuple[str, float], float] | None = N
     staging = _extrair(tmp_path)
     t = ler_distribuicoes(staging)
     referencias = {scf_2025.DS_NW: scf_2025.A2_NW, scf_2025.DS_INC: scf_2025.A2_INC}
+    referencias[scf_2025.DS_FIN] = scf_2025.REF_FIN
+    referencias[scf_2025.DS_LIQ] = scf_2025.REF_LIQ
     for ds, ref in referencias.items():
         for p, v in ref.items():
             fator = (ajuste or {}).get((ds, p), 1.0)
@@ -252,11 +260,17 @@ def test_validar_falha_sem_os_datasets(tmp_path: Path) -> None:
     t = ler_distribuicoes(staging)
     gravar_distribuicao(t[t["dataset_id"] == scf_2025.DS_NW], staging, scf_2025.ID)
     falhas = scf_2025.validar(staging)
-    assert [(f.checagem, f.chave) for f in falhas] == [("tabela_ausente", scf_2025.DS_INC)]
+    assert [(f.checagem, f.chave) for f in falhas] == [
+        ("tabela_ausente", scf_2025.DS_INC),
+        ("tabela_ausente", scf_2025.DS_FIN),
+        ("tabela_ausente", scf_2025.DS_LIQ),
+    ]
     vazias = scf_2025.validar(tmp_path / "vazio")
     assert [(f.checagem, f.chave) for f in vazias] == [
         ("tabela_ausente", scf_2025.DS_NW),
         ("tabela_ausente", scf_2025.DS_INC),
+        ("tabela_ausente", scf_2025.DS_FIN),
+        ("tabela_ausente", scf_2025.DS_LIQ),
     ]
 
 
@@ -297,7 +311,7 @@ def test_patrimonio_exige_tambem_30_familias_abaixo_ou_iguais_ao_corte() -> None
 def test_celulas_registram_percentis_disponiveis_e_motivo() -> None:
     c = scf_2025.celulas(_familias(60))
     agregadas = c[c["implicate"].isna()].set_index(["dataset_id", "faixa_idade"])
-    assert len(agregadas) == 2 * 7
+    assert len(agregadas) == 4 * 7
     inc = agregadas.loc[(scf_2025.DS_INC, "total")]
     assert (inc["n_familias"], inc["peso"]) == (60, 300.0)
     assert (inc["percentil_min_disponivel"], inc["percentil_max_disponivel"]) == (1.0, 50.0)
@@ -338,8 +352,113 @@ def test_referencias_a2_conferem_com_o_csv_do_pacote() -> None:
 
 def test_registry_descobre_scf_2025() -> None:
     fonte = registry.descobrir()["scf_2025"]
-    assert fonte.datasets == ("FED_SCF_2025_MICRO_NW", "FED_SCF_2025_MICRO_INC")
+    assert fonte.datasets == (
+        "FED_SCF_2025_MICRO_NW",
+        "FED_SCF_2025_MICRO_INC",
+        "FED_SCF_2025_MICRO_FIN",
+        "FED_SCF_2025_MICRO_LIQ",
+    )
     assert [a.nome for a in fonte.arquivos] == ["scfp2025excel.zip"]
     assert fonte.arquivos[0].url == "https://www.federalreserve.gov/econres/files/scfp2025excel.zip"
     assert fonte.arquivos[0].fonte_id == "FED_SCF_2025"
     assert fonte.validar is scf_2025.validar
+
+
+# ativos financeiros (FIN) e contas de transação (LIQ)
+
+ZIP_REAL = raiz_repositorio() / "data" / "raw" / scf_2025.NOME_ZIP
+ESTOQUES_NOVOS = [(scf_2025.DS_FIN, "FIN"), (scf_2025.DS_LIQ, "LIQ")]
+
+
+@pytest.mark.parametrize(("ds", "coluna"), ESTOQUES_NOVOS)
+def test_fin_liq_percentis_batem_com_calculo_direto_do_csv_e_sao_monotonicos(
+    tmp_path: Path, ds: str, coluna: str
+) -> None:
+    t = ler_distribuicoes(_extrair(tmp_path))
+    df = _sintetico()
+    for faixa, agecl in [("total", None), ("<35", 1), ("55-64", 4), ("75+", 6)]:
+        g = df if agecl is None else df[df["AGECL"] == agecl]
+        esperado = scf_2025.percentil_ponderado(
+            g[coluna].to_numpy(float), g["WGT"].to_numpy(float), scf_2025.PERCENTIS
+        )
+        obtido = t[(t["dataset_id"] == ds) & (t["faixa_idade"] == faixa)]
+        assert list(obtido["valor"]) == list(esperado)
+        assert obtido["valor"].is_monotonic_increasing
+        assert list(obtido["percentil_sup"]) == list(scf_2025.PERCENTIS)
+
+
+def test_fin_liq_valor_zero_entra_como_zero_sem_descartar(tmp_path: Path) -> None:
+    t = ler_distribuicoes(_extrair(tmp_path))
+    jovem = t[(t["dataset_id"] == scf_2025.DS_LIQ) & (t["faixa_idade"] == "<35")]
+    assert (jovem["valor"] == 0).all()  # a única família da classe tem LIQ = 0
+    assert len(jovem) == len(scf_2025.PERCENTIS)
+
+
+@pytest.mark.parametrize(("ds", "coluna"), ESTOQUES_NOVOS)
+def test_fracao_zero_e_ponderada_por_wgt_e_vai_em_celulas_e_notas(
+    tmp_path: Path, ds: str, coluna: str
+) -> None:
+    staging = _extrair(tmp_path)
+    df = _sintetico()
+    cel = pq.read_table(staging / "scf_celulas.parquet").to_pandas()
+    agregadas = cel[cel["implicate"].isna()].set_index(["dataset_id", "faixa_idade"])
+    esperada = df.loc[df[coluna] == 0, "WGT"].sum() / df["WGT"].sum()
+    assert agregadas.loc[(ds, "total"), "fracao_zero"] == pytest.approx(esperada)
+    assert 0 < esperada < 1
+    assert agregadas.loc[(ds, "<35"), "fracao_zero"] == 1.0
+    assert agregadas.loc[(ds, "35-44"), "fracao_zero"] == pytest.approx(
+        df[df["AGECL"] == 2].pipe(lambda g: g.loc[g[coluna] == 0, "WGT"].sum() / g["WGT"].sum())
+    )
+    assert cel[cel["implicate"].notna()]["fracao_zero"].isna().all()
+    t = ler_distribuicoes(staging)
+    total = t[(t["dataset_id"] == ds) & (t["faixa_idade"] == "total")]
+    assert total["notas"].str.contains(f"{esperada:.2%} das familias da celula tem valor zero").all()
+    assert total["notas"].str.contains("bulletin.macro.txt").all()
+
+
+def test_fracao_zero_nulos_fora_dos_estoques_novos_nao_quebram_celulas() -> None:
+    c = scf_2025.celulas(_familias(60), min_familias=0)
+    agregadas = c[c["implicate"].isna()]
+    assert (agregadas["fracao_zero"] == 0.0).all()
+
+
+@pytest.mark.parametrize(
+    ("ds", "ref"), [(scf_2025.DS_FIN, scf_2025.REF_FIN), (scf_2025.DS_LIQ, scf_2025.REF_LIQ)]
+)
+def test_validar_acusa_fin_liq_fora_da_referencia(tmp_path: Path, ds: str, ref: dict[float, float]) -> None:
+    staging = _tabela_a2(tmp_path)
+    assert scf_2025.validar(staging) == []
+    t = ler_distribuicoes(staging)
+    sel = (t["dataset_id"] == ds) & (t["faixa_idade"] == "total") & (t["percentil_sup"] == 50.0)
+    t.loc[sel, "valor"] = ref[50.0] * 1.01
+    gravar_distribuicao(t, staging, scf_2025.ID)
+    falhas = scf_2025.validar(staging)
+    assert [(f.checagem, f.chave) for f in falhas] == [("scf_tabela_a2", f"{ds}|total|P50")]
+
+
+@pytest.mark.skipif(not ZIP_REAL.exists(), reason="data/raw/scfp2025excel.zip ausente")
+def test_csv_real_fin_liq_conferem_com_referencia_e_calculo_direto(tmp_path: Path) -> None:
+    staging = tmp_path / "staging"
+    scf_2025.extrair_de(ZIP_REAL, staging)
+    with zipfile.ZipFile(ZIP_REAL) as z, z.open(scf_2025.MEMBRO_CSV) as f:
+        bruto = pd.read_csv(f, usecols=["WGT", "FIN", "LIQ"])
+    t = ler_distribuicoes(staging)
+    assert scf_2025.validar(staging) == []
+    for ds, coluna, ref in [
+        (scf_2025.DS_FIN, "FIN", scf_2025.REF_FIN),
+        (scf_2025.DS_LIQ, "LIQ", scf_2025.REF_LIQ),
+    ]:
+        g = t[(t["dataset_id"] == ds) & (t["faixa_idade"] == "total")].set_index("percentil_sup")["valor"]
+        direto = scf_2025.percentil_ponderado(
+            bruto[coluna].to_numpy(float), bruto["WGT"].to_numpy(float), list(ref)
+        )
+        assert list(direto) == list(ref.values())
+        assert [g.loc[p] for p in ref] == list(ref.values())
+        assert g.is_monotonic_increasing
+        assert list(g.index) == list(scf_2025.PERCENTIS)  # topo P99.5 e P99.9 incluídos
+    cel = pq.read_table(staging / "scf_celulas.parquet").to_pandas()
+    tot = cel[cel["implicate"].isna() & (cel["faixa_idade"] == "total")].set_index("dataset_id")
+    for ds, coluna in ESTOQUES_NOVOS:
+        esperado = bruto.loc[bruto[coluna] == 0, "WGT"].sum() / bruto["WGT"].sum()
+        assert tot.loc[ds, "fracao_zero"] == pytest.approx(esperado)
+        assert 0.005 < esperado < 0.03

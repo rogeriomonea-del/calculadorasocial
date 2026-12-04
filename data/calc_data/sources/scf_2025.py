@@ -1,4 +1,5 @@
-"""SCF 2025 (Federal Reserve): percentis de patrimônio líquido e renda usual das famílias dos EUA.
+"""SCF 2025 (Federal Reserve): percentis de patrimônio líquido, renda usual, ativos financeiros e
+liquidez das famílias dos EUA.
 
 Fonte: Summary Extract público (`scfp2025excel.zip` → `SCFP2025.csv`), uma linha por
 família x implicate (5 imputações; `Y1 = 10*YY1 + implicate`). `WGT` já vem dividido por 5
@@ -16,6 +17,12 @@ percentis disponíveis, os omitidos e o motivo.
 
 Variáveis: `NETWORTH` → `net_worth`; `NORMINC` (renda "usual") → `usual_family_income`, o
 conceito da Tabela A.2 do relatório (os cortes de `INCOME`, renda do ano anterior, não batem).
+`FIN` → `financial_assets` e `LIQ` → `transaction_accounts`, definidos no `bulletin.macro.txt`
+(https://www.federalreserve.gov/econres/files/bulletin.macro.txt):
+`LIQ = CHECKING+SAVING+MMA+CALL+PREPAID` e
+`FIN = LIQ+CDS+NMMF+STOCKS+BOND+RETQLIQ+SAVBND+CASHLI+OTHMA+OTHFIN` (inclui contas de aposentadoria).
+São estoques como o patrimônio (mesma regra de cauda, nos dois lados); famílias com valor zero
+entram como zero e a fração delas (ponderada por WGT) vai em `scf_celulas.fracao_zero` e nas notas.
 """
 
 from __future__ import annotations
@@ -42,11 +49,26 @@ MEMBRO_CSV = "SCFP2025.csv"
 FONTE_ID = "FED_SCF_2025"
 DS_NW = "FED_SCF_2025_MICRO_NW"
 DS_INC = "FED_SCF_2025_MICRO_INC"
+DS_FIN = "FED_SCF_2025_MICRO_FIN"
+DS_LIQ = "FED_SCF_2025_MICRO_LIQ"
+DATASETS: tuple[str, ...] = (DS_NW, DS_INC, DS_FIN, DS_LIQ)
+ESTOQUES: tuple[str, ...] = (DS_NW, DS_FIN, DS_LIQ)
+URL_MACRO = "https://www.federalreserve.gov/econres/files/bulletin.macro.txt"
 ANO = 2025
 N_IMPLICATES = 5
 TABELA_CELULAS = "scf_celulas"
 
-COLUNAS_OBRIGATORIAS: tuple[str, ...] = ("YY1", "Y1", "WGT", "AGE", "AGECL", "NETWORTH", "NORMINC")
+COLUNAS_OBRIGATORIAS: tuple[str, ...] = (
+    "YY1",
+    "Y1",
+    "WGT",
+    "AGE",
+    "AGECL",
+    "NETWORTH",
+    "NORMINC",
+    "FIN",
+    "LIQ",
+)
 # AGECL do bulletin.macro.txt: 1+(AGE>=35)+(AGE>=45)+(AGE>=55)+(AGE>=65)+(AGE>=75)
 FAIXAS_AGECL: dict[int, str] = {1: "<35", 2: "35-44", 3: "45-54", 4: "55-64", 5: "65-74", 6: "75+"}
 LIMITES_AGECL: tuple[int, ...] = (35, 45, 55, 65, 75)
@@ -65,6 +87,11 @@ A2_INC: dict[float, float] = {
     90.0: 248500.0,
 }
 TOLERANCIA_A2 = 0.005
+# Percentis ponderados por WGT (5 implicates empilhados) conferidos contra cálculo independente do
+# mesmo CSV (docs/verificacoes/liquidez-fontes.md, seção 8), US$ de 2025.
+REF_FIN: dict[float, float] = {50.0: 41000.0, 90.0: 1225990.0, 99.0: 9518450.0}
+REF_LIQ: dict[float, float] = {50.0: 8000.0, 90.0: 119200.0, 99.0: 950000.0}
+TOLERANCIA_REF = 1e-6
 MIN_FAMILIAS_CAUDA = 30
 MOTIVO_ACIMA = f"menos de {MIN_FAMILIAS_CAUDA} famílias acima do corte"
 MOTIVO_ABAIXO = f"menos de {MIN_FAMILIAS_CAUDA} famílias abaixo ou iguais ao corte"
@@ -79,6 +106,30 @@ def _serie(dataset_id: str) -> dict[str, str]:
             "outro_recorte": "NA",
             "periodicidade": "estoque",
             "rotulo": "patrimonio liquido (NETWORTH)",
+            "moeda_nota": "US$ de 2025",
+        }
+    if dataset_id == DS_FIN:
+        return {
+            "coluna": "FIN",
+            "variavel": "financial_assets",
+            "outro_recorte": "NA",
+            "periodicidade": "estoque",
+            "rotulo": (
+                "ativos financeiros totais (FIN: contas, CDs, fundos, acoes, titulos, contas de "
+                f"aposentadoria e outros; definicao em {URL_MACRO})"
+            ),
+            "moeda_nota": "US$ de 2025",
+        }
+    if dataset_id == DS_LIQ:
+        return {
+            "coluna": "LIQ",
+            "variavel": "transaction_accounts",
+            "outro_recorte": "NA",
+            "periodicidade": "estoque",
+            "rotulo": (
+                "contas de transacao (LIQ = CHECKING+SAVING+MMA+CALL+PREPAID: conta corrente, poupanca, "
+                f"money market, call, pre-pagas; definicao em {URL_MACRO})"
+            ),
             "moeda_nota": "US$ de 2025",
         }
     return {
@@ -206,8 +257,13 @@ def cobertura(g: pd.DataFrame, ds: str, min_familias: int = MIN_FAMILIAS_CAUDA) 
     minimos = np.sort(por_familia.min().to_numpy(float))  # abaixo ou igual: algum implicate <= v
     acima = len(maximos) - np.searchsorted(maximos, valores, side="right")
     abaixo = np.searchsorted(minimos, valores, side="right")
-    abaixo_ok = abaixo >= min_familias if ds == DS_NW else np.ones(len(valores), dtype=bool)
+    abaixo_ok = abaixo >= min_familias if ds in ESTOQUES else np.ones(len(valores), dtype=bool)
     return Cobertura(valores, acima >= min_familias, abaixo_ok)
+
+
+def fracao_zero(g: pd.DataFrame, coluna: str) -> float:
+    """Fração das famílias (ponderada por WGT, imputações empilhadas) com valor exatamente zero."""
+    return float(g.loc[g[coluna] == 0, "WGT"].sum() / g["WGT"].sum())
 
 
 def _localizacao(coluna: str, agecl: int | None) -> str:
@@ -219,12 +275,24 @@ def distribuicoes(df: pd.DataFrame, min_familias: int = MIN_FAMILIAS_CAUDA) -> p
     """Linhas `limite_superior` P1..P99, P99.5, P99.9 por dataset x faixa de idade (tipos de staging),
     só dos percentis que passam a regra das `min_familias` famílias além do corte."""
     linhas: list[dict[str, object]] = []
-    for ds in (DS_NW, DS_INC):
+    for ds in DATASETS:
         s = _serie(ds)
         for faixa, agecl, g in _celulas_por_faixa(df):
             cob = cobertura(g, ds, min_familias)
             populacao = (
                 "Familias residentes EUA" if agecl is None else f"Familias com pessoa de referencia {faixa}"
+            )
+            verificacao = (
+                "verificado: calculado do Summary Extract SCF 2025; P50, P90 e P99 gerais conferidos "
+                "contra calculo independente do mesmo CSV (docs/verificacoes/liquidez-fontes.md)"
+                if ds in (DS_FIN, DS_LIQ)
+                else "verificado: calculado do Summary Extract SCF 2025; cortes gerais conferidos "
+                "com a Tabela A.2 do scf26.pdf (docs/verificacoes/scf_2025.md)"
+            )
+            zeros = (
+                f"; {fracao_zero(g, s['coluna']):.2%} das familias da celula tem valor zero (WGT)"
+                if ds in (DS_FIN, DS_LIQ)
+                else ""
             )
             for p, v, ok in zip(PERCENTIS, cob.valores, cob.disponivel, strict=True):
                 if not ok:
@@ -257,12 +325,9 @@ def distribuicoes(df: pd.DataFrame, min_familias: int = MIN_FAMILIAS_CAUDA) -> p
                         "notas": (
                             f"Limiar P{p:g} de {s['rotulo']}: percentil ponderado por WGT sobre as 5 "
                             "imputacoes empilhadas (menor valor com peso acumulado >= p); "
-                            f"{s['moeda_nota']}"
+                            f"{s['moeda_nota']}{zeros}"
                         ),
-                        "verificacao": (
-                            "verificado: calculado do Summary Extract SCF 2025; cortes gerais conferidos "
-                            "com a Tabela A.2 do scf26.pdf (docs/verificacoes/scf_2025.md)"
-                        ),
+                        "verificacao": verificacao,
                     }
                 )
     t = pd.DataFrame(linhas, columns=list(COLUNAS_STAGING))
@@ -277,7 +342,7 @@ def celulas(df: pd.DataFrame, min_familias: int = MIN_FAMILIAS_CAUDA) -> pd.Data
     linha por dataset x faixa (implicate nulo) com as imputações empilhadas e a cobertura dos percentis."""
     implicate = df["Y1"] % 10
     linhas: list[dict[str, object]] = []
-    for ds in (DS_NW, DS_INC):
+    for ds in DATASETS:
         coluna = _serie(ds)["coluna"]
         for faixa, agecl, g in _celulas_por_faixa(df):
             cob = cobertura(g, ds, min_familias)
@@ -301,6 +366,7 @@ def celulas(df: pd.DataFrame, min_familias: int = MIN_FAMILIAS_CAUDA) -> pd.Data
                     "percentil_max_disponivel": max(disp) if disp else None,
                     "percentis_omitidos": ",".join(f"P{p:g}" for p in omitidos) or None,
                     "motivo": "; ".join(motivos) or None,
+                    "fracao_zero": fracao_zero(g, coluna),
                 }
             )
             for imp in range(1, N_IMPLICATES + 1):
@@ -323,7 +389,7 @@ def celulas(df: pd.DataFrame, min_familias: int = MIN_FAMILIAS_CAUDA) -> pd.Data
     t = pd.DataFrame(linhas)
     t["implicate"] = t["implicate"].astype("Int64")
     t["n_percentis_disponiveis"] = t["n_percentis_disponiveis"].astype("Int64")
-    for c in ("percentil_min_disponivel", "percentil_max_disponivel"):
+    for c in ("percentil_min_disponivel", "percentil_max_disponivel", "fracao_zero"):
         t[c] = t[c].astype("float64")
     return t
 
@@ -355,36 +421,43 @@ def extrair(raw_dir: Path, staging_dir: Path) -> list[str]:
 
 
 def validar(diretorio: Path) -> list[Falha]:
-    """Os dois datasets presentes; cortes gerais de patrimônio e renda usual dentro de 0,5% da Tabela A.2."""
+    """Os quatro datasets presentes; cortes gerais de patrimônio e renda usual dentro de 0,5% da Tabela A.2;
+    P50/P90/P99 de FIN e LIQ iguais aos do cálculo independente (REF_FIN, REF_LIQ)."""
     try:
         t = ler_distribuicoes(diretorio)
     except FileNotFoundError:
         t = pd.DataFrame(columns=["dataset_id", "faixa_idade", "estatistica", "percentil_sup", "valor"])
     falhas = []
-    ausentes = [ds for ds in (DS_NW, DS_INC) if not (t["dataset_id"] == ds).any()]
+    ausentes = [ds for ds in DATASETS if not (t["dataset_id"] == ds).any()]
     for ds in ausentes:
         falhas.append(
             Falha("tabela_ausente", ds, f"sem linhas de {ds} em {diretorio} (rode extract de {ID})")
         )
     t = t[(t["faixa_idade"] == "total") & (t["estatistica"] == "limite_superior")]
-    for ds, ref in ((DS_NW, A2_NW), (DS_INC, A2_INC)):
+    referencias = (
+        (DS_NW, A2_NW, TOLERANCIA_A2, "Tabela A.2"),
+        (DS_INC, A2_INC, TOLERANCIA_A2, "Tabela A.2"),
+        (DS_FIN, REF_FIN, TOLERANCIA_REF, "referencia independente"),
+        (DS_LIQ, REF_LIQ, TOLERANCIA_REF, "referencia independente"),
+    )
+    for ds, ref, tolerancia, origem in referencias:
         if ds in ausentes:
             continue
         serie = t[t["dataset_id"] == ds].set_index("percentil_sup")["valor"]
         for p, esperado in ref.items():
             chave = f"{ds}|total|P{p:g}"
             if p not in serie.index:
-                falhas.append(Falha("scf_tabela_a2", chave, f"P{p:g} ausente; Tabela A.2 = {esperado:.0f}"))
+                falhas.append(Falha("scf_tabela_a2", chave, f"P{p:g} ausente; {origem} = {esperado:.0f}"))
                 continue
             obtido = float(serie.loc[p])
             desvio = obtido / esperado - 1
-            if abs(desvio) > TOLERANCIA_A2:
+            if abs(desvio) > tolerancia:
                 falhas.append(
                     Falha(
                         "scf_tabela_a2",
                         chave,
-                        f"P{p:g}: microdados = {obtido:.0f}, Tabela A.2 = {esperado:.0f} "
-                        f"(desvio {desvio:+.2%}, tolerância {TOLERANCIA_A2:.1%})",
+                        f"P{p:g}: microdados = {obtido:.0f}, {origem} = {esperado:.0f} "
+                        f"(desvio {desvio:+.2%}, tolerância {tolerancia:.1%})",
                     )
                 )
     return falhas
@@ -395,5 +468,5 @@ FONTE = Fonte(
     arquivos=(Arquivo(nome=NOME_ZIP, url=URL, fonte_id=FONTE_ID),),
     extrair=extrair,
     validar=validar,
-    datasets=(DS_NW, DS_INC),
+    datasets=DATASETS,
 )
