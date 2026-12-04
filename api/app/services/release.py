@@ -20,9 +20,11 @@ from app.engine.dados import Dados
 from app.engine.tipos import Distribuicao, Fonte, Populacao, Referencia
 from app.schemas.faixas_irpf import FaixasTopo
 from app.schemas.grandes_fortunas import GrandesFortunas
+from app.schemas.liquidez import Liquidez
 from app.services.faixas_irpf import faixas_topo
 from app.services.grandes_fortunas import ARQUIVO as ARQUIVO_FORTUNAS
 from app.services.grandes_fortunas import grandes_fortunas
+from app.services.liquidez import liquidez, tem_tabelas
 
 
 class ErroRelease(RuntimeError):
@@ -110,6 +112,18 @@ _SCF_PATRIMONIO = _Descricao(
 
 # universo e unidade de cada dataset com limiares; dataset fora desta tabela falha na carga
 _DESCRICOES: dict[str, _Descricao] = {
+    "FED_SCF_2025_MICRO_FIN": _Descricao(
+        "entre famílias americanas",
+        "US$ de 2025 em ativos financeiros por família (contas, CDs, fundos, ações, títulos, contas de "
+        "aposentadoria e outros)",
+        recorte="familias",
+    ),
+    "FED_SCF_2025_MICRO_LIQ": _Descricao(
+        "entre famílias americanas",
+        "US$ de 2025 em contas de transação por família (conta corrente, poupança, money market, "
+        "call e pré-pagas)",
+        recorte="familias",
+    ),
     "IBGE_SIDRA_7438": _RDPC,
     "IBGE_PNADC_2025_RDPC": _RDPC,
     "IBGE_PNADC_2025_PESSOAL": _Descricao(
@@ -321,6 +335,7 @@ class Release(Dados):
 
         self._faixas_irpf: FaixasTopo | None = None
         self._grandes_fortunas: GrandesFortunas | None = None
+        self._liquidez: Liquidez | None = None
         self._dist: dict[_Chave, Distribuicao] = {}
         self._variaveis: dict[str, set[str]] = defaultdict(set)
         self._paises: dict[tuple[str, str], set[str | None]] = defaultdict(set)
@@ -797,6 +812,15 @@ class Release(Dados):
         if self._grandes_fortunas is None:
             self._grandes_fortunas = grandes_fortunas(self.pasta)
         return self._grandes_fortunas
+
+    def liquidez(self) -> Liquidez | None:
+        """As tabelas de liquidez (Brasil e EUA), lidas na primeira consulta (não na carga); None se o release
+        não as tem."""
+        if not tem_tabelas(self.pasta):
+            return None
+        if self._liquidez is None:
+            self._liquidez = liquidez(self.pasta, self)
+        return self._liquidez
 
     def fonte_auxiliar(self, dataset_id: str) -> Fonte | None:
         """Fonte de uma tabela de conversão (IPCA, PTAX, PPC, SIDRA 7526); None se o release não a tem."""

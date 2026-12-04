@@ -19,6 +19,7 @@ from app.routers import (
     distribuicoes,
     grandes_fortunas,
     irpf,
+    liquidez,
     mapa,
     metadados,
     posicao,
@@ -101,6 +102,7 @@ def create_app(release: Release | None = None, config: Config | None = None) -> 
         referencias.router,
         irpf.router,
         grandes_fortunas.router,
+        liquidez.router,
     )
     for router in routers:
         app.include_router(router, prefix=PREFIXO)

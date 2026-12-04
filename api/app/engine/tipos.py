@@ -93,8 +93,9 @@ class Perfil(BaseModel):
     escolaridade: str | None = None
     bens: float | None = None  # bens e direitos brutos
     dividas: float | None = None
+    investimentos: float | None = None  # aplicações financeiras e saldo em conta
 
-    @field_validator("renda_pessoal_mensal", "renda_familiar_mensal", "bens", "dividas")
+    @field_validator("renda_pessoal_mensal", "renda_familiar_mensal", "bens", "dividas", "investimentos")
     @classmethod
     def _monetario(cls, v: float | None, info: ValidationInfo) -> float | None:
         if v is not None:

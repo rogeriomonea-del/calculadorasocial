@@ -22,6 +22,7 @@ def test_perfil_vazio_tem_todos_os_campos_none() -> None:
         "escolaridade",
         "bens",
         "dividas",
+        "investimentos",
     }
 
 

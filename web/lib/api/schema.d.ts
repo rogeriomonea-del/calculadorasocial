@@ -274,10 +274,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/liquidez": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Liquidez
+         * @description Régua de patrimônio em investimentos. No Brasil não há distribuição pública de pessoas por saldo
+         *     investido: a régua são marcos e referências (ANBIMA, Receita). Nos EUA há percentil de verdade (SCF).
+         */
+        get: operations["liquidez_api_v1_liquidez_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/liquidez/comparacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comparacao
+         * @description Compara os investimentos do perfil com os marcos e referências; item sem o dado necessário volta
+         *     disponivel=false com motivo. Sem cache: o corpo tem dados pessoais.
+         */
+        post: operations["comparacao_api_v1_liquidez_comparacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BensPorTipo */
+        BensPorTipo: {
+            fonte: components["schemas"]["FonteLiquidez"];
+            /** Itens */
+            itens: components["schemas"]["TipoDeAplicacao"][];
+            /** Avisos */
+            avisos: string[];
+        };
         /** Bilionario */
         Bilionario: {
             /**
@@ -299,6 +349,14 @@ export interface components {
              * @description nacionalidade (countryOfCitizenship) segundo a Forbes
              */
             pais: string;
+        };
+        /** BrasilLiquidez */
+        BrasilLiquidez: {
+            /** Marcos */
+            marcos: components["schemas"]["Marco"][];
+            segmentos_varejo: components["schemas"]["SegmentosVarejo"];
+            financeiros_por_centil_de_renda: components["schemas"]["FinanceirosPorCentil"];
+            bens_por_tipo: components["schemas"]["BensPorTipo"];
         };
         /** Camada */
         Camada: {
@@ -339,6 +397,24 @@ export interface components {
              * @description ano usado quando o pedido não diz o ano: o último observado
              */
             ano_padrao: number | null;
+        };
+        /** CentilRenda */
+        CentilRenda: {
+            /** Codigo Centil */
+            codigo_centil: number;
+            /** Centil Inf */
+            centil_inf: number;
+            /** Centil Sup */
+            centil_sup: number;
+            /**
+             * Limite Superior Renda Brl
+             * @description limite superior da renda RB4 do centil, em R$/ano
+             */
+            limite_superior_renda_brl: number;
+            /** Media Aplicacoes Por Declarante Brl */
+            media_aplicacoes_por_declarante_brl: number;
+            /** N Declarantes */
+            n_declarantes: number;
         };
         /** Complemento */
         Complemento: {
@@ -420,6 +496,46 @@ export interface components {
             /** Fonte */
             fonte: string;
         };
+        /** ConversaoLiquidez */
+        ConversaoLiquidez: {
+            /** Modo */
+            modo: string;
+            /** Ano */
+            ano: number;
+            /**
+             * Taxa
+             * @description R$ por US$ (ou por US$ internacional, na PPC)
+             */
+            taxa: number;
+            /** Descricao */
+            descricao: string;
+        };
+        /** ConversaoMoeda */
+        ConversaoMoeda: {
+            /**
+             * Modo
+             * @description ppc (PPC de consumo privado, o padrão do /posicao) ou cambio (PTAX média)
+             */
+            modo: string;
+            /** Ano */
+            ano: number;
+            /**
+             * Taxa
+             * @description R$ por US$ (ou por US$ internacional, na PPC)
+             */
+            taxa: number;
+            /** Descricao */
+            descricao: string;
+        };
+        /** CriterioAltaRenda */
+        CriterioAltaRenda: {
+            /** Trecho */
+            trecho: string | null;
+            /** Pagina */
+            pagina: number | null;
+            /** Nota */
+            nota: string | null;
+        };
         /** DetalheErro */
         DetalheErro: {
             /**
@@ -427,6 +543,32 @@ export interface components {
              * @description um item por problema encontrado na entrada
              */
             erros: components["schemas"]["ErroDeCampo"][];
+        };
+        /** DistribuicaoEUA */
+        DistribuicaoEUA: {
+            /**
+             * Codigo
+             * @description FIN ou LIQ
+             */
+            codigo: string;
+            /** Rotulo */
+            rotulo: string;
+            /** Universo */
+            universo: string;
+            /** Unidade */
+            unidade: string;
+            fonte: components["schemas"]["FonteLiquidez"];
+            /** Base Preco */
+            base_preco: string;
+            /**
+             * Fracao De Familias Com Zero
+             * @description fração (0 a 1) das famílias com valor zero
+             */
+            fracao_de_familias_com_zero: number | null;
+            /** Percentis */
+            percentis: components["schemas"]["PercentilEUA"][];
+            /** Avisos */
+            avisos: string[];
         };
         /** Distribuicoes */
         Distribuicoes: {
@@ -461,6 +603,13 @@ export interface components {
              * @description sha256 do arquivo baixado; null se transcrito de PDF
              */
             sha256: string | null;
+        };
+        /** EUALiquidez */
+        EUALiquidez: {
+            fin: components["schemas"]["DistribuicaoEUA"];
+            liq: components["schemas"]["DistribuicaoEUA"];
+            /** Conversoes */
+            conversoes: components["schemas"]["ConversaoMoeda"][];
         };
         /**
          * Erro
@@ -575,7 +724,7 @@ export interface components {
             /** @description salário mínimo usado na conversão para R$/ano */
             salario_minimo: components["schemas"]["SalarioMinimo"] | null;
             /** Lacunas */
-            lacunas: components["schemas"]["Lacuna"][];
+            lacunas: components["schemas"]["app__schemas__faixas_irpf__Lacuna"][];
         };
         /** Filtros */
         Filtros: {
@@ -636,6 +785,22 @@ export interface components {
             ] | null;
             /** @description faixa etária e sexo pedidos direto; null = os do perfil */
             recorte?: components["schemas"]["Recorte"] | null;
+        };
+        /** FinanceirosPorCentil */
+        FinanceirosPorCentil: {
+            fonte: components["schemas"]["FonteLiquidez"];
+            /**
+             * Centis
+             * @description os 100 centis de renda RB4, do menor para o maior
+             */
+            centis: components["schemas"]["CentilRenda"][];
+            /**
+             * Topo
+             * @description 0,1% e 0,01% do topo; subdividem o centil 100
+             */
+            topo: components["schemas"]["CentilRenda"][];
+            /** Avisos */
+            avisos: string[];
         };
         /** Fonte */
         Fonte: {
@@ -720,6 +885,25 @@ export interface components {
              */
             acesso: string;
         };
+        /** FonteLiquidez */
+        FonteLiquidez: {
+            /**
+             * Id
+             * @description dataset_id da tabela de origem no release
+             */
+            id: string;
+            /** Titulo */
+            titulo: string;
+            /** Url */
+            url: string;
+            /** Ano Ref */
+            ano_ref: number;
+            /**
+             * Periodo
+             * @description período a que o dado se refere (ex. 2026-10, 2024, 31/12/2024)
+             */
+            periodo: string;
+        };
         /** FortunasBrasil */
         FortunasBrasil: {
             /**
@@ -797,6 +981,44 @@ export interface components {
              */
             explicacao: string | null;
             referencia: components["schemas"]["Referencia"] | null;
+            /**
+             * Motivo
+             * @description por que não há resultado, quando indisponível
+             */
+            motivo: string | null;
+            /** Avisos */
+            avisos: string[];
+        };
+        /** ItemComparacaoLiquidez */
+        ItemComparacaoLiquidez: {
+            /**
+             * Codigo
+             * @description meses_de_renda, fatia_liquida, vs_media_da_sua_renda, vs_media_top1, limiar_private ou eua_ativos_financeiros
+             */
+            codigo: string;
+            /** Disponivel */
+            disponivel: boolean;
+            /**
+             * Valor
+             * @description null quando indisponível (ou em cauda aberta, no percentil)
+             */
+            valor: number | null;
+            /**
+             * Unidade
+             * @description "meses", "%", "vezes", "R$" ou "percentil"
+             */
+            unidade: string | null;
+            /**
+             * Rotulo
+             * @description posição em texto (ex. acima de P99,9), no item dos EUA
+             */
+            rotulo: string | null;
+            /**
+             * Explicacao
+             * @description frase em português com os números formatados
+             */
+            explicacao: string | null;
+            referencia: components["schemas"]["ReferenciaItem"] | null;
             /**
              * Motivo
              * @description por que não há resultado, quando indisponível
@@ -934,19 +1156,6 @@ export interface components {
             /** @description tamanho do universo e quantos ficam abaixo do perfil; null quando o release não o tem */
             populacao: components["schemas"]["Populacao"] | null;
         };
-        /** Lacuna */
-        Lacuna: {
-            /**
-             * Codigo
-             * @description faixa_aberta, celulas_suprimidas, posicao_na_faixa_nao_observada, ...
-             */
-            codigo: string;
-            /**
-             * Texto
-             * @description o que os dados não dizem, em português
-             */
-            texto: string;
-        };
         /** Limiares */
         Limiares: {
             /** Camada */
@@ -968,6 +1177,38 @@ export interface components {
              * @description fontes das conversões usadas: IPCA (BCB SGS 433), PPC (WDI) ou PTAX (BCB SGS 3694) e, quando há o aviso da conferência, a SIDRA 7526; vazio se a série já é constante
              */
             fontes_auxiliares: components["schemas"]["Fonte"][];
+        };
+        /** LinhaVarejo */
+        LinhaVarejo: {
+            /** Segmento */
+            segmento: string;
+            /** Produto */
+            produto: string;
+            /**
+             * Nivel
+             * @description segmento, grupo_de_produto ou subitem_da_tvm
+             */
+            nivel: string;
+            /** Volume Brl */
+            volume_brl: number | null;
+            /** Contas */
+            contas: number | null;
+            /**
+             * Volume Medio Por Conta Brl
+             * @description volume dividido por contas: por conta, não por pessoa
+             */
+            volume_medio_por_conta_brl: number | null;
+            /** Contas Sao Cpfs */
+            contas_sao_cpfs: boolean;
+            /** Dupla Contagem */
+            dupla_contagem: boolean;
+        };
+        /** Liquidez */
+        Liquidez: {
+            brasil: components["schemas"]["BrasilLiquidez"];
+            eua: components["schemas"]["EUALiquidez"];
+            /** Lacunas */
+            lacunas: components["schemas"]["app__schemas__liquidez__Lacuna"][];
         };
         /** Mapa */
         Mapa: {
@@ -1027,6 +1268,51 @@ export interface components {
             ano: number | null;
             /** Itens */
             itens: components["schemas"]["ItemMapaUsuario"][];
+            /** Avisos */
+            avisos: string[];
+        };
+        /** Marco */
+        Marco: {
+            /**
+             * Codigo
+             * @description investe, so_poupanca ou private
+             */
+            codigo: string;
+            /** Rotulo */
+            rotulo: string;
+            /**
+             * Limiar Brl
+             * @description valor de corte em R$, quando o marco tem um; senão null
+             */
+            limiar_brl: number | null;
+            /**
+             * Pessoas
+             * @description pessoas no marco, como a fonte publica; null se não publica
+             */
+            pessoas: number | null;
+            /**
+             * Fracao Da Populacao Adulta
+             * @description fração (0 a 1) da população de 16 anos ou mais; null se não há como calcular
+             */
+            fracao_da_populacao_adulta: number | null;
+            /**
+             * Aproximado
+             * @description algum número do marco é aproximado na fonte ou derivado aqui
+             */
+            aproximado: boolean;
+            /** Universo */
+            universo: string;
+            fonte: components["schemas"]["FonteLiquidez"];
+            /**
+             * Pagina
+             * @description página do documento de origem, quando há
+             */
+            pagina: number | null;
+            /**
+             * Trecho
+             * @description trecho literal do documento de origem, quando há
+             */
+            trecho: string | null;
             /** Avisos */
             avisos: string[];
         };
@@ -1120,6 +1406,13 @@ export interface components {
          * @description O mesmo perfil do POST /posicao; os valores do usuário só trafegam neste corpo.
          */
         PedidoComparacao: {
+            perfil: components["schemas"]["Perfil"];
+        };
+        /**
+         * PedidoComparacaoLiquidez
+         * @description O mesmo perfil do POST /posicao; os valores do usuário só trafegam neste corpo.
+         */
+        PedidoComparacaoLiquidez: {
             perfil: components["schemas"]["Perfil"];
         };
         /**
@@ -1217,6 +1510,23 @@ export interface components {
              */
             filtros: components["schemas"]["FiltrosSerie"];
         };
+        /** PercentilEUA */
+        PercentilEUA: {
+            /** Percentil */
+            percentil: number;
+            /**
+             * Valor Usd
+             * @description limite superior do percentil, em US$ de 2025
+             */
+            valor_usd: number;
+            /**
+             * Valor Brl
+             * @description o mesmo valor em R$, por modo de conversão (ppc, cambio), sem deflação
+             */
+            valor_brl: {
+                [key: string]: number;
+            };
+        };
         /**
          * Perfil
          * @description Valores do usuário em R$ correntes da data de referência; campo omitido ou null = não informado.
@@ -1246,6 +1556,11 @@ export interface components {
             bens?: number | null;
             /** Dividas */
             dividas?: number | null;
+            /**
+             * Investimentos
+             * @description patrimônio em aplicações financeiras e saldo em conta — sem imóveis, veículos nem participação em empresa fechada; só /liquidez/comparacao o usa
+             */
+            investimentos?: number | null;
         };
         /** Ponto */
         Ponto: {
@@ -1417,6 +1732,16 @@ export interface components {
             /** Descricao */
             descricao: string;
         };
+        /** ReferenciaItem */
+        ReferenciaItem: {
+            /** Descricao */
+            descricao: string;
+            /** Valor */
+            valor: number | null;
+            /** Unidade */
+            unidade: string | null;
+            fonte: components["schemas"]["FonteLiquidez"] | null;
+        };
         /** Referencias */
         Referencias: {
             /** Camada */
@@ -1470,6 +1795,17 @@ export interface components {
             conversao: components["schemas"]["Conversao"] | null;
             /** Itens */
             itens: components["schemas"]["ItemComparacao"][];
+            /** Avisos */
+            avisos: string[];
+        };
+        /** RespostaComparacaoLiquidez */
+        RespostaComparacaoLiquidez: {
+            /** Release */
+            release: string;
+            /** @description conversão R$ para US$ usada no item dos EUA; null quando ele está indisponível */
+            conversao: components["schemas"]["ConversaoLiquidez"] | null;
+            /** Itens */
+            itens: components["schemas"]["ItemComparacaoLiquidez"][];
             /** Avisos */
             avisos: string[];
         };
@@ -1598,6 +1934,16 @@ export interface components {
              * @description quando o release foi carregado (UTC)
              */
             carregado_em: string;
+        };
+        /** SegmentosVarejo */
+        SegmentosVarejo: {
+            fonte: components["schemas"]["FonteLiquidez"];
+            /** Linhas */
+            linhas: components["schemas"]["LinhaVarejo"][];
+            /** @description a fonte diz que cada instituição define o critério: não há piso uniforme */
+            criterio_de_alta_renda: components["schemas"]["CriterioAltaRenda"] | null;
+            /** Avisos */
+            avisos: string[];
         };
         /** Serie */
         Serie: {
@@ -1729,6 +2075,43 @@ export interface components {
             linhas: number;
             /** Sha256 */
             sha256: string;
+        };
+        /** TipoDeAplicacao */
+        TipoDeAplicacao: {
+            /** Grupo Codigo */
+            grupo_codigo: string;
+            /** Grupo */
+            grupo: string;
+            /** Tipo Codigo */
+            tipo_codigo: string;
+            /** Tipo */
+            tipo: string;
+            /** Valor Brasil Brl */
+            valor_brasil_brl: number;
+            /** Valor Exterior Brl */
+            valor_exterior_brl: number;
+            /** Valor Total Brl */
+            valor_total_brl: number;
+        };
+        /** Lacuna */
+        app__schemas__faixas_irpf__Lacuna: {
+            /**
+             * Codigo
+             * @description faixa_aberta, celulas_suprimidas, posicao_na_faixa_nao_observada, ...
+             */
+            codigo: string;
+            /**
+             * Texto
+             * @description o que os dados não dizem, em português
+             */
+            texto: string;
+        };
+        /** Lacuna */
+        app__schemas__liquidez__Lacuna: {
+            /** Codigo */
+            codigo: string;
+            /** Texto */
+            texto: string;
         };
     };
     responses: never;
@@ -2850,6 +3233,144 @@ export interface operations {
                 };
             };
             /** @description release sem a lista de grandes fortunas */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description corpo da requisição acima de 16 KiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description entrada inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    liquidez_api_v1_liquidez_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Liquidez"];
+                };
+            };
+            /** @description release sem as tabelas de liquidez */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description limite de requisições por minuto excedido; ver Retry-After */
+            429: {
+                headers: {
+                    /** @description segundos até a próxima requisição caber */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description erro interno */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description release não carregado */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    comparacao_api_v1_liquidez_comparacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoComparacaoLiquidez"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaComparacaoLiquidez"];
+                };
+            };
+            /** @description release sem as tabelas de liquidez */
             404: {
                 headers: {
                     [name: string]: unknown;

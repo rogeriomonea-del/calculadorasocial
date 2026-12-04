@@ -34,6 +34,13 @@ class Perfil(motor.Perfil):
     escolaridade: str | None = Field(default=None, max_length=40)
     bens: float | None = Field(default=None, ge=0, le=1e13, description="bens e direitos brutos")
     dividas: float | None = Field(default=None, ge=0, le=1e13)
+    investimentos: float | None = Field(
+        default=None,
+        ge=0,
+        le=1e13,
+        description="patrimônio em aplicações financeiras e saldo em conta — sem imóveis, veículos nem "
+        "participação em empresa fechada; só /liquidez/comparacao o usa",
+    )
 
     @field_validator("uf", mode="before")
     @classmethod
@@ -41,7 +48,7 @@ class Perfil(motor.Perfil):
         return uf_maiuscula(v)
 
     _numeros = field_validator(
-        "renda_pessoal_mensal", "renda_familiar_mensal", "bens", "dividas", mode="before"
+        "renda_pessoal_mensal", "renda_familiar_mensal", "bens", "dividas", "investimentos", mode="before"
     )(so_numero)
     _inteiros = field_validator("pessoas_na_familia", "idade", mode="before")(so_inteiro)
 

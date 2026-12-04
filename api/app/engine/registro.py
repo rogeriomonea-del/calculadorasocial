@@ -28,6 +28,7 @@ _CAMPOS = {
     "escolaridade": "escolaridade",
     "bens": "bens e direitos",
     "dividas": "dívidas",
+    "investimentos": "investimentos",
 }
 
 

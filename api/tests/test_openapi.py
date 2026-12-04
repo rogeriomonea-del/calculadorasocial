@@ -75,6 +75,8 @@ def test_toda_resposta_de_erro_declarada_com_o_schema_unico(
         "/api/v1/irpf/faixas-topo",
         "/api/v1/grandes-fortunas",
         "/api/v1/grandes-fortunas/comparacao",
+        "/api/v1/liquidez",
+        "/api/v1/liquidez/comparacao",
     ):  # a tabela pode faltar no release
         esperados.add("404")
     assert esperados <= set(respostas), f"{metodo} {rota}: faltam {esperados - set(respostas)}"
