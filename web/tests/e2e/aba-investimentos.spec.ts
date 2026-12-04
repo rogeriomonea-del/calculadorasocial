@@ -9,13 +9,16 @@ const PERFIL_INVEST = { ...PERFIL_SESSAO, investimentos: 150000 };
 /** A ordem na tela (a API devolve os itens noutra ordem). */
 const CODIGOS = ["meses_de_renda", "fatia_liquida", "vs_media_da_sua_renda", "limiar_private", "eua_ativos_financeiros", "vs_media_top1"];
 /** O que o usuário lê no número grande de cada item, para o perfil de referência com R$ 150 mil. */
-const NUMEROS = ["25 meses", "18,8%", "1,21×", "R$ 4,9 mi", "P54", "0,01×"];
+const NUMEROS = ["25 meses", "18,8%", "1,21×", "R$ 4,9 mi", "P54", "1,2%"];
 const MARCOS = ["Centil 50", "Centil 90", "Centil 99", "1% de maior renda", "Piso Private"];
 
 interface Item {
   codigo: string;
   disponivel: boolean;
   explicacao: string | null;
+}
+interface DistEua {
+  percentis: { percentil: number; valor_usd: number; valor_brl: Record<string, number> }[];
 }
 interface Marco {
   codigo: string;
@@ -30,10 +33,14 @@ async function respostasDaApi(page: Page) {
   expect(l.ok()).toBe(true);
   return {
     comparacao: (await c.json()) as { itens: Item[] },
-    regua: (await l.json()) as { brasil: { marcos: Marco[] }; lacunas: { codigo: string; texto: string }[] },
+    regua: (await l.json()) as {
+      brasil: { marcos: Marco[] };
+      eua: { fin: DistEua; liq: DistEua };
+      lacunas: { codigo: string; texto: string }[] },
   };
 }
 
+const inteiro = (v: number) => Math.round(v).toLocaleString("pt-BR");
 const sempre = (s: string) => s.replace(/\s+/g, " ");
 
 test.describe("aba Investimentos em 1440", () => {
@@ -86,6 +93,32 @@ test.describe("aba Investimentos em 1440", () => {
     await expect(page.getByRole("dialog", { name: /Fonte/ })).toBeVisible();
     await page.keyboard.press("Escape");
 
+    const eua = main.getByRole("region", { name: "Nos Estados Unidos, onde o dado existe" });
+    const itemEua = comparacao.itens.find((i) => i.codigo === "eua_ativos_financeiros")!;
+    await expect(eua).toContainText(itemEua.explicacao!);
+    await expect(eua).toContainText("São famílias, não pessoas. Ativos financeiros incluem contas de aposentadoria.");
+    await expect(eua.getByRole("button", { name: "Fonte" })).toBeVisible();
+    const linhasEua = eua.getByRole("row");
+    await expect(linhasEua).toHaveCount(8);
+    for (const [i, p] of [10, 25, 50, 75, 90, 95, 99].entries()) {
+      const fin = regua.eua.fin.percentis.find((x) => x.percentil === p)!;
+      const liq = regua.eua.liq.percentis.find((x) => x.percentil === p)!;
+      const texto = (await linhasEua.nth(i + 1).innerText()).replace(/\s/g, " ");
+      expect(texto).toContain(`P${p}`);
+      for (const v of [inteiro(fin.valor_brl["ppc"]!), inteiro(fin.valor_usd), inteiro(liq.valor_brl["ppc"]!), inteiro(liq.valor_usd)]) expect(texto).toContain(v);
+    }
+
+    const centis = main.getByRole("region", { name: "Aplicações declaradas por faixa de renda" });
+    await expect(centis).toContainText("É a média declarada por quem tem aquela renda; poucos saldos muito altos puxam a média para cima. A tabela ordena por renda, não por patrimônio.");
+    const nCentis = centis.locator("tbody tr");
+    await expect(nCentis).toHaveCount(10);
+    const voce = centis.locator('tr[aria-current="true"]');
+    await expect(voce).toHaveCount(1);
+    await expect(voce).toContainText("Você");
+    await centis.getByRole("button", { name: "Ver todos os centis" }).click();
+    await expect(nCentis).toHaveCount(102);
+    await expect(centis.locator('tr[aria-current="true"]')).toHaveCount(1);
+
     expect(vigia.posts.some((r) => r.url().endsWith("/api/v1/liquidez/comparacao") && (r.postData() ?? "").includes('"investimentos":150000'))).toBe(true);
     expect(vigia.vazamentos).toEqual([]);
   });
@@ -102,6 +135,13 @@ test.describe("aba Investimentos em 1440", () => {
     await expect(svg.getByText("Você", { exact: true })).toHaveCount(0);
     await expect(main.getByRole("region", { name: "A régua brasileira" }).locator(":scope > ul > li")).toHaveCount(3);
     await expect(main.getByRole("region", { name: "O que esta régua não mostra" })).toContainText("Sem distribuição pública");
+    const eua = main.getByRole("region", { name: "Nos Estados Unidos, onde o dado existe" });
+    await expect(eua.getByRole("row")).toHaveCount(8, { timeout: 15_000 });
+    const centis = main.getByRole("region", { name: "Aplicações declaradas por faixa de renda" });
+    await expect(centis.locator("tbody tr")).toHaveCount(10);
+    await expect(centis.locator('tr[aria-current="true"]')).toHaveCount(0);
+    await centis.getByRole("button", { name: "Ver todos os centis" }).click();
+    await expect(centis.locator("tbody tr")).toHaveCount(102);
     expect(vigia.vazamentos).toEqual([]);
   });
 
@@ -150,7 +190,12 @@ for (const tema of ["dark", "light"] as const) {
         if (vp.width < 600) {
           const caixa = await main.getByRole("button", { name: "Ocultar dados" }).boundingBox();
           expect(caixa?.height ?? 0).toBeGreaterThanOrEqual(44);
+          const todos = main.getByRole("button", { name: "Ver todos os centis" });
+          expect((await todos.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
         }
+        await main.getByRole("button", { name: "Ver todos os centis" }).click();
+        await semRolagemHorizontal(page);
+        await semViolacoesAxe(page, `/investimentos com todos os centis em ${vp.width} (${tema})`);
       });
 
       if (tema === "dark") {

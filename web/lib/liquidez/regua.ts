@@ -129,15 +129,28 @@ export const RESPIRO = 6;
  * se sobrepõe a outro, e nenhuma haste atravessa um rótulo: os marcos entram do maior x para o menor, e o rótulo de um
  * marco nunca cobre a haste de outro que está à sua esquerda.
  */
-export function distribuirRotulos(itens: readonly { codigo: string; x: number; largura: number }[], folga = 8): RotuloPosto[] {
+export function distribuirRotulos(
+  itens: readonly { codigo: string; x: number; largura: number }[],
+  folga = 8,
+): RotuloPosto[] {
   const postos: RotuloPosto[] = [];
   const direita = (p: RotuloPosto) => p.esquerda + p.largura;
   for (const i of [...itens].sort((a, b) => b.x - a.x)) {
     const esquerda = i.x + RESPIRO;
     for (let nivel = 0; ; nivel++) {
-      const novo: RotuloPosto = { codigo: i.codigo, x: i.x, esquerda, largura: i.largura, nivel };
+      const novo: RotuloPosto = {
+        codigo: i.codigo,
+        x: i.x,
+        esquerda,
+        largura: i.largura,
+        nivel,
+      };
       const conflito = postos.some((p) => {
-        if (p.nivel === nivel) return novo.esquerda < direita(p) + folga && p.esquerda < direita(novo) + folga;
+        if (p.nivel === nivel)
+          return (
+            novo.esquerda < direita(p) + folga &&
+            p.esquerda < direita(novo) + folga
+          );
         // a haste do que está mais alto atravessa a faixa do mais baixo: não pode cair no rótulo dele
         const [alto, baixo] = p.nivel > nivel ? [p, novo] : [novo, p];
         return alto.x > baixo.esquerda - 2 && alto.x < direita(baixo) + 2;
@@ -223,6 +236,18 @@ export function fatosDoBrasil(marcos: readonly S["Marco"][]): FatoDoBrasil[] {
   return fatos;
 }
 
+/** Abaixo disto (em vezes), o número grande vira porcentagem: "1%" diz mais que "0,01×". */
+export const LIMITE_VEZES_COMO_PORCENTAGEM = 0.1;
+
+/** "Vezes" para o número grande: de 0,1 em diante "1,21×"; abaixo, a porcentagem equivalente ("1%", "<0,1%"). */
+export function textoDeVezes(valor: number): string {
+  if (valor > 0 && valor < LIMITE_VEZES_COMO_PORCENTAGEM) {
+    const pontos = valor * 100;
+    return pontos < 0.1 ? "<0,1%" : formatarPorcentagem(pontos, 1);
+  }
+  return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(valor).replace(/\s/g, NBSP)}×`;
+}
+
 /** O número grande de um item da comparação; `null` se o item não tem número. Só o que a API devolveu. */
 export function numeroDoItemLiquidez(
   item: S["ItemComparacaoLiquidez"],
@@ -246,9 +271,7 @@ export function numeroDoItemLiquidez(
     case "%":
       return formatarPorcentagem(item.valor, 1);
     case "vezes":
-      return item.valor > 0 && item.valor < 0.01
-        ? "<0,01×"
-        : `${decimais(item.valor, 2)}×`;
+      return textoDeVezes(item.valor);
     case "R$":
       return formatarMoedaCompacta(item.valor, "BRL");
     default:
@@ -336,4 +359,23 @@ export function tituloDaLacuna(codigo: string): string {
   if (conhecido) return conhecido;
   const texto = codigo.replace(/_/g, " ");
   return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+export interface LinhaEua {
+  percentil: number;
+  fin: { brl: number | null; usd: number };
+  liq: { brl: number | null; usd: number };
+}
+
+/** Os percentis de FIN e LIQ lado a lado, em R$ pela PPC (como a API devolve) e em US$. */
+export function linhasEua(eua: S["EUALiquidez"]): LinhaEua[] {
+  const valor = (d: S["DistribuicaoEUA"], p: number) => {
+    const x = d.percentis.find((q) => q.percentil === p);
+    return x ? { brl: x.valor_brl["ppc"] ?? null, usd: x.valor_usd } : null;
+  };
+  return PERCENTIS_EUA.flatMap((p) => {
+    const fin = valor(eua.fin, p);
+    const liq = valor(eua.liq, p);
+    return fin && liq ? [{ percentil: p, fin, liq }] : [];
+  });
 }

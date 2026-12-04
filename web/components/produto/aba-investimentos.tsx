@@ -9,6 +9,7 @@ import { SourcePopover, type Fonte } from "@/components/ui/source-popover";
 import { useComparacaoLiquidez, useLiquidez } from "@/lib/api/hooks";
 import type { components } from "@/lib/api/schema";
 import {
+  centilDoUsuario,
   fatosDoBrasil,
   marcosDaRegua,
   numeroDoItemLiquidez,
@@ -18,6 +19,7 @@ import { perfilParaApi } from "@/lib/state/perfil";
 import { useDebounced, usePerfil } from "@/lib/state/perfil-contexto";
 
 import { ReguaLiquidez } from "./regua-liquidez";
+import { SecaoCentis, SecaoEua } from "./tabelas-liquidez";
 
 type S = components["schemas"];
 
@@ -129,6 +131,10 @@ export function AbaInvestimentos() {
     const f = dados.brasil.financeiros_por_centil_de_renda.fonte;
     fontes.set(f.id, fonteLiquidez(f));
   }
+  const fonteEua = dados ? fonteLiquidez(dados.eua.fin.fonte) : undefined;
+  const fonteCentis = dados
+    ? fonteLiquidez(dados.brasil.financeiros_por_centil_de_renda.fonte)
+    : undefined;
 
   return (
     <section aria-labelledby="titulo-aba" className="grid gap-12">
@@ -214,6 +220,24 @@ export function AbaInvestimentos() {
           <Skeleton className="h-56 w-full max-w-4xl" />
         )}
       </section>
+
+      {regua.error ? null : (
+        <SecaoEua
+          eua={dados?.eua}
+          item={itens?.find((i) => i.codigo === "eua_ativos_financeiros")}
+          fonte={fonteEua}
+        />
+      )}
+
+      {regua.error ? null : (
+        <SecaoCentis
+          financeiros={dados?.brasil.financeiros_por_centil_de_renda}
+          centilUsuario={
+            semPerfil || semInvestimentos ? null : centilDoUsuario(itens)
+          }
+          fonte={fonteCentis}
+        />
+      )}
 
       <section
         aria-labelledby="titulo-lacunas"

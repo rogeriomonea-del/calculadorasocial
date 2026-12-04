@@ -6,6 +6,7 @@ import {
   decadasDaEscala,
   distribuirRotulos,
   fatosDoBrasil,
+  linhasEua,
   marcosDaRegua,
   numeroDoItemLiquidez,
   posicaoLog,
@@ -143,7 +144,11 @@ describe("itens da comparação", () => {
     expect(numeroDoItemLiquidez(item({ valor: 25, unidade: "meses" }))).toBe("25 meses");
     expect(numeroDoItemLiquidez(item({ valor: 18.75, unidade: "%" }))).toBe("18,8%");
     expect(numeroDoItemLiquidez(item({ valor: 1.2120452, unidade: "vezes" }))).toBe("1,21×");
-    expect(numeroDoItemLiquidez(item({ valor: 0.0011, unidade: "vezes" }))).toBe("<0,01×");
+    expect(numeroDoItemLiquidez(item({ valor: 0.0011, unidade: "vezes" }))).toBe("0,1%");
+    expect(numeroDoItemLiquidez(item({ valor: 0.0001, unidade: "vezes" }))).toBe("<0,1%");
+    expect(numeroDoItemLiquidez(item({ valor: 0.01, unidade: "vezes" }))).toBe("1%");
+    expect(numeroDoItemLiquidez(item({ valor: 0.0999, unidade: "vezes" }))).toBe("10%");
+    expect(numeroDoItemLiquidez(item({ valor: 0.1, unidade: "vezes" }))).toBe("0,1×");
     expect(numeroDoItemLiquidez(item({ valor: 4850000, unidade: "R$" }))).toMatch(/^R\$.4,9.mi$/);
     expect(numeroDoItemLiquidez(item({ valor: 53.71, unidade: "percentil" }))).toBe("P54");
     expect(numeroDoItemLiquidez(item({ valor: null, unidade: "percentil", rotulo: "acima de P99,9" }))).toBe("Acima de P99,9");
@@ -162,5 +167,24 @@ describe("título das lacunas", () => {
   it("conhecido, ou derivado do código", () => {
     expect(tituloDaLacuna("sem_distribuicao_publica")).toBe("Sem distribuição pública");
     expect(tituloDaLacuna("algo_novo_da_api")).toBe("Algo novo da api");
+  });
+});
+
+describe("linhasEua", () => {
+  const dist = (codigo: string, k: number): S["DistribuicaoEUA"] => ({
+    codigo,
+    rotulo: codigo,
+    universo: "",
+    unidade: "",
+    fonte,
+    base_preco: "",
+    fracao_de_familias_com_zero: null,
+    avisos: [],
+    percentis: [10, 25, 50, 75, 90, 95, 99, 99.9].map((p) => ({ percentil: p, valor_usd: p * k, valor_brl: { ppc: p * k * 2, cambio: 1 } })),
+  });
+  it("traz só os percentis da tabela, com o R$ pela PPC", () => {
+    const linhas = linhasEua({ fin: dist("FIN", 1), liq: dist("LIQ", 3), conversoes: [] });
+    expect(linhas.map((l) => l.percentil)).toEqual([10, 25, 50, 75, 90, 95, 99]);
+    expect(linhas[0]).toEqual({ percentil: 10, fin: { brl: 20, usd: 10 }, liq: { brl: 60, usd: 30 } });
   });
 });
