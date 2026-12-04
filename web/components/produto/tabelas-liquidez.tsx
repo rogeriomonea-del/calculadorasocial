@@ -219,9 +219,12 @@ export function SecaoCentis({
                     ) : null}
                   </th>
                   <td className="px-2 py-2 text-right tabular-nums text-foreground-soft">
-                    {formatarMoedaCompacta(
-                      l.centil.limite_superior_renda_brl,
-                      "BRL",
+                    {l.centil.codigo_centil >= 100 ? (
+                      <span title="O último centil e os recortes do topo não têm teto: o valor publicado é o maior do grupo, não um corte.">
+                        sem teto
+                      </span>
+                    ) : (
+                      formatarMoedaCompacta(l.centil.limite_superior_renda_brl, "BRL")
                     )}
                   </td>
                   <td className="px-2 py-2 text-right tabular-nums text-foreground">
@@ -253,7 +256,7 @@ export function SecaoCentis({
           </div>
           <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
             <p>
-              É a média declarada por quem tem aquela renda; poucos saldos muito
+              No último centil e nos recortes do topo a Receita publica o maior valor do grupo, não um corte: por isso “sem teto”. É a média declarada por quem tem aquela renda; poucos saldos muito
               altos puxam a média para cima. A tabela ordena por renda, não por
               patrimônio.
             </p>
