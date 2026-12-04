@@ -1,5 +1,5 @@
 /**
- * As 11 abas do produto: caminho, título, camadas da API que cada uma mostra e os filtros que usa (a
+ * As 12 abas do produto: caminho, título, camadas da API que cada uma mostra e os filtros que usa (a
  * barra de filtros mostra só esses). "/" é o Resumo.
  */
 
@@ -84,6 +84,15 @@ export const ABAS: readonly Aba[] = [
     anosDe: ["br_patrimonio_fiscal"],
     filtros: ["ano", "faixa", "escala", "modo"],
     escalaPadrao: "log",
+  },
+  {
+    slug: "investimentos",
+    caminho: "/investimentos",
+    titulo: "Investimentos",
+    resumo: "Quanto do seu patrimônio é dinheiro de verdade: a régua brasileira de aplicações, os marcos e a comparação com os EUA.",
+    // a régua não é uma camada de distribuição: não há percentil nem filtros
+    camadas: [],
+    filtros: [],
   },
   {
     slug: "idade-e-perfil",

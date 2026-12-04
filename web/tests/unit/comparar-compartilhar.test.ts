@@ -36,6 +36,7 @@ const REFERENCIA: Perfil = {
   uf: "SP",
   escolaridade: null,
   bens: 800000,
+  investimentos: 150000,
   dividas: 100000,
 };
 
@@ -126,7 +127,7 @@ describe("link de compartilhamento", () => {
     const url = new URL(link);
     expect(url.search).toBe("?conceito=RB1");
     expect(url.hash.startsWith("#valores=")).toBe(true);
-    for (const v of ["10000", "6000", "800000", "100000"]) expect(link).not.toContain(v);
+    for (const v of ["10000", "6000", "800000", "150000", "100000"]) expect(link).not.toContain(v);
     expect(lerValoresDoFragmento(url.hash)).toEqual({ perfil: REFERENCIA, cenarios: null });
 
     const meus: Cenario[] = [{ id: "a", nome: "Promoção à vista", variacaoRenda: 45, pessoas: null, uf: "PE" }];
@@ -150,6 +151,7 @@ describe("link de compartilhamento", () => {
       "sexo",
       "UF",
       "bens e direitos",
+      "investimentos",
       "dívidas",
     ]);
     expect(camposIncluidos({ ...PERFIL_VAZIO, idade: 40 }, [])).toEqual(["idade", "os cenários da aba Comparar"]);

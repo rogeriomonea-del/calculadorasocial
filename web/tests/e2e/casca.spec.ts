@@ -18,7 +18,7 @@ import {
 test.describe("casca em 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
-  test("preencher o perfil e percorrer as 11 abas pelo teclado, sem valores em URL nenhuma", async ({ page }) => {
+  test("preencher o perfil e percorrer as 12 abas pelo teclado, sem valores em URL nenhuma", async ({ page }) => {
     const vigia = vigiarRequisicoes(page);
     await page.goto("/");
     const painel = page.getByRole("complementary", { name: "Seu perfil", exact: true });
@@ -42,8 +42,8 @@ test.describe("casca em 1440", () => {
       await expect(nav.getByRole("link", { name: titulo, exact: true })).toHaveAttribute("aria-current", "page");
       // Todas as abas são páginas reais, com o resumo em texto calculado sobre o perfil.
       await expect(page.getByText("Em construção")).toHaveCount(0);
-      // a aba de grandes fortunas não tem "Em resumo": a abertura "Você e as grandes fortunas" é o resumo
-      const resumo = caminho === "/grandes-fortunas" ? "Você e as grandes fortunas" : "Em resumo";
+      // as abas de grandes fortunas e de investimentos não têm "Em resumo": a abertura "Você e as grandes fortunas" é o resumo
+      const resumo = caminho === "/grandes-fortunas" ? "Você e as grandes fortunas" : caminho === "/investimentos" ? "Sua liquidez" : "Em resumo";
       await expect(page.getByRole("main").getByRole("region", { name: resumo })).toBeVisible({ timeout: 15_000 });
       // o foco continua na aba aberta, e o próximo Tab vai para a seguinte
       await nav.getByRole("link", { name: titulo, exact: true }).focus();
@@ -68,6 +68,7 @@ test.describe("casca em 1440", () => {
     await expect(painel.getByRole("radio", { name: "Masculino" })).toBeChecked();
     await expect(painel.getByRole("button", { name: /UF onde mora/ })).toContainText("São Paulo");
     await expect(painel.getByLabel("Bens e direitos")).toHaveValue("800.000");
+    await expect(painel.getByLabel("Investimentos")).toHaveValue("150.000");
     await expect(painel.getByLabel("Dívidas")).toHaveValue("100.000");
     expect(new URL(page.url()).search).toBe("");
     const salvo = await page.evaluate(() => Object.keys(sessionStorage));

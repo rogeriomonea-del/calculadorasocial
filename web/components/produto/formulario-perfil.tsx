@@ -223,6 +223,15 @@ export function FormularioPerfil({ className }: { className?: string }) {
           onValueChange={(v) => definir("bens", v)}
         />
         <MoneyInput
+          rotulo="Investimentos"
+          descricao="Aplicações financeiras e saldo em conta: poupança, CDB, Tesouro, fundos, ações, previdência. Sem imóveis, veículos nem empresa."
+          name="investimentos"
+          valorPadrao={perfil.investimentos}
+          max={LIMITES.investimentos.max}
+          erro={erros.investimentos}
+          onValueChange={(v) => definir("investimentos", v)}
+        />
+        <MoneyInput
           rotulo="Dívidas"
           descricao="Financiamentos, empréstimos e outras dívidas em aberto."
           name="dividas"

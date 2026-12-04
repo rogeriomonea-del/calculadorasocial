@@ -21,6 +21,7 @@ const REFERENCIA: Perfil = {
   uf: "SP",
   escolaridade: "superior_completo",
   bens: 800000,
+  investimentos: 150000,
   dividas: 100000,
 };
 
@@ -46,6 +47,7 @@ describe("perfil", () => {
         pessoas_na_familia: 31,
         idade: 121,
         bens: 1e13 + 1,
+        investimentos: -5,
         dividas: Number.NaN,
       }),
     ).toEqual({
@@ -54,6 +56,7 @@ describe("perfil", () => {
       pessoas_na_familia: "deve ser no máximo 30",
       idade: "deve ser no máximo 120",
       bens: "deve ser no máximo 10.000.000.000.000",
+      investimentos: "deve ser no mínimo 0",
       dividas: "deve ser um número",
     });
     expect(validarPerfil({ ...REFERENCIA, pessoas_na_familia: 0, idade: 2.5 })).toEqual({
@@ -65,7 +68,7 @@ describe("perfil", () => {
 
   it("limites inclusivos passam", () => {
     expect(
-      validarPerfil({ ...PERFIL_VAZIO, renda_familiar_mensal: 1e10, pessoas_na_familia: 30, idade: 0, bens: 1e13, dividas: 0 }),
+      validarPerfil({ ...PERFIL_VAZIO, renda_familiar_mensal: 1e10, pessoas_na_familia: 30, idade: 0, bens: 1e13, investimentos: 1e13, dividas: 0 }),
     ).toEqual({});
   });
 

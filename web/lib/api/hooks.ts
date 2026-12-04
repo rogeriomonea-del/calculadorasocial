@@ -297,3 +297,32 @@ export function useComparacaoFortunas(perfil: PerfilApi): UseQueryResult<S["Resp
     ...SEM_RETRY,
   });
 }
+
+/**
+ * A régua de liquidez (GET /liquidez): marcos brasileiros, aplicações por centil de renda, os EUA e as lacunas.
+ * Sem parâmetro e sem dado do perfil; muda só quando o release muda, então o cache não expira.
+ */
+export function useLiquidez(): UseQueryResult<S["Liquidez"], ErroApi> {
+  return useQuery<S["Liquidez"], ErroApi>({
+    queryKey: ["liquidez"],
+    queryFn: ({ signal }) => chamar(api.GET("/api/v1/liquidez", { signal })),
+    staleTime: Number.POSITIVE_INFINITY,
+    ...SEM_RETRY,
+  });
+}
+
+/**
+ * Os investimentos do perfil diante da régua (POST /liquidez/comparacao). Mesmo padrão de `usePosicao`: o
+ * perfil só vai no corpo, a chave de cache leva o hash dele e nada vai em URL. Desligado com o perfil vazio.
+ */
+export function useComparacaoLiquidez(perfil: PerfilApi): UseQueryResult<S["RespostaComparacaoLiquidez"], ErroApi> {
+  const corpo = { perfil };
+  return useQuery<S["RespostaComparacaoLiquidez"], ErroApi>({
+    queryKey: ["liquidez-comparacao", chaveDoCorpo(corpo)],
+    queryFn: ({ signal }) =>
+      chamar(api.POST("/api/v1/liquidez/comparacao", { body: corpo as S["PedidoComparacaoLiquidez"], signal })),
+    enabled: Object.keys(perfil).length > 0,
+    placeholderData: keepPreviousData,
+    ...SEM_RETRY,
+  });
+}

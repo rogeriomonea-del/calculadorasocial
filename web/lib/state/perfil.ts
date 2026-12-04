@@ -35,6 +35,8 @@ export interface Perfil {
   uf: string | null;
   escolaridade: Escolaridade | null;
   bens: number | null;
+  /** Aplicações financeiras e saldo em conta; só a aba Investimentos o usa (não é uma camada). */
+  investimentos: number | null;
   dividas: number | null;
 }
 
@@ -49,6 +51,7 @@ export const PERFIL_VAZIO: Perfil = {
   uf: null,
   escolaridade: null,
   bens: null,
+  investimentos: null,
   dividas: null,
 };
 
@@ -61,6 +64,7 @@ export const LIMITES = {
   pessoas_na_familia: { min: 1, max: 30 },
   idade: { min: 0, max: 120 },
   bens: { min: 0, max: 1e13 },
+  investimentos: { min: 0, max: 1e13 },
   dividas: { min: 0, max: 1e13 },
 } as const satisfies Partial<Record<CampoPerfil, { min: number; max: number }>>;
 
@@ -79,6 +83,7 @@ export const NOME_CAMPO: Record<CampoPerfil, string> = {
   uf: "UF",
   escolaridade: "escolaridade",
   bens: "bens e direitos",
+  investimentos: "investimentos",
   dividas: "dívidas",
 };
 

@@ -3,7 +3,15 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useComparacaoFortunas, useDistribuicao, useDistribuicoes, useGrandesFortunas, useReferencias } from "@/lib/api/hooks";
+import {
+  useComparacaoFortunas,
+  useComparacaoLiquidez,
+  useDistribuicao,
+  useDistribuicoes,
+  useGrandesFortunas,
+  useLiquidez,
+  useReferencias,
+} from "@/lib/api/hooks";
 
 type Chamada = [string, { params?: unknown; body?: unknown }];
 
@@ -70,6 +78,28 @@ describe("grandes fortunas", () => {
 
   it("com o perfil vazio, não pede nada", async () => {
     renderHook(() => useComparacaoFortunas({}), { wrapper: envoltorio() });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(POST).not.toHaveBeenCalled();
+  });
+});
+
+describe("liquidez", () => {
+  it("a régua é um GET sem parâmetros; a comparação leva os investimentos só no corpo de um POST", async () => {
+    renderHook(() => useLiquidez(), { wrapper: envoltorio() });
+    await waitFor(() => expect(GET).toHaveBeenCalledTimes(1));
+    expect(GET.mock.calls[0]?.[0]).toBe("/api/v1/liquidez");
+    expect(JSON.stringify(GET.mock.calls[0]?.[1]?.params ?? {})).toBe("{}");
+
+    const perfil = { investimentos: 150000, renda_pessoal_mensal: 6000 };
+    renderHook(() => useComparacaoLiquidez(perfil), { wrapper: envoltorio() });
+    await waitFor(() => expect(POST).toHaveBeenCalledTimes(1));
+    expect(POST.mock.calls[0]?.[0]).toBe("/api/v1/liquidez/comparacao");
+    expect(POST.mock.calls[0]?.[1]).toMatchObject({ body: { perfil } });
+    expect(JSON.stringify(POST.mock.calls[0]?.[1]?.params ?? {})).not.toContain("150000");
+  });
+
+  it("com o perfil vazio, não pede nada", async () => {
+    renderHook(() => useComparacaoLiquidez({}), { wrapper: envoltorio() });
     await new Promise((r) => setTimeout(r, 30));
     expect(POST).not.toHaveBeenCalled();
   });

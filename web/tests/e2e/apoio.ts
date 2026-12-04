@@ -14,17 +14,19 @@ export const PERFIL = {
   pessoas: "3",
   idade: "35",
   bens: "800000",
+  investimentos: "150000",
   dividas: "100000",
 };
 
 /** Valores digitados que nunca podem aparecer numa URL (como número cru, com ou sem casas). */
-export const VALORES_PROIBIDOS = [PERFIL.rendaFamiliar, PERFIL.rendaPessoal, PERFIL.bens, PERFIL.dividas];
+export const VALORES_PROIBIDOS = [PERFIL.rendaFamiliar, PERFIL.rendaPessoal, PERFIL.bens, PERFIL.investimentos, PERFIL.dividas];
 export const CAMPOS_PROIBIDOS = [
   "renda_familiar_mensal",
   "renda_pessoal_mensal",
   "pessoas_na_familia",
   "idade",
   "bens",
+  "investimentos",
   "dividas",
   "perfil",
 ];
@@ -35,6 +37,7 @@ export const ABAS = [
   ["/por-uf", "Por UF"],
   ["/declarantes-ir", "Declarantes de IR"],
   ["/patrimonio", "Patrimônio"],
+  ["/investimentos", "Investimentos"],
   ["/idade-e-perfil", "Idade e perfil"],
   ["/eua", "EUA"],
   ["/mundo", "Mundo"],
@@ -98,6 +101,7 @@ export async function preencherPerfil(page: Page, escopo: Locator) {
   await page.keyboard.press("Enter");
   await expect(escopo.getByRole("button", { name: /UF onde mora/ })).toContainText("São Paulo");
   await escopo.getByLabel("Bens e direitos").fill(PERFIL.bens);
+  await escopo.getByLabel("Investimentos").fill(PERFIL.investimentos);
   await escopo.getByLabel("Dívidas").fill(PERFIL.dividas);
 }
 
@@ -136,7 +140,18 @@ export async function esperarComparacao(page: Page, comResumo = true) {
 
 
 /** Perfil de referência já gravado no sessionStorage (como o app o grava), antes de cada navegação. */
-export const PERFIL_SESSAO = {
+export const PERFIL_SESSAO: {
+  renda_familiar_mensal: number;
+  renda_pessoal_mensal: number;
+  pessoas_na_familia: number;
+  idade: number;
+  sexo: string;
+  uf: string;
+  escolaridade: string | null;
+  bens: number;
+  dividas: number;
+  investimentos?: number;
+} = {
   renda_familiar_mensal: 10000,
   renda_pessoal_mensal: 6000,
   pessoas_na_familia: 3,
